@@ -1,8 +1,8 @@
 # Хогвартс · Тайны замка
 
-**[Войти в Хогвартс в 3D](https://hogwarts-tainy-zamka.animatedbasil32.chatgpt.site/#3d-entrance)** · [Открыть атлас](https://hogwarts-tainy-zamka.animatedbasil32.chatgpt.site/) · [Карта Мародёров](https://hogwarts-tainy-zamka.animatedbasil32.chatgpt.site/#marauders)
+**[Войти в Хогвартс в 3D](https://maximmikhasev-art.github.io/hogwarts-ru/#3d-entrance)** · [Открыть атлас](https://maximmikhasev-art.github.io/hogwarts-ru/) · [Карта Мародёров](https://maximmikhasev-art.github.io/hogwarts-ru/#marauders)
 
-Для прогулки достаточно открыть ссылку в браузере. Учётная запись GitHub не нужна. Ссылкой можно поделиться с другими людьми.
+Для прогулки достаточно открыть ссылку в браузере. Учётные записи GitHub и ChatGPT не нужны. Ссылкой можно поделиться с другими людьми.
 
 Русскоязычная 3D-прогулка по замку и его окрестностям. В атласе 95 мест. Карта Мародёров показывает обитателей и помогает проложить путь по коридорам и лестницам. В классах можно практиковать заклинания и варить зелья. Время суток, погода и сезон меняют облик замка.
 
@@ -71,4 +71,4 @@ node --expose-gc stress-render.mjs --rounds=2
 
 Скрипт проверяет пиксели при программной отрисовке и моделирует потерю и восстановление контекста WebGL 2. Частоту кадров и нагрев на физических iPhone и iPad следует измерять отдельно.
 
-[Сравнение 3D-моделей](http://127.0.0.1:8000/models.html?compare=1#entrance) · [Отчёт об испытаниях версии 8](http://127.0.0.1:8000/validation.html) · [Журнал испытаний](dist/validation-v8.txt)
+[Сравнение 3D-моделей](https://maximmikhasev-art.github.io/hogwarts-ru/models.html?compare=1#entrance) · [Отчёт об испытаниях версии 8](https://maximmikhasev-art.github.io/hogwarts-ru/validation.html) · [Журнал испытаний](dist/validation-v8.txt)
