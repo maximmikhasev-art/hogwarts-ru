@@ -1,6 +1,6 @@
 // Entrance hall, in metres. These are decorative details on the existing
 // survey surfaces. Nothing changes a jamb, threshold or collision footprint.
-import {PI,TAU,rng} from './mesh.js';
+import {PI,TAU,rng} from './mesh.js?v=32f04f4ded12';
 const {sin,cos,abs}=Math, signs=[-1,1];
 const gold=0xe3b260,glint=0xffdfa1,bronze=0x9d6334,iron=0x32242b;
 const shell=0xf1dbba,cream=0xd6b992,umber=0x755443,linen=0xc6a787;

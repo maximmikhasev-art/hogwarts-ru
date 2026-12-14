@@ -1,8 +1,8 @@
 // Thresholds and stone inlays shared by the book's secret approaches.
-import {PI,TAU,clamp} from './mesh.js';
-import {magic} from './magic.js?v=10';
-import {escutcheon} from './joinery.js?v=10';
-import {tavernLamp,portal,lancet} from './craft.js';
+import {PI,TAU,clamp} from './mesh.js?v=32f04f4ded12';
+import {magic} from './magic.js?v=32f04f4ded12';
+import {escutcheon} from './joinery.js?v=32f04f4ded12';
+import {tavernLamp,portal,lancet} from './craft.js?v=32f04f4ded12';
 const {abs,sin,cos}=Math;
 const sides=[-1,1],gold=0xe5b259,brass=0xad723a,iron=0x383338,oak=0x70462d;
 const home=(b,m)=>b.frame(m.x,m.y,m.z,m.yaw);

@@ -1,7 +1,7 @@
 // Stonework, handrails and suspended fittings. Geometry is in metres.
 // Gallery: longitudinal X. Every stair frame points +Z uphill.
-import {H} from './plan.js?v=10';
-import {PI,TAU,rng} from './mesh.js';
+import {H} from './plan.js?v=32f04f4ded12';
+import {PI,TAU,rng} from './mesh.js?v=32f04f4ded12';
 const {sin,cos,min,max,abs,round}=Math;
 const sides=[-1,1], brass=0xca9347, bright=0xf1c579, iron=0x40393a, oak=0x643723;
 const silks=[0x493b51,0x2a4747,0x892537,0x234b72,0x693754,0x2e6365,0x7f392f,0x3e5171,0x9c3d38,0x59436e,0x2a5075];

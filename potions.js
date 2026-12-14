@@ -316,7 +316,7 @@
       const matches=index.querySelectorAll('[data-po="read"]');
       if(matches.length===1)matches[0].click();
     };
-    reader();list();
+    reader();list();toggleShelf(true);
     return ()=>{root.removeEventListener('click',click);input.removeEventListener('input',search);root.remove()};
   };
 })();

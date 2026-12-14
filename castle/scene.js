@@ -1,12 +1,13 @@
-import {Architecture,illuminate} from './radiance.js?v=10';
-import {mouth} from './willow.js?v=10';
-import {shadows,sunlight} from './lighting.js';
-import {Mesh,clamp} from './mesh.js';
-import {makeRenderer} from './render.js';
-import {buildZone,facade,moving} from './structure.js?v=10';
-import {createResidents} from './residents.js?v=10';
-import {palette} from './texture.js';
-import {skyFor,skyMotion} from './atmosphere.js';
+import {lens,viewPlanes,inView,lakeBounds,shellBounds} from './bounds.js?v=32f04f4ded12';
+import {Architecture,illuminate} from './radiance.js?v=32f04f4ded12';
+import {mouth} from './willow.js?v=32f04f4ded12';
+import {shadows,sunlight} from './lighting.js?v=32f04f4ded12';
+import {Mesh,clamp} from './mesh.js?v=32f04f4ded12';
+import {makeRenderer} from './render.js?v=32f04f4ded12';
+import {buildZone,facade,moving} from './structure.js?v=32f04f4ded12';
+import {createResidents} from './residents.js?v=32f04f4ded12';
+import {palette} from './texture.js?v=32f04f4ded12';
+import {skyFor,skyMotion} from './atmosphere.js?v=32f04f4ded12';
 const {abs,hypot,sin,cos,atan2}=Math;
 export const angle=a=>atan2(sin(a),cos(a));
 export const daylight=t=>{
@@ -15,16 +16,6 @@ export const daylight=t=>{
  return v*v*(3-2*v)
 };
 
-// Keep the viewing cone in eye-relative world coordinates, using the same
-// perspective basis as the renderer. A pitched camera cannot be approximated
-// by a horizontal wedge, especially on stairs or at a doorway on a phone.
-function lens(c,aspect){
- const v=Math.tan(c.fov/2),h=v*aspect+.057;
- const sy=sin(c.yaw),cy=cos(c.yaw),sp=sin(c.pitch),cp=cos(c.pitch);
- const f=[sy*cp,sp,cy*cp],right=[cy,0,-sy],up=[-sy*sp,cp,-cy*sp];
- const side=(dir,span,k)=>[f[0]*span+dir[0]*k,f[1]*span+dir[1]*k,f[2]*span+dir[2]*k,0];
- return [side(right,h,1),side(right,h,-1),side(up,v+.057,1),side(up,v+.057,-1),[-f[0],-f[1],-f[2],c.far+1]]
-}
 const sideOf=(p,a)=>p[0]*a[0]+p[1]*a[1]+p[2]*a[2]+p[3];
 // Clip the next opening against all the preceding ones. Clipping polygons,
 // rather than testing just their corners, preserves thin and off-axis views.
@@ -243,6 +234,28 @@ function cutFacade(shell,plan){
 export function createScene(canvas,plan,R){
  const engine=makeRenderer(canvas),pal=palette(engine,R),cache=new Map(),residents=createResidents(plan.path);
  let surface,reveal,lastSeason;
+ // Keep distant woodland meshes separate from the physical plan. Only a
+ // full build may populate collision boxes, stations, windows and lights.
+ const woodland=new Set(['forest','lair','deep','clearing','woods','woodedge','anglia','centaurs','unicorn']);
+ const distant=new Map(),farMode=new Set();
+ function remote(m,cam){
+  if(!woodland.has(m.id))return false;
+  const dx=Math.max(0,m.left-cam.x,cam.x-m.right),dz=Math.max(0,m.lo-cam.z,cam.z-m.hi);
+  const zoom=Math.max(1,.7/Math.tan(cam.fov*.5));
+  const threshold=(farMode.has(m)?36:42)*zoom;
+  if(dx*dx+dz*dz<threshold*threshold){farMode.delete(m);return false}
+  farMode.add(m);return true
+ }
+ function distantZone(m,t){
+  let entry=distant.get(m);
+  if(!entry){
+    const proxy={...m};
+    entry=buildZone(proxy,plan,{...t,distant:true},pal.tex,new Architecture(pal.tex,proxy));
+    illuminate(entry,proxy);
+    distant.set(m,entry)
+  }
+  return entry
+ }
  // Pool shadow texture slots with exactly the same lifetime as their zones.
  const available=[];let slot=0;
  function recycle(entry){
@@ -251,7 +264,7 @@ export function createScene(canvas,plan,R){
  function zone(m,t){
   if(t.season!==lastSeason){
     for(const entry of cache.values())recycle(entry);
-    cache.clear();surface=reveal=null;lastSeason=t.season
+    cache.clear();distant.clear();farMode.clear();surface=reveal=null;lastSeason=t.season
   }
   let entry=cache.get(m);
   if(!entry){
@@ -272,6 +285,16 @@ export function createScene(canvas,plan,R){
   const ducking=sub?1:p.m.id==='shack'?clamp(1-hypot(Math.max(0,abs(p.x-p.m.x)-p.m.doors[0].w/2),p.z-p.m.hi)/1.55):
     p.m.id==='willow'&&t.willowStill!=null?clamp(1-hypot(p.x-mouth.x,p.z-mouth.z)/2):0;
   const cam={zone:p.m,x:p.x,y:p.y+1.65-.555*ducking,z:p.z,yaw:p.yaw,pitch:p.pitch,far:83+ext*(t.weather==='fog'?-38:25),fov:p.fov||1.12};
+  // The understorey masks the far skyline. Blend continuously into a
+  // shorter view through dense woodland, independent of cell boundaries.
+  // A narrowed lens restores the normal range for distant inspections.
+  if(out&&t.weather!=='fog'){
+    const depth=clamp(Math.min((p.x-70)/42,(p.z+111)/25,(21-p.z)/29,(cam.fov-.68)/.43));
+    if(depth>0){
+      cam.hazeStart=cam.far;
+      cam.far-=36*depth*depth*(3-2*depth)
+    }
+  }
   t.daylight=daylight(t);
   const sky=skyFor(t,ext===1),aspect=(canvas.clientWidth||canvas.width)/(canvas.clientHeight||canvas.height);
   if(ext>0&&ext<1){
@@ -292,9 +315,18 @@ export function createScene(canvas,plan,R){
   if(engine.backend==='webgl2')sky.finishes=['floor','hallMosaic','metal','stone'].map(pal.tex);
   const visible=submerged?[p.m]:visibleZones(plan,p.m,cam,aspect).filter(m=>m.id!=='merpeople');
   if(sub&&!visible.includes(plan.zone('willow'))&&p.m.hi-p.z<2)visible.push(plan.zone('willow'));
-  if(!submerged&&visible.some(m=>m.type==='out')&&!visible.includes(plan.zone('lake')))visible.push(plan.zone('lake'));
-  const batches=visible.map(m=>zone(m,t));
-  if(!submerged&&visible.some(m=>m.type==='out')){
+  const outdoorView=!submerged&&visible.some(m=>m.type==='out');
+  const planes=outdoorView?viewPlanes(cam,aspect,.057):null;
+  if(outdoorView&&!visible.includes(plan.zone('lake'))&&inView(planes,lakeBounds))visible.push(plan.zone('lake'));
+  // Always prepare the occupied room first. In particular this invalidates
+  // both caches on the very first draw following a season change.
+  let fullCount=0;
+  const batches=visible.map(m=>{
+    if(m!==p.m&&remote(m,cam))return distantZone(m,t);
+    fullCount++;
+    return zone(m,t)
+  });
+  if(outdoorView&&inView(planes,shellBounds)){
     if(!surface){
      const shell=new Mesh(pal.tex);facade(shell,t);surface=cutFacade(shell.finish(),plan);illuminate(surface,null);
      // From indoors keep the exterior reveal of the gate only.
@@ -311,6 +343,7 @@ export function createScene(canvas,plan,R){
   // Cache window projections with their rooms, so they are already present
   // when seen through an arch and stay put during the crossing.
   for(const m of visible){
+    if(m!==p.m&&farMode.has(m))continue;
     const entry=cache.get(m);
     if(entry.cast)batches.push(entry.cast);
     if(!m.windows?.length)continue;
@@ -335,14 +368,15 @@ export function createScene(canvas,plan,R){
   let remaining=Infinity;
   if(engine.touch){
     remaining=36*1024*1024;
+    for(const e of distant.values())remaining-=e.byteLength;
     for(const e of cache.values())remaining-=e.mesh.byteLength+(e.shafts?.byteLength||0)
   }
-  while(cache.size>visible.length&&(remaining<0||cache.size>32)){
+  while(cache.size>fullCount&&(remaining<0||cache.size>32)){
     const [old,e]=cache.entries().next().value;
     remaining+=e.mesh.byteLength+(e.shafts?.byteLength||0);
     recycle(e);cache.delete(old)
   }
   return people
  }
- return {draw,zone,backend:engine.backend,dispose(){pal.dispose();engine.dispose();cache.clear()}}
+ return {draw,zone,backend:engine.backend,dispose(){pal.dispose();engine.dispose();cache.clear();distant.clear();farMode.clear()}}
 }

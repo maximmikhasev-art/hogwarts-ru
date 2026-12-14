@@ -1,6 +1,6 @@
 // Two engraved spreads, damask and gilded motifs. Keep the sheets small
 // and sample only a strip at a time where the fabric or page bends.
-import {rng} from './mesh.js';
+import {rng} from './mesh.js?v=32f04f4ded12';
 const {PI,cos,sin}=Math, tau=PI*2;
 function brush(g){
  const path=(nodes,c,w=0)=>{

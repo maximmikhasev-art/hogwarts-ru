@@ -5,33 +5,30 @@
 <meta name="theme-color" content="#091426"><meta name="description" content="Хогвартс по семи книгам. Залы и переходы, тайники и окрестности, волшебники, заклинания и зелья.">
 <title>Хогвартс · Прогулка по замку</title>
 <link rel="preload" href="art/grounds.webp" as="image">
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="potions.css">
-<link rel="stylesheet" href="castle/walk.css"><link rel="stylesheet" href="castle/marauders.css">
+<link rel="stylesheet" href="styles.css?v=32f04f4ded12"><link rel="stylesheet" href="practice.css?v=32f04f4ded12"><link rel="stylesheet" href="potions.css?v=32f04f4ded12">
+<link rel="stylesheet" href="castle/walk.css?v=32f04f4ded12"><link rel="stylesheet" href="castle/marauders.css?v=32f04f4ded12">
+<link rel="stylesheet" href="ribbon.css?v=32f04f4ded12">
 </head>
 <body>
+<nav id="ribbon" aria-label="Прогулка и справочники"></nav>
 <main id="world">
- <div id="land"><div id="scene"></div></div>
- <div id="shade"></div><canvas id="embers"></canvas>
- <header id="top">
- <button id="title" class="naked" aria-label="Описание места и переходы" data-a="inspect">
- <svg class="crest" viewBox="0 0 80 92" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+ <div id="plate"></div>
+ <canvas id="embers" aria-hidden="true"></canvas>
+ <section id="story">
+   <button id="caption" data-a="inspect"><svg class="arms" viewBox="0 0 80 92" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
  <path fill="#0b1728" fill-opacity=".82" d="M40 7Q51 16 70 16V47Q70 70 40 86Q10 70 10 47V16Q29 16 40 7Z" stroke-width="1.7"/>
  <path d="M40 12Q55 21 66 20V47Q65 68 40 81Q15 68 14 47V20Q25 21 40 12Z"/>
  <path d="M5 28Q2 39 7 50M75 28Q78 39 73 50M6 57Q11 74 30 84M74 57Q69 74 50 84M40 0v7M36 4h8M20 59h40M25 64h30M32 69h16"/>
  <path stroke-width="1.65" d="M21 59V42h9v17m-11-17 6-13 7 13M50 59V42h9v17m-11-17 7-13 6 13M34 49V35h12v14M32 35l8-17 8 17M30 47h20m-6 12v-5a4 4 0 1 0-8 0v5M25 46v5m30-5v5M40 39v4M25 25v5m30-5v5"/>
  <path fill="currentColor" d="m4 17 2 5-2 4-2-4zM76 17l2 5-2 4-2-4zM40 85l2 3-2 3-2-3z"/>
- </svg>
- <span id="where"><strong>Хогвартс</strong><span class="loc">Окрестности замка</span></span>
- </button>
- <div id="tools"></div>
- </header>
- <div id="local"></div>
- <div id="direction" class="dim"></div>
- <nav id="dock" aria-label="Разделы"></nav>
+ </svg><span id="placeName">Хогвартс</span></button>
+   <p id="synopsis"></p>
+   <nav id="exits" aria-label="Действия и выходы"></nav>
+ </section>
  <div id="toast" role="status"></div>
 </main>
 <dialog id="panel" aria-labelledby="modalTitle"><div class="box"><header class="modalHead"><div id="prev"></div><div class="headings"><div id="kicker"></div><h1 id="modalTitle"></h1></div><button data-a="close" class="round" id="x" aria-label="Закрыть"></button></header><div id="content"></div></div></dialog>
-<div id="walk" hidden><div id="walkHost"></div><button id="leave" class="round" data-a="leave" aria-label="Выйти из трёхмерной модели"></button></div>
+<div id="walk" hidden><div id="walkHost"></div></div>
 <noscript>Для прогулки по Хогвартсу необходимо включить JavaScript.</noscript>
-<script src="castle/viewport.js"></script><script src="icons.js"></script><script src="practice.js"></script><script src="potions.js"></script><script src="world.js?v=10"></script>
+<script src="castle/viewport.js?v=32f04f4ded12"></script><script src="icons.js?v=32f04f4ded12"></script><script src="practice.js?v=32f04f4ded12"></script><script src="potions.js?v=32f04f4ded12"></script><script src="guide.js?v=32f04f4ded12"></script><script src="world.js?v=32f04f4ded12"></script>
 </body></html>

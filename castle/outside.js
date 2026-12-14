@@ -1,5 +1,6 @@
-import {escutcheon} from './joinery.js?v=10';
-import {monument} from './monument.js';
+import {glade,gladeMotion,bridleway} from './forest.js?v=32f04f4ded12';
+import {escutcheon} from './joinery.js?v=32f04f4ded12';
+import {monument} from './monument.js?v=32f04f4ded12';
 // Ландшафт и детали по русскому изданию. Размеры, кроме указанных в тексте, условны.
 const PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos;
 const both = [-1,1], brass = 0xe7af51, iron = 0x354353, wood = 0x885439, bark = 0x674633, ink = 0x24303a, amber = 0xffd179, snow = 0xe4ecf8;
@@ -31,6 +32,17 @@ function side(b,A,B,C,D,c,tex,k=1,u=1,v=1) {
   b.face(A,B,C,D,c,tex,0,u,v,k);
 }
 function limb(b,p,q,r,s,col=bark,n=5) {
+  if(b.distant){
+    if(r<.049){
+      // Crossed tapered twigs preserve the winter end points from every view.
+      const dx=q[0]-p[0],dz=q[2]-p[2],d=Math.hypot(dx,dz)||1;
+      const u=dz/d*r,v=-dx/d*r;
+      side(b,[p[0]+u,p[1],p[2]+v],q,[p[0]-u,p[1],p[2]-v],null,col,'bark',.87);
+      side(b,[p[0]+v,p[1]+r,p[2]-u],q,[p[0]-v,p[1]-r,p[2]+u],null,col,'bark',.82);
+      return
+    }
+    n=Math.min(n,r>.28?5:r>.145?4:3)
+  }
   const a=q[0]-p[0],h=q[1]-p[1],d=q[2]-p[2],l=Math.hypot(a,h,d)||1;
   const w=Math.hypot(a,d),u=w?d/w:1,v=w?-a/w:0;
   const point=(c,x,y,z,r)=>[c[0]+r*x,c[1]+r*y,c[2]+r*z];
@@ -45,19 +57,47 @@ function limb(b,p,q,r,s,col=bark,n=5) {
 // Triangulated tufts replace full spheres; the silhouette has a broad base,
 // a tilted crown and smaller irregular outgrowths facing the light.
 function tuft(b,x,y,z,rx,ry,rz,R,c,tex='leaves',n=6) {
+  // Small fruit and fungi disappear at distance. Still advance the same
+  // random stream, as their neighbours may rely on it for placement.
+  if(b.distant && Math.max(rx,ry,rz)<.4){
+    for(let j=0;j<3+4*n;j++)R();
+    return
+  }
   const angle=R()*TAU, pole=[x+rx*(R()-.5)*.63,y+ry,z+rz*(R()-.5)*.63];
   const L=[],H=[];
   for(let i=0;i<n;i++){
     const a=angle+TAU*i/n,k=.88+.25*R(),g=.51+.38*R();
+    if(b.distant){
+      L.push([x+rx*k*sin(a)*1.08,y-ry*(.04+.34*R()),z+rz*k*cos(a)*1.08]);
+      R();continue
+    }
     L.push([x+rx*k*sin(a),y-ry*(.26+.47*R()),z+rz*k*cos(a)]);
     H.push([x+rx*g*sin(a+.27),y+ry*(.17+.42*R()),z+rz*g*cos(a+.27)]);
   }
   const belly=[x,y-ry,z];
   for(let i=0;i<n;i++){
     const j=(i+1)%n,t=.14*cos(angle+i*TAU/n);
+    if(b.distant){
+      side(b,L[i],L[j],pole,null,c,tex,.92+t);
+      side(b,L[i],L[j],belly,null,c,tex,.633+t);
+      continue
+    }
     side(b,H[i],H[j],L[j],L[i],c,tex,.79+t);
     side(b,H[i],H[j],pole,null,c,tex,1.02+t);
     side(b,L[i],L[j],belly,null,c,tex,.58+t);
+  }
+}
+// Preserve the mass of the canopy, with lobed leaves around its exposed rim.
+function oakSprays(b,centre,r,palette,seed,count) {
+  const [x,y,z]=centre;
+  for(let i=0;i<count;i++){
+    const a=TAU*i/count+seed()*.48,s=sin(a),c=cos(a);
+    const w=r*(.358+seed()*.218),drop=.91+seed()*.427;
+    const point=(side,t)=>{
+      const d=(.51+.57*t)*r,lift=.231+.44*sin(a*3.16)-drop*t;
+      return [x+d*c+w*side*s,y+lift*r,z+d*s-w*side*c]
+    };
+    side(b,point(-1,0),point(1,0),point(1,1),point(-1,1),palette[i%palette.length],'leafSpray',.83+seed()*.48);
   }
 }
 // Overlapping sprays with ragged tips. Keep the same three samples from
@@ -68,6 +108,13 @@ function fir(b,x,z,h,R,winter,near=false,base=0) {
   const g=random(Math.floor((x*67123+z*4173)*31));
   const lean=(g()-.5)*.56,depth=(g()-.5)*.4;
   const at=(angle,r,y)=>[x+lean*y+sin(angle)*r*w,base+h*y,z+depth*y+cos(angle)*r*w];
+  // A cut-out spray follows the bough. The trunk and core stay solid.
+  function spray(v,top,low,r0,r1,span,snow,lit){
+    const pt=(s,r,q)=>[x+lean*q+w*(sin(v)*r+cos(v)*span*s),
+      base+h*q,z+depth*q+w*(cos(v)*r-sin(v)*span*s)];
+    side(b,pt(-1,r0,top),pt(1,r0,top),pt(1,r1,low),pt(-1,r1,low),
+      snow?0xffffff:needles,snow?'snowyNeedles':'needles',lit);
+  }
   limb(b,at(0,0,-.01),at(0,0,.83),w*(near?.129:.088),w*.023,bark,near?7:4);
   if(near) {
     b.block(x,z,w*.28,w*.28);
@@ -88,13 +135,24 @@ function fir(b,x,z,h,R,winter,near=false,base=0) {
       rim.push(at(u,r*(.59+.21*g()),y+.028+g()*.061));
     }
     for(let j=0;j<n;j++){
-      const u=angle+(j+.53)*turn, tip=at(u,r*(.84+.32*g()),y+g()*.045-.026);
+      const u=angle+(j+.53)*turn, reach=.84+.32*g(),tip=at(u,r*reach*.84,y+g()*.045-.026);
       const A=rim[j],B=rim[(j+1)%n],k=.76+.18*t+.16*cos(u)+.082*g();
       const snowy=winter&&(g()>.16||t>.67);
       side(b,A,tip,high,null,snowy?0xd2e4ee:needles,snowy?'snow':'leaves',k);
       side(b,tip,B,high,null,snowy?0xe4edf4:needles,snowy?'snow':'leaves',k*1.13);
+      spray(u,y+.117-.067*t,y-.09+.042*t,r*.35,r*(reach+.186),r*(near?.636:.815),snowy,1.17*k);
+      if(near&&!b.distant&&i<4){
+        spray(u-.43*turn,y+.065,y-.115+.065*t,r*.576,r*.864,r*.447,false,1.05*k);
+      }
       if(near) {
         const foot=at(u-.043,r*(.81+.18*g()),y-.041+g()*.025);
+        // Retain the snow ridges and outside needle sprays verbatim. The
+        // lit underside uses two triangles instead of four and a branch.
+        if(b.distant){
+          const edge=at(0,0,y+.098);
+          side(b,A,foot,B,edge,needles,'leaves',k*.59);
+          continue
+        }
         side(b,A,tip,foot,null,needles,'leaves',k*.78);
         side(b,tip,B,foot,null,needles,'leaves',k*.64);
         const centre=at(0,0,y+.098);
@@ -151,6 +209,7 @@ function stone(b,x,y,z,w,h,d,color=0x8b908e,R=()=>.2){
 // roots remain in the same positions when a crown sheds its leaves.
 function tree(b,x,z,h,R,season){
   const seed=Math.floor((x*131+z*417+h)*101937),g=random(seed),leaves=random(seed^7512),winter=season==='winter';
+  const sprays=random(seed^37);
   const pal=season==='autumn'?[0xdd9431,0xc36a28,0xbb7436,0x9f4130]:season==='spring'?[0xb8d976,0x81b05b,0x9ebb59,0x689944]:[0x709447,0x49844b,0x7e9947,0x386850];
   const pivot=g()*TAU,shade=Math.floor(g()*4),oak=b.zone.id==='forest',wide=oak?1.24:.93+.19*g();
   function pos(a,r,y){return [x+cos(a)*r*h*wide,h*y,z+sin(a)*r*h*wide]}
@@ -163,8 +222,11 @@ function tree(b,x,z,h,R,season){
   for(let i=0;i<7;i++){
     const a=pivot+i*2.39996+g()*.18;
     const outer=pos(a,.096+.029*g(),.02);
-    limb(b,pos(a,.028,.16),outer,h*.028*weight,h*.015,0x634737,5);
-    limb(b,outer,pos(a+.21,.17+g()*.048,-.008),h*.017,h*.004,bark,4);
+    const reach=.17+g()*.048;
+    if(!b.distant){
+      limb(b,pos(a,.028,.16),outer,h*.028*weight,h*.015,0x634737,5);
+      limb(b,outer,pos(a+.21,reach,-.008),h*.017,h*.004,bark,4)
+    }
     if(i<2) {
       const y=.134+.108*g(),r=.049*weight;
       for(let j=0;j<3;j++){
@@ -190,7 +252,7 @@ function tree(b,x,z,h,R,season){
         }
       }
       // Fine lateral tips, with no extra higher-level RNG calls.
-      if(['grounds','village','courtyard'].includes(b.zone.id))for(let k=0;k<8;k++){
+      if(!b.distant&&['grounds','village','courtyard'].includes(b.zone.id))for(let k=0;k<8;k++){
         const root=k%2?b2:b1,q=pos(a-(k%2?.64:.021)+(leaves()-.5)*.56,.263+.092*leaves(),root[1]/h+leaves()*.126-.029);
         const M=q.map((v,j)=>.471*v+.529*root[j]+.33*(leaves()-.5));
         limb(b,root,M,h*.00278,h*.00196,0x5c493c,3);
@@ -202,6 +264,10 @@ function tree(b,x,z,h,R,season){
       const c=pal[(shade+i%2)%4],s=h*(season==='spring'?.127:.146);
       tuft(b,...b1,s*1.18,s*.91,s,leaves,c,'leaves',6);
       tuft(b,...b2,s*1.21,s*.89,s*1.29,leaves,pal[(shade+1)%4],'leaves',6);
+      if(!b.distant&&(low||oak)){
+        oakSprays(b,b1,s,pal,sprays,8);
+        oakSprays(b,b2,s,pal,sprays,8);
+      }
       for(let d of both){
         const q=[b1[0]+.7*s*cos(a+.8*d),b1[1]-s*.44,b1[2]+.7*s*sin(a+.8*d)];
         tuft(b,...q,s*.61,s*.5,s*.56,leaves,pal[(shade+2)%4],'leaves',4);
@@ -220,6 +286,11 @@ function frond(b,x,y,z,a,h,w,col,tip,tex='leaves'){
   }
 }
 function ferns(b,x,z,g,winter){
+  if(b.distant){
+    // Same two random draws for each frond. Its ribs are below pixel scale.
+    for(let i=0;i<6;i++){g();g()}
+    return
+  }
   const col=winter?0xaa906c:0x658950;
   for(let i=0;i<6;i++){
     const a=i*2.4+g()*.4,h=.41+.48*g();
@@ -237,9 +308,13 @@ function ferns(b,x,z,g,winter){
 function grasses(b,x,z,r,R,n=12,flowers=false,cold=false) {
   for(let i=0;i<n;i++){
     const a=R()*TAU,u=x+r*cos(a)*R(),v=z+r*sin(a)*R(),y=.055,h=.16+R()*.32;
-    for(let k=0;k<4;k++){
-      const dx=sin(a+k*1.57),dz=cos(a+k*1.57),g=h*(k%2?.71:1);
-      side(b,[u+dx*g*.63,y+g,v+dz*g*.63],[u+dz*.075,y-.05,v-dx*.075],[u-dz*.075,y-.05,v+dx*.075],null,cold?0xb4a584:[0x648448,0x8bb44d,0x627e3e][(i+k)%3],'leaves');
+    if(b.distant)continue;
+    // Crossed clusters of individual blades, using the same triangle budget
+    // and random sequence as four single flat blades.
+    for(let k=0;k<2;k++){
+      const dx=sin(a+k*PI/2),dz=cos(a+k*PI/2),g=h*(k?.86:1);
+      const p=(side,top)=>[u+dz*side*g*.637+dx*top*g*.136,.012+g*top,v-dx*side*g*.637+dz*top*g*.136];
+      side(b,p(-1,1),p(1,1),p(1,0),p(-1,0),cold?0xc8b990:[0x809451,0x95a762,0x718d4e][(i+k)%3],'meadowGrass');
     }
     if(flowers&&i%3===0&&!cold) {
       const p=[u,y+h,v], color=[0xffbc48,0xc8baf4,0xfc88b1,0xfff7ed][i%4];
@@ -872,6 +947,7 @@ function pumpkins(b,season){
 function woodland(b,id,R,season) {
   const cold=season==='winter';
   floor(b,0,.018,0,32,32,cold?0xacbfcd:0x506449,cold?'snow':'grass',8,8);
+  if(['forest','lair','deep'].includes(b.zone.id))bridleway(b,season,grasses,0,0,16);
   const grove=id==='forest',spider=id==='lair';
   // The central bridleways remain clear between the adjoining cells.
   for(let a of both)for(let d of both){
@@ -904,6 +980,7 @@ function woodland(b,id,R,season) {
     for(let i=0;i<9;i++){
       const u=x+k*g(),v=z+g()*1.42,t=a+i*2.4;
       const pt=(r,h,q)=>[u+r*cos(t)-q*sin(t),.023+h,v+r*sin(t)+q*cos(t)];
+      if(b.distant){if(cold)g();continue}
       if(!cold)side(b,pt(0,0,0),pt(.08,.027,.046),pt(.19,.009,0),pt(.079,.018,-.038),i%2?0xb28339:0x825137,'leaves');
       else side(b,pt(0,0,0),pt(.08,.18+.19*g(),.08),pt(.04,0,.011),null,0x8d805c,'leaves');
     }
@@ -921,6 +998,7 @@ function woodland(b,id,R,season) {
   } else if(grove) {
     for(let i=0;i<16;i++){
       const z=-14+i*1.76,x=sin(z*.45)*1.37;
+      if(b.distant){R();R();continue}
       b.ball(x,.041,z,.04+R()*.09,.015,.06+R()*.151,0xcdf5ff,4,1);
       b.glow(x,.105,z,.32,0xb3e8ff,.6);
     }
@@ -1734,6 +1812,7 @@ function wayside(b,R,season,hill){
   }
 }
 export function outside(b,id,t) {
+  b.distant=t.distant===true;
   const R=random(Array.from(id).reduce((s,c)=>Math.imul(31,s)+c.charCodeAt(0),94)), season=t.season;
   switch(id){
     case 'woodedge':{
@@ -1763,6 +1842,7 @@ export function outside(b,id,t) {
     case 'courtyard': quadCourt(b,R,season); break;
     case 'green1': case 'greenhouse': garden(b,R,season,id==='greenhouse'); break;
     case 'paddock': corral(b,R,season); break;
+    case 'anglia':case 'centaurs':case 'unicorn': glade(b,id,t,{fir,tree,tuft,stone,grasses,floor,limb,ferns}); break;
     case 'forest':case 'clearing':case 'lair': woodland(b,id,R,season); break;
     case 'lake': case 'dock': case 'tomb': lakeScene(b,id,R,season); break;
     case 'cave': sandstoneCave(b,R); break;
@@ -1775,6 +1855,7 @@ export function outside(b,id,t) {
 }
 // Moving, non-colliding detail only. The static geometry is independent of the time of day.
 export function outsideDynamic(b,id,t) {
+  if(id==='anglia'||id==='centaurs'||id==='unicorn')return gladeMotion(b,id,t);
   const a=t.sec;
   if(id==='paddock'){
     const bow=Math.sin(Math.max(0,Math.min(1,(a-(t.bow??-10)-.75)/2.6))*Math.PI)*1.04;

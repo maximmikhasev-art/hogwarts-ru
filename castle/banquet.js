@@ -1,9 +1,10 @@
 // Зал и кухня. Their long tables share the same axes, seat spacing and
 // service points. Dimensions are model choices. The four lines are described
 // in «Философский Камень», гл. 7 and «Кубок огня», гл. 21.
-import {PI,TAU,rng,clamp} from './mesh.js';
-import {escutcheon} from './joinery.js?v=10';
-import {tapestry,lancet} from './craft.js';
+import {inFrame} from './lighting.js?v=32f04f4ded12';
+import {Mesh,PI,TAU,rng,clamp} from './mesh.js?v=32f04f4ded12';
+import {escutcheon} from './joinery.js?v=32f04f4ded12';
+import {tapestry,lancet} from './craft.js?v=32f04f4ded12';
 const {abs,cos,sin,hypot}=Math;
 const sides=[-1,1],gold=0xf2c471,brass=0xbc7c3f,wood=0x8a4928,oak=0x62311e;
 const houses=[2,0,3,1],colors=[0xa11f30,0xeeb344,0x244b8c,0x15664d];
@@ -14,15 +15,17 @@ export const chairZ=staffZ+1.01;
 // Both floors refer to the same service. Small waves of food rise from
 // below and appear on the matching runner. Time is simulation time.
 const trays=rows.flatMap(x=>halves.flatMap(z=>[-6.7,-3.35,0,3.35,6.7].map(d=>[x,z+d])));
-export function service(b,t,above){
+export function service(b,t,above,visible){
  let delta=Infinity;
  for(const h of [7.5,12,18.5])if(abs(h-t.hour)<abs(delta))delta=(h-t.hour)*60;
  if(above?delta>8||delta< -60:delta>48||delta<0)return;
+ visible??=inFrame(b.cam);
  for(const [i,[x,z]] of trays.entries()){
    const lift=clamp(1+((i*7%17)*.31-delta)/2.15);
    if(above?lift<1:lift>=1)continue;
    const y=above?.945:.943+5.696*lift*lift;
    if(b.cam){
+     if(!visible(b.ox+z,b.oy+y+.16,b.oz-x,!above&&lift>.01?1.45:.48))continue;
      const dx=b.ox+z-b.cam.x,dz=b.oz-x-b.cam.z;
      const forward=dx*sin(b.cam.yaw)+dz*cos(b.cam.yaw);
      if(forward< -1&&Math.abs(b.cam.pitch)<.62)continue;
@@ -94,55 +97,71 @@ function setting(b,x,z,y,s){
 }
 // Fine cutlery, plate beading and cup rims only resolve near the camera.
 // Reuse the seat grid, regardless of whether the place is occupied.
-function silverwork(b,m,cam){
- const x0=m.z-cam.z,z0=cam.x-m.x,y=.935;
+// The mesh for each side of a place setting is invariant. Share its
+// two levels of detail within the palette, then translate only visible
+// places. Neither the place grid nor the near/far thresholds move.
+const placeMeshes=new WeakMap();
+function engraving(tex,s,near){
+  const b=new Mesh(tex).frame(0,0,0,PI/2),y=.935,U=0,Z=0,V=-.121*s,W=.254*s;
+  for(let i=0;i<8;i++){
+    const a=rim[i],c=rim[i+1],plate=(q,r,h)=>[U+q[0]*r,y+h,Z+q[1]*r];
+    b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.181,.022),plate(a,.181,.022),0xac5e24);
+    b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.169,.032),plate(a,.169,.032),i%3?0xffefc2:0xd67e35);
+    b.face(plate(a,.128,.013),plate(c,.128,.013),plate(a,.1,.013),null,i%2?0xe5b461:0xb37c40);
+  }
+  for(let i=0;i<6;i++){
+    const cup=(q,r,h)=>[V+r*sin(q*TAU/6),y+h,W+r*cos(q*TAU/6)];
+    b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.075,.204),cup(i,.075,.204),0xffe289);
+    b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.069,.217),cup(i,.069,.217),0xfff4c5)
+  }
+  // The scalloped bowl, foot and chased rim resolve only at arm's length.
+  if(near){
+    const q=(i,r,h)=>[V+r*sin(i*PI/6),y+h,W+r*cos(i*PI/6)];
+    const tints=[0xb16e38,0xffe1a2,0xfacd76,0x995022,0x763812,0xa86936,
+                 0xdb9941,0xffe295,0xfff0ca,0xcb8041,0x924c24,0xc79357];
+    for(let i=0;i<12;i++){
+      const band=(r,h,R,H,tone)=>b.quad(q(i,r,h),q(i+1,r,h),q(i+1,R,H),q(i,R,H),tone);
+      band(.028,.085,.06,.125,tints[(i+2)%12]);
+      band(.06,.125,.075,.172,tints[i]);
+      band(.075,.172,.079,.213,tints[i]);
+      band(.079,.213,.079,.22,i%3?0xf7cb7f:0xffedc2);
+      band(.079,.22,.068,.218,0xffebaf);
+      band(.068,.218,.061,.21,0xb3743b);
+      band(.066,.003,.064,.012,tints[i]);
+      band(.064,.012,.028,.029,tints[(i+1)%12]);
+      b.face(q(i,.077,.178),q(i+.41,.079,.195),q(i+1,.077,.178),null,0xf9cf83)
+    }
+    b.cyl(V,y+.055,W,.022,.027,.015,brass,8);
+    b.cyl(V,y+.069,W,.027,.018,.015,0xffde88,8);
+    b.face([V-.165,y+.003,W-.151],[V+.193,y+.003,W-.151],[V+.193,y+.003,W+.23],[V-.165,y+.003,W+.23],0xffffff,'foot',4,1,1,.73)
+  }
+  // A warm gilt bolster and three tines at one side, a blade at the other.
+  for(const q of sides){
+    const p=(d,v)=>[U+s*(.086+.68*d),y+.012,Z+s*q*(.235+v)];
+    b.quad(p(.151,-.013),p(.151,.013),p(.017,.01),p(.017,-.01),0x875022);
+    b.quad(p(.031,-.013),p(.031,.013),p(.007,.013),p(.007,-.013),gold);
+    if(q>0){
+       b.quad(p(.007,-.008),p(.007,.008),p(-.071,.024),p(-.071,-.024),0xefcf8d);
+       for(const t of [-.018,0,.018])b.face(p(-.069,t-.006),p(-.069,t+.006),p(-.148,t),null,0xffedb6)
+    }else b.quad(p(.008,-.024),p(.008,.012),p(-.151,.012),p(-.127,-.024),0xe2d1bd)
+  }
+  return new Float64Array(b.raw)
+}
+function silverwork(b,m,cam,visible){
+ let samples=placeMeshes.get(b.tex);
+ if(!samples)placeMeshes.set(b.tex,samples=[]);
+ const x0=m.z-cam.z,z0=cam.x-m.x,u=b.raw;
  for(const x of rows)for(const z of halves){
    if(abs(x0-x)>3.79||abs(z0-z)>11.58)continue;
    for(let j=0;j<20;j++)for(const s of sides){
      const Z=z+(j-9.5)*spacing,U=x+.535*s,V=x+.414*s,W=Z+.254*s;
      if((U-x0)**2+(Z-z0)**2>9.9225)continue;
-     for(let i=0;i<8;i++){
-       const a=rim[i],c=rim[i+1],plate=(q,r,h)=>[U+q[0]*r,y+h,Z+q[1]*r];
-       b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.181,.022),plate(a,.181,.022),0xac5e24);
-       b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.169,.032),plate(a,.169,.032),i%3?0xffefc2:0xd67e35);
-       b.face(plate(a,.128,.013),plate(c,.128,.013),plate(a,.1,.013),null,i%2?0xe5b461:0xb37c40);
-     }
-     for(let i=0;i<6;i++){
-       const cup=(q,r,h)=>[V+r*sin(q*TAU/6),y+h,W+r*cos(q*TAU/6)];
-       b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.075,.204),cup(i,.075,.204),0xffe289);
-       b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.069,.217),cup(i,.069,.217),0xfff4c5)
-     }
-     // The scalloped bowl, foot and chased rim resolve only at arm's length.
-     if((V-x0)**2+(W-z0)**2<5.8){
-       const q=(i,r,h)=>[V+r*sin(i*PI/6),y+h,W+r*cos(i*PI/6)];
-       const tints=[0xb16e38,0xffe1a2,0xfacd76,0x995022,0x763812,0xa86936,
-                    0xdb9941,0xffe295,0xfff0ca,0xcb8041,0x924c24,0xc79357];
-       for(let i=0;i<12;i++){
-         const band=(r,h,R,H,tone)=>b.quad(q(i,r,h),q(i+1,r,h),q(i+1,R,H),q(i,R,H),tone);
-         band(.028,.085,.06,.125,tints[(i+2)%12]);
-         band(.06,.125,.075,.172,tints[i]);
-         band(.075,.172,.079,.213,tints[i]);
-         band(.079,.213,.079,.22,i%3?0xf7cb7f:0xffedc2);
-         band(.079,.22,.068,.218,0xffebaf);
-         band(.068,.218,.061,.21,0xb3743b);
-         band(.066,.003,.064,.012,tints[i]);
-         band(.064,.012,.028,.029,tints[(i+1)%12]);
-         b.face(q(i,.077,.178),q(i+.41,.079,.195),q(i+1,.077,.178),null,0xf9cf83)
-       }
-       b.cyl(V,y+.055,W,.022,.027,.015,brass,8);
-       b.cyl(V,y+.069,W,.027,.018,.015,0xffde88,8);
-       b.face([V-.165,y+.003,W-.151],[V+.193,y+.003,W-.151],[V+.193,y+.003,W+.23],[V-.165,y+.003,W+.23],0xffffff,'foot',4,1,1,.73)
-     }
-     // A warm gilt bolster and three tines at one side, a blade at the other.
-     for(const q of sides){
-       const p=(d,v)=>[U+s*(.086+.68*d),y+.012,Z+s*q*(.235+v)];
-       b.quad(p(.151,-.013),p(.151,.013),p(.017,.01),p(.017,-.01),0x875022);
-       b.quad(p(.031,-.013),p(.031,.013),p(.007,.013),p(.007,-.013),gold);
-       if(q>0){
-          b.quad(p(.007,-.008),p(.007,.008),p(-.071,.024),p(-.071,-.024),0xefcf8d);
-          for(const t of [-.018,0,.018])b.face(p(-.069,t-.006),p(-.069,t+.006),p(-.148,t),null,0xffedb6)
-       }else b.quad(p(.008,-.024),p(.008,.012),p(-.151,.012),p(-.127,-.024),0xe2d1bd)
-     }
+     const X=m.x+Z,Y=m.y,H=m.z-U;
+     if(!visible(X,Y+1.04,H,.61))continue;
+     const near=(V-x0)**2+(W-z0)**2<5.8;
+     const index=(s===1?1:0)+(near?2:0);
+     const a=samples[index]??=engraving(b.tex,s,near);
+     for(let i=0;i<a.length;i+=10)u.push(X+a[i],Y+a[i+1],H+a[i+2],a[i+3],a[i+4],a[i+5],a[i+6],a[i+7],a[i+8],a[i+9])
    }
  }
 }
@@ -431,9 +450,10 @@ function firs(b){
    b.glow(x,h,z,.814,0xffc963,.71);
  }
 }
-function owls(b,t,cam,m){
+function owls(b,t,cam,m,visible){
  for(const s of sides)for(const [i,z] of firPositions.entries()){
    const x=s*9.335,y=1.725+.317*(i%3),phase=2.366*i+s+.74*t.sec;
+   if(!visible(m.x+z,m.y+y+.08,m.z-x,.52))continue;
    if(hypot(cam.x-m.x-z,cam.z-m.z+x)>8.2){
      b.cyl(x,y-.228,z,.095,.186,.437,brass,5);
      b.cyl(x,y+.201,z,.211,.149,.249,gold,5);
@@ -471,35 +491,63 @@ const lights=(()=>{
    // Over a side table the carved brackets project further into the room.
    const ceiling=abs(x)>6.77?9.145:11.426;
    const y=4.28+(ceiling-4.28)*(k+.15+.7*r())/16;
-   out.push([x,y,z,.154+.264*r(),.017+.022*r(),.216+.154*r(),TAU*r()]);
+   const h=.154+.264*r(),radius=.017+.022*r(),halo=.216+.154*r(),phase=TAU*r();
+   out.push({x,y,z,h,r:radius,halo,phase,sa:sin(phase),ca:cos(phase)});
  }
  return out;
 })();
+// Emit camera-facing surfaces directly into the shared dynamic mesh.
+// Coordinate axes in the Hall are +Z east, +X south. The sheet normal is
+// therefore the same for every taper regardless of its row and height.
+function glow(u,id,x,y,z,dx,dz,r,k){
+ const left=x-dx,right=x+dx,lz=z-dz,rz=z+dz,top=y+r,bottom=y-r;
+ const g=k*(173/255),b=k*(72/255);
+ u.push(left,top,lz,0,0,k,g,b,id,2, right,top,rz,1,0,k,g,b,id,2, right,bottom,rz,1,1,k,g,b,id,2);
+ u.push(left,top,lz,0,0,k,g,b,id,2, right,bottom,rz,1,1,k,g,b,id,2, left,bottom,lz,0,1,k,g,b,id,2)
+}
+function taper(u,x,y,z,h,dx,dz,flicker){
+ const l=x-dx,r=x+dx,a=z-dz,b=z+dz,t=y+h;
+ const g=239/255,c=202/255;
+ u.push(l,t,a,0,0,1,g,c,0,1, r,t,b,1,0,1,g,c,0,1, r,y,b,1,1,1,g,c,0,1);
+ u.push(l,t,a,0,0,1,g,c,0,1, r,y,b,1,1,1,g,c,0,1, l,y,a,0,1,1,g,c,0,1);
+ dx*=1.24;dz*=1.24;
+ u.push(x,t+.118+.022*flicker,z,0,0,1,187/255,93/255,0,1,
+        x+dx,t,z+dz,1,0,1,187/255,93/255,0,1, x-dx,t,z-dz,1,1,1,187/255,93/255,0,1)
+}
 export function banquetMotion(b,m,t,used,cam){
  b.frame(m.x,m.y,m.z,m.yaw);
- service(b,t,true);
- silverwork(b,m,cam);
- if(t.season==='winter')owls(b,t,cam,m);
- const lift=sin(PI*clamp(1-(t.sec-(used.hall??-60))/6));
- const ca=cos(cam.yaw),sa=sin(cam.yaw),U=cos(cam.yaw-m.yaw),V=-sin(cam.yaw-m.yaw);
- const cp=cos(cam.pitch),sp=sin(cam.pitch),half=Math.tan((cam.fov||1.12)*.5);
- const side=half*(cam.aspect||2),up=cam.y-m.y,sec=t.sec;
- for(const [x,Y,z,h,r,halo,a] of lights){
-   const dx=m.x+z-cam.x,dz=m.z-x-cam.z,forward=sa*dx+ca*dz;
-   const y=Y+.118*sin(.976*sec+a)+lift*1.516;
-   const high=y+.5*h-up,depth=cp*forward+sp*high;
-   if(depth<-.8||abs(ca*dx-sa*dz)>side*depth+1||abs(cp*high-sp*forward)>half*depth+1)continue;
-   const u=U*r,v=V*r,tip=y+h,flicker=sin(a+sec*5.714);
-   if(depth>15){
-     // Sub-pixel tapers are represented by a single lit facet.
-     b.face([x+u*1.65,tip,z+v*1.65],[x-u*1.65,tip,z-v*1.65],[x,y,z],null,a>3?0xffefc8:0xffde99,'',1)
-   }else if(depth<4.8&&r>.022){
-     b.cyl(x,y,z,r,.94*r,h,0xffedcd,5,'',1);
-     b.cyl(x,tip,z,r*1.096,0,.101+.014*flicker,0xffcc6b,4,'',1)
-   }else{
-     b.quad([x-u,tip,z-v],[x+u,tip,z+v],[x+u,y,z+v],[x-u,y,z-v],0xffefca,'',1);
-     b.face([x,tip+.118+.022*flicker,z],[x+u*1.24,tip,z+v*1.24],[x-u*1.24,tip,z-v*1.24],null,0xffbb5d,'',1)
+ const visible=inFrame(cam);
+ service(b,t,true,visible);
+ silverwork(b,m,cam,visible);
+ if(t.season==='winter')owls(b,t,cam,m,visible);
+ const lift=1.516*sin(PI*clamp(1-(t.sec-(used.hall??-60))/6));
+ const ca=cos(cam.yaw),sa=sin(cam.yaw),cp=cos(cam.pitch),sp=sin(cam.pitch);
+ const half=Math.tan((cam.fov||1.12)*.5),side=half*(cam.aspect||2);
+ const sec=t.sec,S=sin(.976*sec),C=cos(.976*sec),F=sin(sec*5.714),G=cos(sec*5.714);
+ const mesh=b.raw,texture=b.tex('halo');
+ for(let i=0;i<lights.length;i++){
+   const light=lights[i],x=m.x+light.z,z=m.z-light.x,h=light.h;
+   const dx=x-cam.x,dz=z-cam.z,forward=sa*dx+ca*dz;
+   const y=m.y+light.y+.118*(S*light.ca+C*light.sa)+lift;
+   const high=y+.5*h-cam.y,depth=cp*forward+sp*high;
+   const horizontal=abs(ca*dx-sa*dz),vertical=abs(cp*high-sp*forward);
+   if(depth<-.8||horizontal>side*depth+1||vertical>half*depth+1)continue;
+   const a=light.phase,r=light.r,flicker=light.sa*G+light.ca*F,tip=y+h;
+   const glowSize=depth<11||a>3.5?light.halo*(1+.066*flicker):0;
+   // Include the full projected halo and flame, even at the edge of a
+   // wide lens. The near cylindrical model is deliberately untouched.
+   if(depth>4.8){
+     const radius=Math.max(r*1.65,glowSize),v=h*.5+Math.max(.14,glowSize+.035);
+     const far=depth+abs(sp)*v;
+     if(horizontal>side*far+radius+.003||vertical>half*far+cp*v+.003)continue
    }
-   if(depth<11||a>3.5)b.glow(x,tip+.035,z,halo*(1+.066*flicker),0xffad48,.476+.062*flicker)
+   if(depth>15){
+     const u=ca*r*1.65,v=-sa*r*1.65,g=a>3?239/255:222/255,k=a>3?200/255:153/255;
+     mesh.push(x+u,tip,z+v,0,0,1,g,k,0,1, x-u,tip,z-v,1,0,1,g,k,0,1, x,y,z,1,1,1,g,k,0,1)
+   }else if(depth<4.8&&r>.022){
+     b.cyl(light.x,y-m.y,light.z,r,.94*r,h,0xffedcd,5,'',1);
+     b.cyl(light.x,tip-m.y,light.z,r*1.096,0,.101+.014*flicker,0xffcc6b,4,'',1)
+   }else taper(mesh,x,y,z,h,ca*r,-sa*r,flicker);
+   if(glowSize)glow(mesh,texture,x,tip+.035,z,ca*glowSize,-sa*glowSize,glowSize,.476+.062*flicker)
  }
 }

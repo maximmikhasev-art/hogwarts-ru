@@ -1,14 +1,95 @@
-import {mouth} from './willow.js?v=10';
+import {mouth} from './willow.js?v=32f04f4ded12';
 // Static, world-space lighting. Interior colour and occlusion are baked on
 // zone entry, so the software and WebGL renderers share the same surfaces.
-import {Mesh,clamp} from './mesh.js';
+import {Mesh,clamp,TAU} from './mesh.js?v=32f04f4ded12';
 const {min,max,ceil,abs,cos,sin}=Math;
 const panels=new Set(['floor','stone','oak','rug','marble','hallMosaic']);
+const wrap={stone:3.8,marble:3.2,oak:2.1,metal:1.4,gold:1.4,slate:4,bark:2.2};
 
 // A single quad across a whole wall interpolates four dark corners.
 // Give large flat panels enough samples for local lights. Small mouldings,
 // UV-adjusted banners and the collision-only builder are unchanged.
 export class Architecture extends Mesh{
+ beam(x,y,z,X,Y,Z,r,col,n=5,e=0){
+   const a=this.raw,start=a.length;
+   super.beam(x,y,z,X,Y,Z,r,col,n,e);
+   // Six-sided vault ribs run between springers high above the aisles.
+   // Give each stone rib joints and each oak rib long grain.
+   if(e||n!==6||r<.13||min(y,Y)<3.6||this.zone.type==='out')return;
+   const oak=(col>>16&255)>1.86*(col&255);
+   const texture=this.tex(oak?'oak':'ribStone'),length=Math.hypot(X-x,Y-y,Z-z);
+   const pieces=oak?length/2.1:max(1,Math.round(length/.74));
+   for(let i=start;i<a.length;i+=10){
+     const u=a[i+3],v=a[i+4];
+     a[i+8]=texture;
+     if(oak){
+       a[i+3]=v*pieces;a[i+4]=(u+Math.floor((i-start)/60))*r/2.1
+     }else a[i+4]=v*pieces;
+   }
+ }
+ // Colour the shared rim vertices with the same world-space light on both
+ // sides of a joint. This preserves the polygon count and the flat end caps.
+ cyl(x,y,z,r,R,h,col,n=8,tx='',e=0){
+   const a=this.raw,start=a.length;
+   super.cyl(x,y,z,r,R,h,col,n,tx,e);
+   const radius=max(r,R);
+   if(e||radius<.04||n<5)return;
+   const scale=wrap[tx],around=scale?max(1,Math.round(TAU*radius/scale)):0;
+   const vertical=scale?max(.045,abs(h)/scale):1;
+   const red=(col>>16&255)/255,green=(col>>8&255)/255,blue=(col&255)/255;
+   const cap=h>0?clamp((r-R)/h,-.6,.6):0,brass=tx==='gold'||tx==='metal';
+   const count=r&&R?6:3,upright=tx==='oak'&&abs(h)>2*radius;
+   const cx=this.ox+x*this.c+z*this.s,cz=this.oz+z*this.c-x*this.s;
+   let left=-.86*this.s-.51*this.c;
+   for(let i=0,j=start;i<n;i++){
+     const angle=this.a+(i+1)*TAU/n;
+     const right=sin(angle)*-.86+cos(angle)*-.51;
+     for(let k=0;k<count;k++,j+=10){
+       const tip=count===3&&k===2;
+       const key=tip?0:a[j+3]?right:left;
+       const value=.851+.204*key+.171*cap;
+       const glint=brass?.21*clamp((key-.77)*4.35):.043*max(0,key);
+       a[j+5]=red*(value+glint);
+       a[j+6]=green*(value+glint*.88);
+       a[j+7]=blue*(value+glint*.67+.046*max(0,-key));
+       if(around){
+         const u=(i+(tip?.5:a[j+3]))*around/n;
+         const v=(R?a[j+4]:1-a[j+4])*vertical;
+         a[j+3]=upright?v:u;
+         a[j+4]=upright?u:v
+       }
+     }
+     left=right;
+     // One triangle per cap follows each intermediate side. Planar UVs
+     // let the grain run continuously across round tables and plinths.
+     if(i&&i<n-1){
+       const end=j+count*10;
+       if(scale)for(;j<end;j+=10){
+         const X=a[j]-cx,Z=a[j+2]-cz;
+         a[j+3]=.5+(X*this.c-Z*this.s)/scale;
+         a[j+4]=.5+(Z*this.c+X*this.s)/scale
+       }
+       j=end
+     }
+   }
+ }
+ ball(x,y,z,rx,ry,rz,col,n=7,e=0){
+   const a=this.raw,start=a.length;
+   super.ball(x,y,z,rx,ry,rz,col,n,e);
+   if(e||max(rx,ry,rz)<.035||min(rx,ry,rz)<=0)return;
+   const [cx,cy,cz]=this.global(x,y,z);
+   const red=(col>>16&255)/255,green=(col>>8&255)/255,blue=(col&255)/255;
+   for(let j=start;j<a.length;j+=10){
+     const X=a[j]-cx,Z=a[j+2]-cz;
+     const u=(X*this.c-Z*this.s)/rx,v=(a[j+1]-cy)/ry,w=(Z*this.c+X*this.s)/rz;
+     const nx=u*this.c+w*this.s,nz=w*this.c-u*this.s;
+     const key=.82*v-.48*nx-.29*nz,light=.798+.319*key;
+     const glint=.11*clamp((key-.78)*4.55);
+     a[j+5]=red*(light+glint);
+     a[j+6]=green*(light+.96*glint);
+     a[j+7]=blue*(light+.84*glint+.038*max(-key,0))
+   }
+ }
  quad(a,b,c,d,col,tx='',e=0,ru=1,rv=1){
    if(e||!d||!panels.has(tx)||this.zone.type==='out')return super.quad(a,b,c,d,col,tx,e,ru,rv);
    const U=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
@@ -61,18 +142,24 @@ function depthField(a,x0,z0,y0,sx,sz,w,h,dx,dz,limit){
  return heights
 }
 
-function shadowMap(map,w,h,out){
+function shadowMap(map,w,h,out,footprint){
  // Separable tent filter. The soft edge masks sub-pixel stair steps and
  // allows detail to fade into the surrounding ambient shade.
  const img=document.createElement('canvas');img.width=w;img.height=h;
  const g=img.getContext('2d',{willReadFrequently:true}),pic=g.createImageData(w,h);
  const tmp=new Float32Array(w*h);
- for(let i=0;i<map.length;i++)map[i]=map[i]>.118?1:0;
+ for(let i=0;i<map.length;i++){
+   // Keep a narrow area of shade in contact with low furnishings. The
+   // longer directional shadow alone can look detached from their feet.
+   const beam=map[i]>.118?1:0,base=footprint&&footprint[i]>.118?1:0;
+   map[i]=out?beam:.88*beam+.53*base
+ }
  for(let i=2;i<map.length-2;i++)tmp[i]=(map[i-2]+3*map[i-1]+5*map[i]+3*map[i+1]+map[i+2])/13;
  for(let j=2;j<h-2;j++){
    for(let x=2,i=j*w+2;x<w-2;x++,i++){
      const k=(tmp[i-w-w]+3*tmp[i-w]+5*tmp[i]+3*tmp[i+w]+tmp[i+w+w])/13;
-     pic.data[4*i+3]=(out?79:93)*k*min(1,(x-1)/3,(w-x-2)/3,(j-1)/3,(h-j-2)/3)
+     const weight=footprint&&footprint[i]>.118?.18:0;
+     pic.data[4*i+3]=(out?79:93)*(k+weight)*min(1,(x-1)/3,(w-x-2)/3,(j-1)/3,(h-j-2)/3)
    }
  }
  g.putImageData(pic,0,0);return img
@@ -133,15 +220,19 @@ export function illuminate(a,m,makeFloor){
    }
    amber=min(amber,1.15);blue=min(blue,.96);
    if(h<.1){amber*=.52;blue*=.4}
-   const f=(great?.868:underground?.911:.918)-.235*occlusion;
-   const floorBounce=clamp(1-h*.28)*.025;
+   // Indirect skylight is weakest in the vertical corners. Clamp each
+   // wall separately so the centre of a long wall stays luminous.
+   const side=clamp(1-min(x-x0,x0+spanX-x)*.48);
+   const end=clamp(1-min(z-z0,z0+spanZ-z)*.48);
+   const f=(great?.855:underground?.898:.906)-.272*occlusion-.225*side*end;
+   const floorBounce=clamp(1-h*.28)*.041;
    const dark=1-clamp((h-.26)*1.25);
    const gold=a[i+5]>a[i+7]*1.82&&a[i+5]>.55?.062:0;
-   a[i+5]*=f-.044+amber*.70+blue*.16+gold+floorBounce;
-   a[i+6]*=f-.017+amber*.36+blue*.34+gold*.59;
-   a[i+7]*=f+.059+amber*.065+blue*.55+dark*.04;
+   a[i+5]*=f-.035+amber*.765+blue*.186+gold+floorBounce;
+   a[i+6]*=f-.021+amber*.408+blue*.337+gold*.59;
+   a[i+7]*=f+.034+amber*.12+blue*.54+dark*.04;
  }
- if(floor&&depth){
+ if(floor&&depth&&makeFloor){
    if(m.id==='willow'){
      // Fade the plane out at the hollow instead of darkening the view below it.
      for(let j=0;j<H;j++)for(let i=0;i<W;i++){
@@ -149,7 +240,8 @@ export function illuminate(a,m,makeFloor){
        if(abs(x-mouth.x)<2.15&&z<mouth.z+1.65)depth[j*W+i]=0
      }
    }
-   makeFloor(shadowMap(depth,W,H,out))
+   const footprint=out?null:depthField(a,x0,z0,y0,sx,sz,W,H,.033,.025,.72);
+   makeFloor(shadowMap(depth,W,H,out,footprint))
  }
 }
 

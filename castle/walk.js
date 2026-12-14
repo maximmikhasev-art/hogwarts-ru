@@ -1,18 +1,18 @@
-import {detailAt} from './details.js';
-import {gestures} from './gestures.js';
-import {follow} from './follow.js';
-import {Mesh} from './mesh.js';
-import {buildZone} from './structure.js?v=10';
-import {measure,prepare} from './measured.js';
-import {createTracker} from './residents.js?v=10';
-import {createMap} from './marauders.js?v=10';
-import {veiled,bookVisible} from './parchment.js?v=10';
-import {PI,TAU,clamp} from './mesh.js';
-import {createScene,angle} from './scene.js?v=10';
-import {layout,labelFloor,tunnels,offsite,throughArch,reverseArrival} from './plan.js?v=10';
-import {mouth,floorDepth} from './willow.js?v=10';
-import {artifacts} from './magic.js?v=10';
-import {timetable,schedules,residentLine} from './residents.js?v=10';
+import {detailAt} from './details.js?v=32f04f4ded12';
+import {gestures} from './gestures.js?v=32f04f4ded12';
+import {follow} from './follow.js?v=32f04f4ded12';
+import {Mesh} from './mesh.js?v=32f04f4ded12';
+import {buildZone} from './structure.js?v=32f04f4ded12';
+import {measure,prepare} from './measured.js?v=32f04f4ded12';
+import {createTracker} from './residents.js?v=32f04f4ded12';
+import {createMap} from './marauders.js?v=32f04f4ded12';
+import {veiled,bookVisible} from './parchment.js?v=32f04f4ded12';
+import {PI,TAU,clamp} from './mesh.js?v=32f04f4ded12';
+import {createScene,angle} from './scene.js?v=32f04f4ded12';
+import {layout,labelFloor,tunnels,offsite,throughArch,reverseArrival} from './plan.js?v=32f04f4ded12';
+import {mouth,floorDepth} from './willow.js?v=32f04f4ded12';
+import {artifacts} from './magic.js?v=32f04f4ded12';
+import {timetable,schedules,residentLine} from './residents.js?v=32f04f4ded12';
 
 const {cos,sin,hypot,atan2,abs}=Math;
 const seasons={winter:'Зима',spring:'Весна',summer:'Лето',autumn:'Осень'};
@@ -35,7 +35,7 @@ const escapeHtml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 export function startWalk(host,initial,bridge){
  const {icon,R,P,special,departments}=bridge;
  const btn=(act,label,glyph='',cls='')=>`<button type="button" class="wc-btn ${cls}" data-w="${act}">${glyph?icon(glyph,19):''}<span>${label}</span></button>`;
- const plan=layout(R), aborter=new AbortController();
+ const plan=layout(R,()=>host.clientWidth/host.clientHeight||1), aborter=new AbortController();
  const on=(el,k,cb,opt={})=>el.addEventListener(k,cb,{...opt,signal:aborter.signal});
  const get=s=>host.querySelector(s);
  const t={hour:9.2,day:0,sec:0,season:'winter',weather:'clear',daylight:1};
@@ -88,7 +88,7 @@ export function startWalk(host,initial,bridge){
  <div class="wc-head"><button class="wc-title" data-w="place"><small></small><strong></strong><em></em></button>
  <div class="wc-tools">
  <button class="wc-clock" data-w="time" title="Время, погода и сезон" aria-label="Время, погода и сезон"><b></b><span></span></button>
- ${btn('map','Карта Мародёров','map')}${btn('schedule','Расписание','lessons')}${btn('more','Меню','journal')}</div></div>
+</div></div>
  <div class="wc-nav" hidden>
    <button data-w="map" class="wc-destination" title="Показать на карте"><i aria-hidden="true">↑</i><span></span><b></b></button>
    <button data-w="follow" class="wc-go" aria-pressed="false">Идти</button>
@@ -112,10 +112,6 @@ export function startWalk(host,initial,bridge){
  const canvas=get('.wc-scene'),scene=createScene(canvas,plan,R),sheet=get('.wc-sheet'),paper=get('.wc-paper'),pad=get('.wc-pad'),status=get('.wc-status');
  const title=get('.wc-title'),clockBtn=get('.wc-clock'),nav=get('.wc-nav'),local=get('.wc-local'),target=get('.wc-target'),tips=get('.wc-tips');
  const parchment=get('.mm-host'),quickActions=get('.wc-touch-actions'),goBtn=nav.querySelector('.wc-go'),lensBtn=get('.wc-zoom');
- for(const [i,el] of [...host.querySelectorAll('.wc-tools .wc-btn')].entries()){
-   el.setAttribute('aria-label',el.textContent);
-   el.dataset.short=['Карта','Уроки','Меню'][i]
- }
  const input=gestures({canvas,pad,on,aim,enabled:()=>!open&&!bridge.busy()&&!disposed,
    updateLens(value,factor){
      zoom=value;if(p)p.fov=value;
@@ -221,8 +217,9 @@ export function startWalk(host,initial,bridge){
  function jump(id){
   if(!plan.zone(id))return;
   descent=null;stopGuide();close();const m=plan.zone(id);unlock(veiled.has(m.id));
-  p={...plan.spawn(id),m,pitch:m.type==='hall'?.18:m.type==='foyer'?.20:m.type==='ramp'?.29:id==='grounds'?.39:id==='willow'?.31:id==='pitch'?.45:id==='kitchen'?.13:.025,fov:zoom};
-  p.pitch=plan.spawn(id).pitch??p.pitch;
+  const start=plan.spawn(id);
+  p={...start,m,pitch:m.type==='hall'?.18:m.type==='foyer'?.20:m.type==='ramp'?.29:id==='grounds'?.39:id==='willow'?.31:id==='pitch'?.45:id==='kitchen'?.13:.025,fov:zoom};
+  p.pitch=start.pitch??p.pitch;
   if(id==='duel')p.pitch=-.09;
   if(id==='goblet')p.pitch=-.08;
   scene.zone(m,t);
@@ -272,8 +269,8 @@ export function startWalk(host,initial,bridge){
  }
  function main(){
   dialog('more','Прогулка по замку',`<div class="wc-grid">${[
-   ['map','Карта Мародёров','map'],['list','Все 95 мест','door'],['controls','Управление','eye'],['time','Время и погода','star'],['schedule','Расписание','lessons'],['gallery','Галерея 3D-моделей','map'],['show:spells','Заклинания','spells'],['show:potions','Зелья','potions'],['show:people','Персонажи','people'],['show:journal','Дневник','journal'],
-   ['show:lessons','Все упражнения','lessons'],['show:map','Атлас по книгам','map'],['show:about','О реконструкции','info'],
+   ['list','Все места','door'],['show:forestGuide','Тропы леса','forest'],['schedule','Расписание','lessons'],['show:lessons','Занятия','wand'],
+   ['time','Время и погода','star'],['show:journal','Дневник','journal'],['controls','Управление','eye'],['show:about','Как гулять','info'],
    ['light',lit?'Нокс':'Люмос','wand'],['audio',bridge.sound()?'Выключить звук':'Включить звук',bridge.sound()?'sound':'mute'],
    ...(document.fullscreenEnabled?[['wide',document.fullscreenElement?'Свернуть':'Во весь экран','expand']]:[])
   ].map(i=>btn(...i)).join('')}</div>
@@ -330,7 +327,6 @@ export function startWalk(host,initial,bridge){
    case 'time':timeMenu();break;
    case 'set':t.hour=Number(v);timeMenu();break;
    case 'more':main();break;
-   case 'gallery':if(plan.zone(displayId)!==p.m){map();break}location.href='models.html#'+(displayId==='willow'&&t.season!=='winter'?t.season:displayId);break;
    case 'map':map();break;
    case 'reveal':openGate();break;
    case 'list':guidebook();break;
@@ -555,6 +551,7 @@ export function startWalk(host,initial,bridge){
      if(leaf?.closed&&!(object?.id==='pear'))links.push(['reveal',gateNames[leaf.finish],'secret']);
      if(special[id]&&(!leaf||leaf.closed))links.push(['show:discover:'+id,'Исследовать вход','secret'])
    }
+   if(['forest','centaurs','anglia','unicorn','lair','clearing'].includes(id))links.push(['show:forestGuide','Тропы леса','forest']);
    if(id==='entrance'&&!routeId&&!whoId)links.push(['route:hall','В Большой зал','path']);
    if(id==='gates'||id==='station'||id==='village')links.push(['map','Где я?','map']);
    if(id==='tunnel'){
@@ -629,6 +626,9 @@ export function startWalk(host,initial,bridge){
  if(initial==='willow'&&view==='knot')Object.assign(p,{x:mouth.x,z:mouth.z+4.45,yaw:PI,pitch:.008});
  if(initial==='gates'&&view==='bank')Object.assign(p,{x:-64,z:-88,yaw:PI,pitch:.174});
  condition();frame(performance.now());
- return {jump,map,openGate,escape(){if(!open)return false;if(open==='map')atlasMap.escape();else close();return true},dispose(){disposed=true;atlasMap.dispose();cancelAnimationFrame(frameId);aborter.abort();host.classList.remove('wc-touch','wc-right');scene.dispose()}}
+ return {jump,map,openGate,guide,menu:main,
+   pause(){close(false);cancelAnimationFrame(frameId);last=0},
+   resume(){reset();input.resize();lastHud='';frame(performance.now())},
+   escape(){if(!open)return false;if(open==='map')atlasMap.escape();else close();return true},dispose(){disposed=true;atlasMap.dispose();cancelAnimationFrame(frameId);aborter.abort();host.classList.remove('wc-touch','wc-right');scene.dispose()}}
 }
 

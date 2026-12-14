@@ -1,6 +1,6 @@
 // Local joinery and masonry. The threshold remains at z=0, facing out.
-import {PI,TAU,rng} from './mesh.js';
-import {lancet,pendant,tapestry,tavernLamp} from './craft.js';
+import {PI,TAU,rng} from './mesh.js?v=32f04f4ded12';
+import {lancet,pendant,tapestry,tavernLamp} from './craft.js?v=32f04f4ded12';
 const {sin,cos,abs}=Math,sides=[-1,1],cream=0xe3c79a,brass=0xd5a55a,iron=0x302828;
 const face=(b,x,y,z,w,h,c,tx='',e=0,u=1,v=1)=>b.quad([x-w/2,y+h/2,z],[x+w/2,y+h/2,z],[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],c,tx,e,u,v);
 const shades=[0x40251a,0x865938,0x8d5534,0x876345,0x774831];
@@ -187,9 +187,45 @@ function owlOpening(b,x){
  b.box(x,1.615,-.193,3.52,.224,.444,0xd2ba9c,0,'stone');
  b.zone.windows.push({x,z:-.117,base:1.68,w:2.61,frame:[b.ox,b.oy,b.oz,b.a]})
 }
+// The upper rail stops just beneath the lowest window sill. Each field is
+// bevelled from the rails down to a recessed oak panel. All the work fits
+// inside the projection of the existing dado and leaves the stairs clear.
+const panelled=new Set(['gryffindor','hufflepuff','ravenclaw','dorm','girls','office','staff','antechamber']);
+function oakPanelling(b,x,w){
+ const n=Math.max(1,Math.round(w/.825)),pitch=w/n;
+ face(b,x,1.021,-.084,w,.79,0x482c22,'oak',0,w/2.1,.36);
+ for(let j=0;j<n;j++){
+   const X=x-w/2+pitch*(j+.5);
+   const border=(s,v,inset,z)=>[X+s*(pitch/2-inset),1.019+v*(.363-inset),z];
+   for(const s of sides){
+     b.quad(border(s,1,.037,-.167),border(s,-1,.037,-.167),
+       border(s,-1,.091,-.121),border(s,1,.091,-.121),s>0?0x56301e:0x8a5637,'oak',0,.32,.031);
+     b.quad(border(-1,s,.037,-.167),border(1,s,.037,-.167),
+       border(1,s,.091,-.121),border(-1,s,.091,-.121),s>0?0x331c18:0xae764a,'oak',0,.36,.029);
+   }
+   face(b,X,1.019,-.121,pitch-.182,.544,j%3===1?0x633723:0x673e28,'oak',0,.32,.24);
+ }
+ seat(b,x,1.392,-.106,w,.103,.212,0x502b1d);
+ face(b,x,1.412,-.217,w,.014,0xb8874f);
+}
+// Chamfered stone corbels below high mullioned windows.
+function corbels(b,x,y,w){
+ for(const s of sides){
+   const X=x+s*w*.392;
+   const section=(i,d)=>[X+d*[.146,.11,.082][i],y-[.292,.395,.711][i],-([.274,.227,.112][i])];
+   for(let j=0;j<2;j++){
+     b.quad(section(j,-1),section(j,1),section(j+1,1),section(j+1,-1),j?0x8b7564:0xc39e7e,'stone',0,.093,.098);
+     for(const d of sides){
+       const a=section(j,d),c=section(j+1,d);
+       b.quad(a,[a[0],a[1],-.016],[c[0],c[1],-.016],c,0x61524b,'stone',0,.087,.104);
+     }
+   }
+ }
+}
 const darkRooms=new Set(['filch','requirement','cabinet','borgin','shack','inner','slydoor','seventh','ghosts','portrait','trapdoor','passage']);
 export function wallPanel(b,m,x,w,height,front,flank){
  const id=m.id;
+ if(panelled.has(id))oakPanelling(b,x,w);
  if(id==='hidden'){
    // High windows above the heaps of discarded furniture.
    lancet(b,x,-.045,3.47,1.91,2.41);
@@ -258,6 +294,7 @@ export function wallPanel(b,m,x,w,height,front,flank){
    }else{
      for(let s of sides){
       lancet(b,x+1.256*s,-.039,3.52,1.55,2.29);
+      corbels(b,x+1.256*s,3.52,1.55);
       tavernLamp(b,x+s*3.172,2.844,-.39)
      }
    }
@@ -342,6 +379,24 @@ export function upperWorks(b,m){
      if(i%4===0)b.beam(...ring(a,u),...ring(a,v),.079,edge,5)
    }
  }
+ // The star of the ribs converges on a carved timber boss around the
+ // suspension chain. The inner ring has a gilded lip and a deeper reveal.
+ if(!owl){
+  for(let j=0;j<n;j++){
+    const a=j*TAU/n,d=(j+1)*TAU/n;
+    const point=(t,r,y)=>[r*sin(t),y,r*cos(t)];
+    const band=(r,y,R,Y,col)=>b.quad(point(a,r,y),point(d,r,y),point(d,R,Y),point(a,R,Y),col,'oak',0,.241,.104);
+    band(2.119,6.497,2.119,6.368,0x432620);
+    band(2.119,6.368,2.057,6.339,edge);
+    band(2.057,6.339,1.937,6.339,wood);
+    band(1.937,6.339,1.887,6.38,edge);
+    band(1.887,6.38,1.887,6.499,0x432620);
+    const A=point(a,.493,6.426),D=point(d,.493,6.426);
+    b.face(A,D,point((a+d)*.5,j%2?.621:.881,6.459),null,j%2?wood:edge);
+  }
+  b.cyl(0,6.386,0,.429,.586,.115,wood,16,'oak');
+  b.cyl(0,6.354,0,.234,.438,.052,edge,16);
+ }
  if(blue){
   for(let i=0;i<157;i++){
     const [x,y,z]=ring(r()*TAU,.02+r()*.784),radius=.037+r()*.101;
@@ -349,7 +404,11 @@ export function upperWorks(b,m){
     for(let k=0;k<8;k++)b.face([x,y-.037,z],Q(k),Q(k+1),null,0xffdda0,'',1)
   }
  }
- if(!owl)pendant(b,0,1.38,6.48,4.723,.912)
+ if(!owl){
+   // In the smaller chambers a rib carries the pendant over the desk aisle.
+   const z=m.id==='gryffindor'||blue?0:1.38;
+   pendant(b,0,z,6.48,4.723,.912)
+ }
 }
 
 

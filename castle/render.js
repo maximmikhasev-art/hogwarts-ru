@@ -1,3 +1,5 @@
+import {motionTarget} from './motion-target.js?v=32f04f4ded12';
+import {inView,ranges,viewPlanes} from './bounds.js?v=32f04f4ded12';
 // Units: world +Z forward, +X right; positive yaw turns right.
 // Triangles are double-sided. Vertices contain xyz, uv, rgb, texture id, emission.
 // All input and output colours are in display space, including RGB light multipliers.
@@ -34,6 +36,7 @@ function viewport(canvas,software,touch){
       if(canvas.width!==width)canvas.width=width;
       if(canvas.height!==height)canvas.height=height;
       this.width=width;this.height=height;this.moving=motion;
+      this.changed=moved;this.interval=prev?now-prev:0;
       if(!software&&motion&&prev&&now>prev&&now-prev<(touch?250:90))this.cost(now-prev);
       prev=now;
     },
@@ -98,6 +101,7 @@ function softwareRenderer(canvas){
   if(!ctx)throw new Error('Не удалось создать область для трёхмерного обзора.');
   const touch=touchScreen(),dim=viewport(canvas,true,touch),textures=[],bounds=new WeakMap(),order=[],pending=[];
   let saved=null;
+  let fogCurve=0;
   const motion=[];
   let W,H,frame,pixels,depth,halfW,halfH,focal,invFar,lit,skyFogR,skyFogG,skyFogB,detail;
   const poly=new Float64Array(8*8),clip=new Float64Array(8*8);
@@ -181,7 +185,7 @@ function softwareRenderer(canvas){
           B=B0+(t>>>16&255)*bvtx*a*1.32*(1-B0/255);
         }else{
           depth[j]=q;
-          const z=iz*invFar,mist=mode===3?0:z*z*(2-z),k=(1-mist)*iz;
+          const z=Math.min(1,iz*invFar+Math.max(0,iz-18)**2*fogCurve),mist=mode===3?0:z*z*(2-z),k=(1-mist)*iz;
           R=(t&255)*r*k+skyFogR*mist;
           G=(t>>>8&255)*g*k+skyFogG*mist;
           B=(t>>>16&255)*bvtx*k+skyFogB*mist;
@@ -246,7 +250,7 @@ function softwareRenderer(canvas){
     let fog=sky.fog||HAZE,top=sky.top||SKY,bottom=sky.bottom||fog;lit=sky.light||WHITE;
     skyFogR=fog[0]*255;skyFogG=fog[1]*255;skyFogB=fog[2]*255;
     cy=Math.cos(camera.yaw);sy=Math.sin(camera.yaw);cp=Math.cos(camera.pitch);sp=Math.sin(camera.pitch);
-    focal=halfH/Math.tan(camera.fov*.5);cameraFar=camera.far||65;invFar=1/cameraFar;
+    focal=halfH/Math.tan(camera.fov*.5);cameraFar=camera.far||65;invFar=1/(camera.hazeStart||cameraFar);fogCurve=(1-cameraFar*invFar)/(cameraFar-18)**2;
     xcam=camera.x;ycam=camera.y;zcam=camera.z;
     farX=halfW/focal;farY=halfH/focal;
     function skyRows(){
@@ -324,7 +328,7 @@ layout(location=1) in vec2 uv;
 layout(location=2) in vec3 tint;
 layout(location=3) in float emission;
 layout(location=4) in float material;
-uniform vec4 finishes;
+uniform vec4 finishes, polished;
 out vec3 viewVector;
 flat out vec2 patina;
 uniform vec4 turn, lens;
@@ -340,9 +344,12 @@ void main(){
   sampleUV=uv;mode=int(emission+.5);paint=mode==0?tint*light:tint;
   viewVector=-v;
   bool glazed=material==finishes.x||material==finishes.y;
-  bool brass=(material==0.||material==finishes.z)&&tint.r>.38&&tint.g>tint.b*1.34&&tint.g>tint.r*.59;
-  patina=vec2(brass?.63:glazed?.21:material==finishes.w?.075:.0,
-               material==finishes.x||material==finishes.w?1.:0.);
+  bool brass=material==polished.z||((material==0.||material==finishes.z)&&tint.r>.38&&tint.g>tint.b*1.34&&tint.g>tint.r*.59);
+  bool stone=material==finishes.w||material==polished.w;
+  bool wood=material==polished.x,marble=material==polished.y;
+  // Reflectance and relief height (metres) for the finish.
+  patina=vec2(brass?.54:material==finishes.z?.235:glazed?.24:stone?.082:wood?.132:marble?.29:0.,
+    stone?.009:material==finishes.x?.005:wood?.002:marble?.001:0.);
 }`;
 const ROOM_FS=`#version 300 es
 precision highp float;
@@ -353,21 +360,44 @@ in vec3 viewVector;
 flat in vec2 patina;
 uniform sampler2D tex;
 uniform vec4 haze;
+uniform vec3 woodland;
 out vec4 color;
 void main(){
+  #ifdef PLAIN
+  vec4 pigment=vec4(1.);
+  #else
   vec4 pigment=texture(tex,sampleUV);
+  #endif
+  #ifdef GLOW
   if(mode==4){color=vec4(0.,0.,0.,pigment.a*paint.r);return;}
   if(mode==2){color=vec4(pigment.rgb*paint*pigment.a*1.32,0.);return;}
+  #else
+  #ifdef CUTOUT
   if(pigment.a<.41)discard;
-  float s=clamp(haze.w/gl_FragCoord.w,0.,1.);
+  #endif
+  float z=1./gl_FragCoord.w;
+  float fade=max(z-woodland.x,0.)*woodland.y;
+  float s=clamp(haze.w*z+fade*fade*woodland.z,0.,1.);
   vec3 albedo=pigment.rgb*paint;
   // Facet normals from the projected triangle. Both windings are used by
   // the procedural models; orient the result toward the viewer.
   if(mode==0 && patina.x>0.){
     vec3 v=normalize(viewVector);
-    vec3 n=cross(dFdx(viewVector),dFdy(viewVector));
+    vec3 dx=-dFdx(viewVector),dy=-dFdy(viewVector);
+    vec3 n=cross(dx,dy);
     n*=inversesqrt(max(dot(n,n),1.e-22));
     if(dot(n,v)<0.)n=-n;
+    float grain=dot(pigment.rgb,vec3(.27,.56,.17));
+    // Project the height change back onto the world surface. Mipmapping
+    // softens small relief with distance without another texture lookup.
+    if(patina.y>0.){
+      vec3 du=cross(dy,n),dv=cross(n,dx);
+      float det=dot(dx,du);
+      vec3 slope=(du*dFdx(grain)+dv*dFdy(grain))*(patina.y*sign(det)/max(abs(det),1.e-9));
+      slope*=inversesqrt(max(1.,dot(slope,slope)*24.));
+      n=normalize(n-slope);
+      albedo*=1.-dot(slope,vec3(.42,.64,-.32));
+    }
     vec3 r=reflect(-v,n);
     float grazing=1.-max(0.,dot(n,v));
     float edge=grazing*grazing*grazing;
@@ -375,30 +405,33 @@ void main(){
     float cool=max(dot(r,vec3(-.823,.444,.352)),0.);
     warm*=warm;warm*=warm;warm*=warm;
     cool*=cool;cool*=cool;cool*=cool;
-    float grain=dot(pigment.rgb,vec3(.27,.56,.17));
     float grainLift=clamp(2.25*grain-1.12,.015,1.);
-    float relief=clamp((dFdx(grain)-dFdy(grain))*.59,-.09,.09);
-    albedo*=1.+patina.y*relief;
     vec3 shine=vec3(1.,.76,.41)*warm*warm+vec3(.50,.70,1.)*cool;
     shine+=edge*vec3(.22,.25,.30);
     albedo+=min(1.,dot(paint,vec3(.6)))*shine*patina.x*grainLift;
   }
   color=vec4(mix(albedo,haze.rgb,mode==3?0.:s*s*(2.-s)),1.);
+  #endif
 }`;
 function graphicsRenderer(canvas,gl){
   const touch=touchScreen(),dim=viewport(canvas,false,touch),assets=[],inputs=[],listeners=new AbortController();
-  let fixed,animation,room,sun,aniso,anisotropy,paused=false,dead=false;
+  let animation,programs,active,adaptive,sun,aniso,anisotropy,paused=false,dead=false;
   const tiles=new Map();
   function program(vs,fs,names){
     const program=gl.createProgram();
     for(let code of [vs,fs]){
       const shader=gl.createShader(code===vs?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER);
       gl.shaderSource(shader,code);gl.compileShader(shader);
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+        const log=gl.getShaderInfoLog(shader);
+        gl.deleteShader(shader);gl.deleteProgram(program);throw new Error(log)
+      }
       gl.attachShader(program,shader);gl.deleteShader(shader)
     }
     gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+      const log=gl.getProgramInfoLog(program);gl.deleteProgram(program);throw new Error(log)
+    }
     const out={program};for(let n of names.split(' '))out[n]=gl.getUniformLocation(program,n);
     return out
   }
@@ -443,6 +476,9 @@ function graphicsRenderer(canvas,gl){
       const id=data[i+8]|0,g=groups.get(data[i+9]===2||data[i+9]===4?-id-1:id);
       index[g.cursor++]=n;index[g.cursor++]=n+1;index[g.cursor++]=n+2
     }
+    if(immutable){
+      for(const g of groups.values())g.parts=ranges(data,index,g)
+    }
     const usage=immutable?gl.STATIC_DRAW:gl.STREAM_DRAW;
     gl.bindVertexArray(f.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,f.vertices);
@@ -467,10 +503,15 @@ function graphicsRenderer(canvas,gl){
     gl.generateMipmap(target)
   }
   function initialize(){
-    room=program(ROOM_VS,ROOM_FS,'turn lens locationEye light haze tex finishes');
+    // Only perforated surfaces need an alpha test. Separate programs let
+    // the GPU reject hidden fragments of stone, timber or metal early.
+    programs=['PLAIN','SOLID','CUTOUT','GLOW'].map(kind=>program(ROOM_VS,
+      ROOM_FS.replace('#version 300 es','#version 300 es\n#define '+kind),
+      'turn lens locationEye light haze woodland tex finishes polished'));
     sun=program(SUN_VS,SUN_FS,'direction zenith horizon');
     tiles.clear();
-    if(!touch)fixed=family();
+
+    adaptive=motionTarget(gl,program,SUN_VS);
     animation=family();
     aniso=gl.getExtension('EXT_texture_filter_anisotropic');
     if(aniso)anisotropy=Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
@@ -479,12 +520,38 @@ function graphicsRenderer(canvas,gl){
     texture(0,null);
     inputs.forEach((source,id)=>texture(id,source))
   }
+  const opaque=new Set();
+  let planes;
+  function bind(g,texture){
+    const shader=programs[g.additive?3:!g.id?0:opaque.has(g.id)?1:2];
+    if(active!==shader){gl.useProgram(shader.program);active=shader}
+    gl.bindTexture(gl.TEXTURE_2D,texture)
+  }
   function draw(buf,groups){
     if(!groups.length)return;
     gl.bindVertexArray(buf.vao);
     for(let g of groups){
-      gl.bindTexture(gl.TEXTURE_2D,assets[g.id]||assets[0]);
-      gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_INT,g.head)
+      const texture=assets[g.id]||assets[0];
+      if(!g.parts){
+        bind(g,texture);
+        gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_INT,g.head);
+        continue
+      }
+      // Merge adjacent visible pieces. Never reorder surfaces with equal
+      // depth, or overlapping candle glows and contact shadows.
+      let start=-1,end=0,bound=false;
+      for(let i=0;i<g.parts.length;i++){
+        const part=g.parts[i];
+        if(!inView(planes,part))continue;
+        if(!bound){bind(g,texture);bound=true}
+        if(start<0)start=part.start;
+        else if(part.start-end>288){
+          gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4);
+          start=part.start
+        }
+        end=part.stop
+      }
+      if(start>=0)gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
     }
     gl.bindVertexArray(null)
   }
@@ -492,23 +559,28 @@ function graphicsRenderer(canvas,gl){
     gl.deleteBuffer(buf.vertices);gl.deleteBuffer(buf.indices);gl.deleteVertexArray(buf.vao);
     buf.cached.length=0;buf.tmp=buf.idx=null
   }
-  // On touch devices, rotate through doorways without repacking and
-  // re-uploading every visible room when just one enters the view.
+  // Retain a small number of recently hidden ranges when looking back
+  // through a door. Limit by bytes as well as count; never delay eviction
+  // of a single large room at the expense of the entire VAO pool.
   function roomBuffers(statics){
-    if(!touch){upload(fixed,statics,true);return [fixed]}
-    for(const [mesh,buf] of tiles){
-      if(!statics.includes(mesh)){release(buf);tiles.delete(mesh)}
+    const active=new Set(statics);
+    let keep=(touch?38:58)*1024*1024,free=72;
+    for(const mesh of statics)keep-=mesh.byteLength*1.1;
+    for(const mesh of [...tiles.keys()].reverse()){
+      if(active.has(mesh))continue;
+      const bytes=mesh.byteLength*1.1;
+      if(free&&keep>=bytes){keep-=bytes;free--}
+      else{release(tiles.get(mesh));tiles.delete(mesh)}
     }
     return statics.map(mesh=>{
       let buf=tiles.get(mesh);
-      if(!buf){
+      if(buf)tiles.delete(mesh);
+      else{
         buf=family();
         upload(buf,[mesh],true);
-        // The index data is already resident on the GPU. If the context
-        // is restored we rebuild it from the source mesh in the scene.
-        buf.idx=buf.tmp=null;
-        tiles.set(mesh,buf)
+        buf.idx=buf.tmp=null
       }
+      tiles.set(mesh,buf);
       return buf
     })
   }
@@ -518,40 +590,50 @@ function graphicsRenderer(canvas,gl){
     const sw=dim.width,sh=dim.height;
     const statics=[],dynamic=[];
     for(let b of batches)if(b?.length)(b.dynamic?dynamic:statics).push(b);
+    planes=viewPlanes(camera,sw/sh);
     const rooms=roomBuffers(statics);upload(animation,dynamic,false);
     let dist=camera.far||65,tan=Math.tan(camera.fov*.5),cosP=Math.cos(camera.pitch),sinP=Math.sin(camera.pitch),mist=sky.fog||HAZE;
+    const lightPass=adaptive?.begin(dim);
     gl.viewport(0,0,sw,sh);gl.depthMask(true);gl.disable(gl.BLEND);
     gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
     gl.useProgram(sun.program);
     gl.uniform3f(sun.direction,tan,sinP,cosP);
     gl.uniform3fv(sun.zenith,sky.top||SKY);gl.uniform3fv(sun.horizon,sky.bottom||mist);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.enable(gl.DEPTH_TEST);gl.useProgram(room.program);
-    gl.uniform1i(room.tex,0);gl.uniform3f(room.locationEye,camera.x,camera.y,camera.z);
-    gl.uniform3fv(room.light,sky.light||WHITE);
-    gl.uniform4f(room.finishes,...(sky.finishes||[-1,-1,-1,-1]));
-    gl.uniform4f(room.turn,Math.cos(camera.yaw),Math.sin(camera.yaw),cosP,sinP);
-    gl.uniform4f(room.lens,sh/(sw*tan),1/tan,(dist+NEAR)/(dist-NEAR),-2*dist*NEAR/(dist-NEAR));
-    gl.uniform4f(room.haze,mist[0],mist[1],mist[2],1/dist);
+    gl.enable(gl.DEPTH_TEST);
+    for(const room of programs){
+      gl.useProgram(room.program);
+      gl.uniform1i(room.tex,0);gl.uniform3f(room.locationEye,camera.x,camera.y,camera.z);
+      gl.uniform3fv(room.light,sky.light||WHITE);
+      gl.uniform4f(room.finishes,...(sky.finishes||[-1,-1,-1,-1]));
+      gl.uniform4f(room.polished,...(sky.polished||[-1,-1,-1,-1]));
+      gl.uniform4f(room.turn,Math.cos(camera.yaw),Math.sin(camera.yaw),cosP,sinP);
+      gl.uniform4f(room.lens,sh/(sw*tan),1/tan,(dist+NEAR)/(dist-NEAR),-2*dist*NEAR/(dist-NEAR));
+      const farHaze=camera.hazeStart||dist;
+      gl.uniform4f(room.haze,mist[0],mist[1],mist[2],1/farHaze);
+      gl.uniform3f(room.woodland,18,1/(dist-18),1-dist/farHaze);
+    }
+    active=null;
     for(const buf of rooms)draw(buf,buf.opaque);
     draw(animation,animation.opaque);
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE_MINUS_DST_COLOR,gl.ONE_MINUS_SRC_ALPHA);
     for(const buf of rooms)draw(buf,buf.glow);
     draw(animation,animation.glow);
-    gl.depthMask(true);gl.disable(gl.BLEND)
+    gl.depthMask(true);gl.disable(gl.BLEND);
+    if(lightPass)adaptive.present()
   }
   initialize();
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true},{signal:listeners.signal});
   canvas.addEventListener('webglcontextrestored',()=>{paused=false;assets.length=0;initialize()},{signal:listeners.signal});
   function dispose(){
-    dead=true;listeners.abort();
-    if(fixed)release(fixed);
+    dead=true;listeners.abort();adaptive?.dispose();
+
     for(const buf of tiles.values())release(buf);
     tiles.clear();release(animation);
-    gl.deleteProgram(sun.program);gl.deleteProgram(room.program);
+    gl.deleteProgram(sun.program);for(const room of programs)gl.deleteProgram(room.program);
     assets.forEach(t=>gl.deleteTexture(t));assets.length=inputs.length=0
   }
-  return {render,texture,dispose,touch,backend:'webgl2'}
+  return {render,texture,dispose,touch,opaque,backend:'webgl2'}
 }
 export function makeRenderer(canvas){
   let gl=null;

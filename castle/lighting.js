@@ -1,4 +1,4 @@
-import {clamp,PI} from './mesh.js';
+import {clamp,PI} from './mesh.js?v=32f04f4ded12';
 const {sin,cos,min,max,abs,sqrt}=Math;
 function spot(b,x,y,z,w,d,map,mode,strength,color=0xffffff,skew=0){
  const X=w/2,Z=d/2;
@@ -49,6 +49,34 @@ export function ambient(b,m){
   }
  }
 }
+// Camera-space sphere tests for small animated props. The radii include
+// the moving extremities and any projected contact shadow. Normalising
+// the side planes keeps the test conservative at wide fields of view.
+export function inFrame(cam){
+ if(!cam?.aspect||!cam.fov)return ()=>true;
+ const sa=sin(cam.yaw),ca=cos(cam.yaw),sp=sin(cam.pitch),cp=cos(cam.pitch);
+ const sy=Math.tan(cam.fov*.5),sx=sy*cam.aspect,rx=sqrt(1+sx*sx),ry=sqrt(1+sy*sy);
+ return (x,y,z,r)=>{
+   const dx=x-cam.x,dy=y-cam.y,dz=z-cam.z,f=sa*dx+ca*dz,d=cp*f+sp*dy;
+   return d+r>=0&&abs(ca*dx-sa*dz)<=sx*d+r*rx&&abs(cp*dy-sp*f)<=sy*d+r*ry
+ }
+}
+
+// The three pairs of hall light shafts use the same soft, radial profile.
+// In the outer 7% even noon light contributes less than half an 8-bit
+// colour step. Clip the dim perimeter and keep the original texture
+// coordinates across the lit area, including the shared A-C diagonal.
+function shaft(b,A,B,C,D,color,intensity){
+ const p=.07,k=1-2*p;
+ for(let i=0;i<3;i++){
+   const edge=p*(A[i]+C[i]);
+   A[i]=k*A[i]+edge;B[i]=k*B[i]+edge;
+   C[i]=k*C[i]+edge;D[i]=k*D[i]+edge
+ }
+ const begin=b.raw.length;
+ b.face(A,B,C,D,color,'warm',2,k,k,intensity);
+ for(let i=begin;i<b.raw.length;i+=10){b.raw[i+3]+=p;b.raw[i+4]+=p}
+}
 // The daylit areas extend from their actual window jambs and vary with the sun.
 export function sunlight(b,m,t){
  if(!m.windows?.length||t.daylight<.015)return;
@@ -64,20 +92,32 @@ export function sunlight(b,m,t){
    // Faint airborne light around each actual reveal. The slices run
    // lengthwise into the room, so the rays never track the camera.
    const high=win.base+min(win.w*1.28,win.base>3?5:2.42);
+   // Preserve the end bays and the lower dais panes uncut. Their outer
+   // corners set the bounds used to order the hall's translucent layers.
+   const inner=m.type==='hall'&&win.base>3&&abs(win.x)+win.w<m.w*.5;
    for(const v of [-.31,.035,.338]){
      const s=win.x+v*win.w,d=win.z-.23,w=win.w*.42,q=d-depth*.87;
      const y=high+v*.34,reach=s+shift*1.75,h=win.base*.35;
-     b.face([s-w,y,d],[s+w,y,d],[reach+w*1.17,h,q],[reach-w*1.17,h,q],0xffeaca,'warm',2,1,1,.094*k);
-     b.face([s,y+.45,d],[s,y-1.55,d],[reach,h-1.44,q],[reach,h+.62,q],0xffead8,'warm',2,1,1,.069*k)
+     const A=[s-w,y,d],B=[s+w,y,d],C=[reach+w*1.17,h,q],D=[reach-w*1.17,h,q];
+     const E=[s,y+.45,d],F=[s,y-1.55,d],G=[reach,h-1.44,q],J=[reach,h+.62,q];
+     if(inner){
+       shaft(b,A,B,C,D,0xffeaca,.094*k);
+       shaft(b,E,F,G,J,0xffead8,.069*k)
+     }else{
+       b.face(A,B,C,D,0xffeaca,'warm',2,1,1,.094*k);
+       b.face(E,F,G,J,0xffead8,'warm',2,1,1,.069*k)
+     }
    }
  }
  b.frame(0,0,0)
 }
 export function shadows(b,people,cam){
  b.frame(0,0,0);
+ const visible=inFrame(cam);
  for(const q of people){
    if((q.x-cam.x)**2+(q.z-cam.z)**2>19**2)continue;
    if(['nick','peeves','grey','baron','myrtle','friar','binns'].includes(q.id))continue;
+   if(!visible(q.x+.08,q.y+.074,q.z+.15,1.24))continue;
    spot(b,q.x,q.y+.075,q.z,1.33,.93,'foot',4,.59);
    spot(b,q.x+.08,q.y+.074,q.z+.15,1.6,1.83,'foot',4,.215)
  }

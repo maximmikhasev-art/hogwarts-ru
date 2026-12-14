@@ -1,9 +1,9 @@
-import {scholarlyMaterials} from './scholar.js';
-import {hallMosaic} from './mosaic.js';
-import {naturalMaterials} from './organic.js';
-import {rng} from './mesh.js';
-import {hardSurfaces,accents} from './finish.js';
-import {leadwork,runner,heraldry,lightingMaps,roundel} from './materials.js';
+import {scholarlyMaterials} from './scholar.js?v=32f04f4ded12';
+import {hallMosaic} from './mosaic.js?v=32f04f4ded12';
+import {naturalMaterials} from './organic.js?v=32f04f4ded12';
+import {rng} from './mesh.js?v=32f04f4ded12';
+import {hardSurfaces,accents,vaultRib,firBough,meadowGrass,leafSpray} from './finish.js?v=32f04f4ded12';
+import {leadwork,runner,heraldry,lightingMaps,roundel} from './materials.js?v=32f04f4ded12';
 const pi=Math.PI,turn=pi*2;
 function textures(r) {
  const dict={};
@@ -33,6 +33,7 @@ function textures(r) {
  }
  tex('base',4,4,(g,w,h)=>{g.fillStyle='white';g.fillRect(0,0,w,h)});
  hardSurfaces(tex);
+ tex('ribStone',128,256,vaultRib);
  tex('rose',256,256,roundel);
  tex('hallMosaic',512,512,hallMosaic);
  tex('sky',1024,512,(g,w,h)=>{
@@ -133,11 +134,23 @@ export function palette(engine,R){
  base.rug=base.runner;base.tile=base.floor;base.brick=base.stone;naturalMaterials(tile,base);
  accents(base,tile);
  let stopped=false;
+ // Only known solid maps can skip the cutout pass. In particular do
+ // not include the needles, leaf sprays, glyphs or grass billboards.
+ const opaqueNames=new Set(['snow','bark','leaves','grass','oak','marble','gold','ribStone','stone','slate','metal','hallMosaic','floor','glass','cloth']);
+ const finishes=['oak','marble','gold','ribStone'],polished=[-1,-1,-1,-1];
  function tex(name){
    if(!name)return 0;
    if(dict.has(name))return dict.get(name);
    const i=dict.size+1;dict.set(name,i);
+   if(opaqueNames.has(name))engine.opaque?.add(i);
+   const finish=finishes.indexOf(name);
+   if(finish>=0)polished[finish]=i;
    if(name.startsWith('sign:'))engine.texture(i,sign(name.slice(5)));
+   else if(name==='meadowGrass')engine.texture(i,tile(128,128,meadowGrass));
+   else if(name==='leafSpray')engine.texture(i,tile(256,256,leafSpray));
+   else if(name==='needles'||name==='snowyNeedles'){
+     engine.texture(i,tile(256,256,(g,w,h)=>firBough(g,w,h,name==='snowyNeedles')))
+   }
    else if(name.startsWith('art:')){
     engine.texture(i,base.oak);
     const source=new Image();
@@ -161,6 +174,9 @@ export function palette(engine,R){
  }
  let key;
  function update(t,sky){
+  // The identifiers belong to this palette and remain stable when the
+  // context is restored. Sky values, by contrast, are new every frame.
+  if(engine.backend==='webgl2')sky.polished=polished;
   const k=[t.season,t.weather,Math.floor(t.hour*6)].join();
   if(key===k)return;key=k;
   const shine=t.daylight,r=rng(77821);

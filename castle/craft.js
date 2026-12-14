@@ -1,4 +1,4 @@
-import {PI,TAU,clamp,rng} from './mesh.js';
+import {PI,TAU,clamp,rng} from './mesh.js?v=32f04f4ded12';
 const {sin,cos,pow,abs,hypot,max,min,sqrt}=Math,sides=[-1,1];
 const stone=0xbfa589,edge=0xe9d6ae,shadow=0x665044,metal=0x48342c,gold=0xc8974c;
 function face(b,x,y,z,w,h,c,tex='',e=0){

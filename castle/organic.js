@@ -1,5 +1,5 @@
 // Procedural material swatches. Texture coordinates wrap on both axes.
-import {rng} from './mesh.js';
+import {rng} from './mesh.js?v=32f04f4ded12';
 const {sin,cos,PI,pow}=Math, tau=2*PI;
 export function naturalMaterials(tile,base){
  function make(kind){

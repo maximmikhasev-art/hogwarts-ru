@@ -1,12 +1,12 @@
 'use strict';
-const $=id=>document.getElementById(id), world=$('world'),scene=$('scene'),land=$('land'),panel=$('panel'),content=$('content');
+const $=id=>document.getElementById(id), world=$('world'),panel=$('panel'),content=$('content');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const normal=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const names=['','Философский камень','Тайная комната','Узник Азкабана','Кубок огня','Орден Феникса','Принц-полукровка','Дары смерти'];
 const small=(a,l,k='',cl='mini')=>`<button class="${cl}" data-a="${a}">${k?icon(k,18):''}${esc(l)}</button>`;
 const main=(a,l,k='')=>small(a,l,k,'action primary');
 const circle=(a,l,k)=>`<button class="round" aria-label="${l}" title="${l}" data-a="${a}">${icon(k,21)}</button>`;
-const pages={map:'Атлас',people:'Персонажи',spells:'Заклинания',potions:'Зелья',lessons:'Занятия',journal:'Дневник'};
+const pages={map:'Атлас',people:'Герои',creatures:'Существа',spells:'Заклинания',potions:'Зелья',lessons:'Занятия',journal:'Дневник'};
 const index=arr=>Object.fromEntries(arr.map(v=>[v.id,v]));
 let rooms,people,spells,chapters,routes,R,P,S,at,prior=[],stack=[],dispose=null,walkController=null,sound=false,ac,gain,sfxTimer,noticeTimer,walkGeneration=0;
 const special={
@@ -27,7 +27,7 @@ armour:['passageway','Отодвинуть край гобелена'],
 honeydukes:['passage','Спуститься в подвал','Открыть люк под прилавком'],
 requirement:['hidden','Выйти в коридор','Трижды пройти мимо, думая о тайнике']
 };
-const encounters={
+const encounters={centaurs:'ronan bane',
 entrance:'mcgonagall filch',hall:'hat harry ron hermione ginny seamus dean lavender parvati colin',gryffindor:'harry ron hermione neville fred george percy',dorm:'harry ron dean seamus neville',girls:'hermione lavender parvati',stairs:'nick peeves',pitch:'wood hooch angelina lee cho harry',hut:'hagrid',paddock:'hagrid',forest:'firenze',chamber:'tom ginny',bathroom:'myrtle',kitchen:'dobby winky kreacher',seventh:'dobby',staff:'mcgonagall flitwick sprout',charms:'flitwick hermione',transfiguration:'mcgonagall',dungeon:'snape baron',slytherin:'draco pansy baron',ravenclaw:'luna cho grey',hufflepuff:'cedric hannah ernie friar',library:'pince hermione',office:'dumbledore',infirmary:'pomfrey',potions:'snape slughorn',defence:'lupin moody lockhart quirrell umbridge',history:'binns lupin',divination:'trelawney',greenhouse:'sprout neville',requirement:'harry luna ginny dobby',hogshead:'aberforth',broomsticks:'rosmerta',cave:'sirius',fatlady:'lady',ghosts:'nick myrtle baron friar',champions:'cedric fleur krum harry',station:'molly arthur',gates:'tonks',village:'stan',goblet:'rita',duel:'lockhart snape',trophy:'filch',third:'fred george',owlery:'cho',tomb:'harry',lake:'harry hermione',dormitory:'neville'
 };
 const findPeople=id=>(encounters[id]||((P[id]?.line)?id:'')).split(' ').map(i=>P[i]).filter(Boolean);
@@ -46,86 +46,77 @@ function save(){try{localStorage.setItem(storage,JSON.stringify(log));return tru
 function record(k,v){log[k]=[v,...log[k].filter(i=>i!==v)];save()}
 function toast(msg){clearTimeout(noticeTimer);$('toast').textContent=msg;$('toast').classList.add('visible');noticeTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600)}
 function ref(key,more=''){const [a,b]=key.split('.');return `<div class="ref">${more} <b>Книга ${a} · ${names[a]}</b> · Глава ${b} «${esc((chapters[key]||'').replace(/^«(.*)»$/,'$1'))}»</div>`}
-function tools(){
- $('tools').innerHTML=circle('audio',sound?'Выключить звук':'Включить звук',sound?'sound':'mute')+circle('clean','Скрыть или показать подписи','eye')+(document.fullscreenEnabled?circle('full',document.fullscreenElement?'Свернуть':'Во весь экран',document.fullscreenElement?'shrink':'expand'):'')+circle('about','О реконструкции','info');
-}
-// The compact dock keeps one-tap access to the map, atlas and classes.
 function dock(){
- const more='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>';
- $('dock').innerHTML=`<button data-a="marauders" aria-label="Карта Мародёров">${icon('map',28)}<span class="fullLabel">Карта Мародёров</span><span class="compactLabel">Карта</span></button>`+
-  Object.entries(pages).map(([a,t])=>`<button data-a="${a}">${icon(a==='map'?'inspect':a,28)}<span>${t}</span></button>`).join('')+
-  `<button data-a="sections" aria-haspopup="dialog">${more}<span>Ещё</span></button>`;
+ const tab=(act,label,ic=act,aria=label)=>`<button data-a="${act}" aria-label="${aria}" aria-haspopup="dialog">${icon(ic,23)}<span>${label}</span></button>`;
+ $('ribbon').innerHTML=`<div class="switcher" role="group" aria-label="Режим прогулки">${['2D','3D'].map((m,i)=>`<button data-a="mode:${m}" aria-pressed="${!i}">${m}</button>`).join('')}</div>
+ <div class="volumes">${['spells','creatures','potions','people'].map(a=>tab(a,pages[a])).join('')}</div>
+ <div class="utility">${tab('marauders','Карта','map','Карта Мародёров')}${tab('sections','Меню')}</div>`;
+}
+function setMode(in3D){
+ $('ribbon').querySelectorAll('.switcher button').forEach((button,n)=>button.setAttribute('aria-pressed',String(Boolean(n)===in3D)));
+ $('walk').hidden=!in3D;world.inert=in3D;world.classList.remove('clean')
 }
 function sections(){
  const items=[
-  ['spells','Заклинания','Книга заклинаний и практика','spells'],
-  ['potions','Зелья','Приготовить зелье в подземельях','potions'],
-  ['people','Персонажи','Именной указатель','people'],
+  ['map','Все места','Поиск по замку и окрестностям','door'],
+  ['forestGuide','Тропы леса','Поляны, логово и одичавший «Форд»','forest'],
+  ['lessons','Занятия','Упражнения с палочкой и зельеварение','lessons'],
   ['journal','Дневник','Заметки и история прогулок','journal'],
-  ['about','О реконструкции','Управление и источники','info']
+  ['about','Как гулять','Управление и книжные главы','info'],
+  ['audio',sound?'Выключить звук':'Включить звук','Музыка прогулки',sound?'sound':'mute']
  ];
  if(document.fullscreenEnabled)items.push(['full',document.fullscreenElement?'Свернуть':'Во весь экран','Режим просмотра',document.fullscreenElement?'shrink':'expand']);
- return `<div class="sectionList">${items.map(i=>entry(...i)).join('')}
-  <a class="entry" href="models.html#${at}">${icon('cube',24)}<span><strong>Галерея 3D-моделей</strong><small>Виды, планы и размеры помещений</small></span></a></div>`;
+ return `<div class="sectionList">${items.map(i=>entry(...i)).join('')}</div>`;
 }
-function localAction(a,label,k,compact){
- return `<button class="mini" data-a="${a}" aria-label="${label}">${icon(k,18)}<span class="fullLabel">${label}</span><span class="compactLabel">${compact}</span></button>`;
+// WebKit rate-limits history writes. Coalesce bursts of navigation without losing the last place.
+let stamps=[],pendingBookmark;
+function bookmark(key){
+ const now=Date.now();stamps=stamps.filter(t=>t>now-10100);
+ if(pendingBookmark)clearTimeout(pendingBookmark);
+ const retry=()=>{pendingBookmark=setTimeout(()=>bookmark(key),Math.max(200,(stamps[0]||now)+10120-now))};
+ if(stamps.length>=85){retry();return}
+ try{history.replaceState(null,'','#'+key);stamps.push(now)}
+ catch(e){if(e.name!=='SecurityError')throw e;retry()}
 }
-function pin(label,a,x,y,glyph,major=false){const dest=a.startsWith('go:')?a.slice(3):null, inferred=dest&&!route(at,dest);return `<button data-a="${a}" title="${inferred?'Предполагаемый путь':esc(label)}" class="pin${y>60?' pinLower':''}${inferred?' estimated':''}${major?' major':''}" style="--px:${x}%;--py:${y}%"><span class="mark">${icon(glyph,22)}${esc(label)}</span><span class="stem"></span></button>`}
 function openScene(id,remember=true){
  if(!Object.hasOwn(R,id))return;
- if(walkController) leaveWalk(false);
+ if($('walk').hidden===false)leaveWalk(false);
  closePanel();world.classList.remove('clean');
  if(remember&&at&&at!==id)prior.push(at);
  at=id;const r=R[at],home=id==='grounds';record('seen',id);
- document.title=r.name+(home?' · Прогулка по замку':' · Хогвартс');history.replaceState(null,'','#'+id);
- world.classList.toggle('indoors',!home);scene.className=home?'exterior':'';
- $('where').innerHTML=`<strong>${r.name}</strong><span class="loc">${home?'Окрестности замка':r.area}</span>`;
- let pins='';
- if(home){
-  pins=[['Войти в замок · 3D','walk:entrance',52,44,'entrance',true],['Стадион','go:pitch',16.5,51,'pitch'],['Запретный лес','go:forest',82.5,46,'forest'],['Хижина Хагрида','go:hut',85,71,'hut'],['Озеро','go:lake',30,77,'lake']].map(p=>pin(...p)).join('');
- }else{
-  let list=[],extra=special[id];
-  if(id==='entrance'){
-   list=[['Мраморная лестница','go:stairs','stairs'],['Зал первокурсников','go:antechamber','door'],['Большой зал','go:hall','door'],['Подземелья','go:dungeon','secret'],['Кухонная лестница','go:pear','stairs']];
-  }else{
-   if(extra)list.push([r.detail,'discover:'+id,'secret']);
-   if(departments[id]||id==='potions')list.push([id==='potions'?'За котёл':'Начать занятие',id==='potions'?'potions':'class:'+id,id==='potions'?'potions':'wand']);
-   if(id==='library')list.push(['Книга заклинаний','spells','spells']);
-   if(id==='stairs')list.push(['Все направления','inspect','map']);
-   if(!list.length)list.push([r.detail,'inspect','inspect']);
-   let ids=r.links.filter(k=>k!==extra?.[0]&&k!=='grounds');
-   const priority={stairs:['third','seventh','library','bathroom'],hall:['champions','duel','entrance'],dungeon:['potions','slydoor','snape','ghosts']};
-   if(priority[id])ids=priority[id];
-   for(let k of ids.slice(0,5-list.length))list.push([R[k].name,'go:'+k,paths[k]?k:'door']);
-  }
-  let points=[[50,47],[20,49],[80,49],[32,68],[68,68]];
-  if(list.length===2)points=[[51,46],[24,64]];
-  pins=list.map(([l,a,ic],j)=>pin(l,a,...points[j],ic,j===0)).join('')
+ document.title=r.name+(home?' · Прогулка по замку':' · Хогвартс');bookmark(id);
+ $('plate').innerHTML=`<button data-a="clean" aria-label="Скрыть или вернуть подписи" style="--art:url('${roomPic(id)}')"><img src="${roomPic(id)}" alt="${esc(r.desc)}" draggable="false"><span>${icon('eye',21)}</span></button>`;
+ $('placeName').innerHTML=`<small>${home?'Школа чародейства и волшебства':r.area}</small><strong>${r.name}</strong>`;
+ $('synopsis').textContent=r.desc;
+ let choices=[];
+ if(home)choices=[['go:entrance','В замок','entrance'],['forestGuide','В лес','forest'],['go:lake','К озеру','lake'],['map','Все места','door']];
+ else{
+   if(special[id])choices.push(['discover:'+id,'Тайник','secret']);
+   else if(departments[id]||id==='potions')choices.push([id==='potions'?'potions':'class:'+id,'Занятие','lessons']);
+   else if(forestTrail.includes(id))choices.push(['forestGuide','Тропы леса','forest']);
+   else if(id==='entrance')choices.push(['go:hall','Большой зал','entrance']);
+   else if(id==='library')choices.push(['spells','Заклинания','spells']);
+   if(findPeople(id).length)choices.push(['here','Встречи','people']);
+   choices.push(['inspect','Все выходы','door']);
+   if(choices.length<3)choices.push(['map','Все места','map']);
+   choices.push(['back','Назад','back']);
  }
- scene.innerHTML=`<img src="${roomPic(id)}" alt="${esc(r.desc)}" class="scenery" draggable="false">${pins}`;
- const peopleHere=findPeople(id);
- $('local').innerHTML=home?'':localAction('back','Назад','back','')+localAction('inspect','О месте и выходы','map','Выходы')+(peopleHere.length?localAction('here','Встречи','people','Встречи'):'')+localAction('walk','Прогулка в 3D','cube','В 3D');
- center();tone([293.66,369.99,440,587.33][r.name.length%4],.06,2);
-}
-// Keep the current viewpoint when Safari hides its bars or a tablet resizes.
-let viewFraction=.5;
-function center(fraction=at==='grounds' ? .52 : .5){
- const side=(land.scrollWidth-land.clientWidth)/2;
- land.scrollLeft=Math.max(0,Math.min(2*side,land.scrollWidth*fraction-land.clientWidth/2));
- viewFraction=fraction;
- const hint=$('direction');hint.style.display=at==='grounds'&&side>50?'block':'none';hint.textContent='Проведите в сторону, чтобы осмотреться';
+ $('exits').innerHTML=choices.map(([a,l,k])=>`<button data-a="${a}">${icon(k,20)}<span>${l}</span></button>`).join('');
+ tone([293.66,369.99,440,587.33][r.name.length%4],.06,2)
 }
 function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
+ case 'mode':if(b==='3D'&&$('walk').hidden)enterWalk(at);else if(b==='2D'&&!$('walk').hidden)leaveWalk();return;
+ case 'sections':if(walkController)walkController.menu();else show('sections');return;
+ case 'guide':closePanel();walkController?.guide(b);return;
  case 'reveal':if(walkController){closePanel();walkController.openGate(b)}return;
  case 'go':if(walkController){closePanel();walkController.jump(b)}else openScene(b);return;
  case 'back':openScene(prior.pop()||'grounds',false);return;
  case 'prev':prev();return;
  case 'close':closePanel();return;
  case 'clean':world.classList.toggle('clean');return;
- case 'audio':toggleAudio();return;
+ case 'audio':toggleAudio();if(panel.open)render();return;
  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Полноэкранный режим недоступен'));return;
- case 'marauders':closePanel();if(walkController)walkController.map();else enterWalk(at==='grounds'?'entrance':at,true);return;
+ case 'marauders':closePanel();if(walkController)walkController.map();else enterWalk(at,true);return;
  case 'walk':if(walkController)closePanel();else enterWalk(b||at);return;
  case 'leave':leaveWalk();return;
  case 'note':{const v=$('memo').value.trim();if(v)log.notes[at]=v;else delete log.notes[at];$('noteStatus').textContent=save()?(v?'Записано':'Заметка удалена'):'Запись доступна только до закрытия вкладки';return}
@@ -140,14 +131,24 @@ function prev(){if(stack.length<2){closePanel();return}stack.pop();render()}
 function show(id){if(stack.length)stack.at(-1).scroll=content.scrollTop;stack.push({id});render()}
 function render(){
  release();const v=stack.at(-1),[key,b]=v.id.split(':');let title=pages[key],kicker='Хогвартс',html='',wide=false,after;const r=R[at];
- if(['map','people','spells','here'].includes(key)){
-  wide=true;title=key==='here'?'Встречи':key==='map'?'Карта Хогвартса':key==='spells'?'Книга заклинаний':pages[key];
-  kicker=({here:r.name,map:'Замок и окрестности',people:'Именной указатель',spells:'Библиотека'})[key];
+ if(key==='forestGuide'){
+  title='Тропы Запретного леса';kicker='Окрестности';wide=true;
+  html='<div class="trails">'+forestTrail.map(i=>`<article><button data-a="place:${i}"><img src="${roomPic(i)}" alt=""><strong>${R[i].name}</strong></button><div>${i===at?'<span>Вы здесь</span>':small('go:'+i,'Перейти','door')+small((walkController?'guide:':'route:')+i,walkController?'Проложить путь':'Путь','path')}</div></article>`).join('')+'</div>';
+ }else if(key==='beast'){
+  const item=wildlife.find(i=>i.id===b);
+  title=item.name;kicker=item.group;
+  html=`<img class="banner" src="${roomPic(item.room)}" alt=""><p class="para">${item.desc}</p>${ref(item.ref)}
+    <div class="tags">${item.cast.map(k=>small('person:'+k,P[k].name,'people')).join('')}</div>
+    <h3>Место из истории</h3><div class="actions">${main('go:'+item.room,R[item.room].name,'door')}${item.room===at?'':small((walkController?'guide:':'route:')+item.room,walkController?'Проложить путь':'Путь отсюда','path')}${forestTrail.includes(item.room)?small('forestGuide','Тропы леса','forest'):''}</div>`;
+ }else if(['map','people','spells','here','creatures'].includes(key)){
+  wide=true;title=key==='here'?'Встречи':key==='map'?'Все места':key==='spells'?'Книга заклинаний':pages[key];
+  kicker=({here:r.name,map:'Замок и окрестности',people:'Персонажи семи книг',creatures:'Волшебный мир',spells:'Библиотека'})[key];
   after=()=>directory(key,v)
  }else if(key==='inspect'||key==='place'){
   const loc=key==='place'?R[b]:r,here=at===loc.id;
   title=loc.name;kicker=loc.area;
   html=`<img class="banner" src="${roomPic(loc.id)}" alt=""><p class="para">${loc.desc}</p>`;
+  if(!here&&walkController)html+=small('guide:'+loc.id,'Проложить путь','path');
   if(!here)html+=`<div class="actions">${main('go:'+loc.id,'Перейти сюда','path')}${small('route:'+loc.id,'Путь отсюда','map')}</div>`;
   if(here&&special[at])html+=main('discover:'+at,'Исследовать вход','secret');
   if(here&&!walkController)html+=' '+small('walk','Прогулка в 3D','cube');
@@ -184,7 +185,7 @@ function render(){
   wide=true;title='Зельеварение';kicker='Подземелья';html='<div id="brew"></div><div class="actions">'+small('go:potions','В класс зельеварения','door')+'</div>';
   after=()=>{dispose=window.startPotions($('brew'),n=>record('brews',n),()=>{if(stack.at(-2)?.id==='lessons')prev();else{stack.pop();show('lessons')}})}
  }else if(key==='sections'){
-  title='Ещё';kicker='Хогвартс';html=sections();
+  title='Меню';kicker='Хогвартс';html=sections();
  }else if(key==='journal'){
   title='Дневник';kicker=r.name;
   html=`<p class="dim">Заметки и история прогулок остаются в этом браузере.</p><textarea class="input" id="memo" placeholder="Что запомнилось в этом месте?" aria-label="Заметка о месте">${esc(log.notes[at])}</textarea><div class="actions">${main('note','Сохранить заметку','journal')}<span id="noteStatus" role="status"></span></div>`;
@@ -196,7 +197,7 @@ function render(){
  }else if(key==='network'){wide=true;title='Схема путей';kicker=R[v.focus||at].name;html=neighbourhood(v);
  }else if(key==='plan'){title='План вестибюля';kicker='Главный вход';html=plan();
  }else if(key==='about'){
-  title='О реконструкции';kicker='Хогвартс';
+  title='Как гулять';kicker='Хогвартс';
   html=about();
  }
  panel.className=wide?'':'narrow';$('kicker').textContent=kicker;$('modalTitle').textContent=title;$('prev').innerHTML=stack.length>1?circle('prev','Вернуться','back'):'';
@@ -218,13 +219,14 @@ function connections(key,id){
  return locs.length+sp.length?'<h3>В той же главе</h3><div class="tags">'+locs.map(i=>small('place:'+i.id,i.name,'map')).join('')+sp.map(i=>small('spell:'+i.id,i.name,'spells')).join('')+'</div>':''
 }
 function directory(mode,v){
- const map=mode==='map',magic=mode==='spells',here=mode==='here',list=map?rooms:magic?spells:here?findPeople(at):people;
+ const fauna=mode==='creatures',heroes=mode==='people',map=mode==='map',magic=mode==='spells',here=mode==='here',list=fauna?wildlife:map?rooms:magic?spells:here?findPeople(at):people;
  const filters=[...new Set(list.map(i=>map?i.area:i.group))];
+ if(heroes)filters.unshift('Главные герои');
  if(magic)filters.unshift('С упражнением');if(map)filters.unshift('Входы и тайники');
- const present=map?`<div class="tags atlasTools" style="margin:0 0 13px">${main('marauders','Карта Мародёров','map')}${small('inspect',R[at].name,'path')}${small('go:grounds','Окрестности','entrance')}${small('network','Схема путей','map')}${small('plan','План входа','inspect')}${small('walk','Прогулка в 3D','cube')}<button class="mini" id="secrets">Тайники</button></div>`:'';
- content.innerHTML=present+(!here?`<div class="find"><input class="input" id="query" type="search" aria-label="Поиск" placeholder="${map?'Найти место':magic?'Название или действие':'Имя или описание'}"><select class="input" aria-label="Раздел" id="filter"><option value="">${map?'Все места':magic?'Все виды магии':'Все группы'}</option>${filters.map(i=>'<option>'+esc(i)+'</option>').join('')}</select></div>`:'')+'<div id="count" class="dim"></div><div class="list" id="results"></div>';
+ const present=map?`<div class="tags atlasTools">${small('inspect',R[at].name,'path')}${small('network','Схема путей','map')}${small('plan','План входа','inspect')}<button class="mini" id="secrets">Тайники</button></div>`:fauna?`<div class="tags atlasTools">${small('forestGuide','Тропы леса','forest')}</div>`:'';
+ content.innerHTML=present+(!here?`<div class="find"><input class="input" id="query" type="search" aria-label="Поиск" placeholder="${map?'Найти место':magic?'Название или действие':fauna?'Существо или имя':'Имя или описание'}"><select class="input" aria-label="Раздел" id="filter"><option value="">${map?'Все места':magic?'Все виды магии':heroes?'Все персонажи':'Все группы'}</option>${filters.map(i=>'<option>'+esc(i)+'</option>').join('')}</select></div>`:'')+'<div id="count" class="dim"></div><div class="list" id="results"></div>';
  const q=$('query'),f=$('filter');
- const listHtml=i=>map?entry('place:'+i.id,i.name,(i.id===at?'Вы здесь · ':'')+i.area,'',roomPic(i.id),i.id===at):magic?entry('spell:'+i.id,i.name,i.group+(i.safe?' · Практика':''),i.safe?'wand':'spells'):entry('person:'+i.id,i.name,i.group);
+ const listHtml=i=>fauna?entry('beast:'+i.id,i.name,R[i.room].name,'',roomPic(i.room)):map?entry('place:'+i.id,i.name,(i.id===at?'Вы здесь · ':'')+i.area,'',roomPic(i.id),i.id===at):magic?entry('spell:'+i.id,i.name,i.group+(i.safe?' · Практика':''),i.safe?'wand':'spells'):entry('person:'+i.id,i.name,i.group);
  function alignSearch(){
   // Lift the field above the keyboard and show the first matches below it.
   const shortcuts=content.querySelector?.('.atlasTools');
@@ -235,20 +237,23 @@ function directory(mode,v){
   const needle=normal(v.q||'');
   const filtered=list.filter(i=>{
    if(v.f){
-    if(map&&v.f==='Входы и тайники'){if(!special[i.id]&&!['Тайные ходы','Тайные комнаты','Защита философского камня'].includes(i.area)&&!['mirror','shack','shortcut','kitchen'].includes(i.id))return false}
+    if(heroes&&v.f==='Главные герои'){if(!protagonists.includes(i.id))return false}
+    else if(map&&v.f==='Входы и тайники'){if(!special[i.id]&&!['Тайные ходы','Тайные комнаты','Защита философского камня'].includes(i.area)&&!['mirror','shack','shortcut','kitchen'].includes(i.id))return false}
     else if(magic&&v.f==='С упражнением'){if(!i.safe)return false}
     else if(v.f!==(map?i.area:i.group))return false
    }
    if(!needle)return true;
-   const source=normal([i.name,i.area,i.group,i.role,i.desc,i.detail,i.lore,i.effect,i.formula,...(i.variants||i.aliases||[])].join(' '));return needle.split(' ').every(w=>source.includes(w))
+   const source=normal([i.name,i.area,i.group,i.id==='anglia'?'Фордик Ford Anglia машина Уизли':'',...(i.cast||[]).map(k=>P[k].name),i.role,i.desc,i.detail,i.lore,i.effect,i.formula,...(i.variants||i.aliases||[])].join(' '));return needle.split(' ').every(w=>source.includes(w))
   });
+  if(heroes&&v.f==='Главные герои')filtered.sort((a,b)=>protagonists.indexOf(a.id)-protagonists.indexOf(b.id));
   if(needle)filtered.sort((a,b)=>Number(normal(b.name).includes(needle))-Number(normal(a.name).includes(needle)));
   $('count').textContent=here?'Воображаемые встречи по мотивам разных лет.':`${map?'Мест':magic?'Записей о магии':'Записей'} · ${filtered.length} из ${list.length}`;
   $('results').innerHTML=filtered.length?filtered.map(listHtml).join(''):'<div class="empty">Совпадений нет. Попробуйте другое слово.</div>';
   if(reset)alignSearch()
  }
  if(!here){
-  q.value=v.q||'';f.value=v.f||'';q.oninput=()=>refresh(true);f.onchange=()=>refresh(true);
+  if(heroes&&v.f===undefined)v.f='Главные герои';
+  q.value=v.q||'';f.value=v.f||'';q.oninput=()=>{if(heroes&&q.value&&f.value==='Главные герои')f.value='';refresh(true)};f.onchange=()=>refresh(true);
   if(map)q.onfocus=()=>{if(content.clientWidth<=740)alignSearch()};
   q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q.blur()}};
  }
@@ -263,35 +268,46 @@ function step(first=false){
  if(!first)tone(330*1.1225**pos,.09,3);
  $('steps').innerHTML=(msg?'<p class="notice">'+msg+'</p>':'')+(pos<seq.length?'<div class="secretSteps">'+main('step',seq[pos],'wand')+'</div>':`<div class="detail"><h3>${R[seq[0]].name}</h3>${route(id,seq[0])?.[3]||R[seq[0]].desc}</div>${walkController&&['cabinet','armour','third','bathroom','pipe','seventh','pear','gargoyle','fatlady','slydoor','eagle','trapdoor'].includes(id)?main('reveal:'+seq[0],'Открыть проход в 3D','door'):main('go:'+seq[0],'Войти','door')}`);
 }
-function about(){return `<p class="para">Здесь можно пройти от лодочной пристани до башен, заглянуть под картину в коридоре или задержаться на уроке. Начать можно с любого места.</p>
-<div class="tags">${small('map','Карта','map')}${small('plan','План вестибюля','inspect')}${small('walk','Прогулка в 3D','cube')}</div>
-<h3>Как осмотреться</h3><p>Коснитесь названия места, чтобы прочитать описание и увидеть все выходы. Проведите пальцем по пейзажу, чтобы осмотреться. Кнопка с глазом скрывает и возвращает подписи. В режиме 3D двигайтесь с помощью круга слева, а для поворота проведите пальцем по правой части экрана. На клавиатуре клавиша Esc закрывает окно или возвращает подписи.</p>
-<h3>Что можно проверить по книгам</h3><p>В основе прогулки русский сборник семи книг в формате FB2. Книга и глава указаны по этому переводу. В нём встречаются разные варианты имён и нумерации этажей. В справочнике отмечены упоминания, биографические сведения могут относиться к другим главам.</p>
-<p>Схема объединяет эпизоды разных лет, включая события седьмой книги. Иллюстрации, размеры помещений, обстановка и реплики для прогулки — художественная реконструкция. Кубок, дуэльный помост и другие временные детали можно увидеть отдельно.</p>
-<p>Для ${routes.length} из ${rooms.reduce((a,b)=>a+b.links.length,0)/2} связей указан эпизод, подтверждающий маршрут или взаимное расположение. Условные пути отмечены пунктиром и полым ромбом. Четырём ходам, о которых знал Филч, не приписаны неизвестные выходы. За зеркалом на пятом этаже обвал.</p>
-<h3>С чем сопоставляли</h3>
-<p><a href="https://www.hp-lexicon.org/place/atlas-wizarding-world/atlas-of-hogwarts/hogwarts-castle-floor-floor-introduction/" target="_blank" rel="noreferrer">Поэтажные планы Харпер Робинсон</a> помогают сопоставить пути из разных глав. Варианты положения Большого зала расходятся. За точку отсчёта здесь приняты входные двери и путь первокурсников из главы 7 первой книги.</p>
-<p><a href="https://www.wbstudiotour.co.uk/the-experience/explore-the-tour/art-department/" target="_blank" rel="noreferrer">Киномакет Warner Bros.</a> показывает силуэт и проработку дворов. Проект <a href="https://hogwarts4d.home.blog/about-the-project/" target="_blank" rel="noreferrer">Hogwarts 4D</a> прослеживает, как менялся замок в фильмах. Поэтому мы не переносили в эту схему план какой-либо экранизации.</p>
-<p><a href="https://www.harrypotter.com/news/go-behind-the-scenes-of-hogwarts-legacy" target="_blank" rel="noreferrer">Материалы Avalanche</a> показывают, как разработчики сочетали книжные детали с экранными решениями. В нашей версии, например, обстановка гостиной Пуффендуя прямо отмечена как допущение.</p>
-<p class="dim">В прогулке 3D соединены все 95 мест атласа, включая временные объекты в общих залах. Точный план по книгам установить нельзя. Длины галерей, расположение соседних дверей, переходы между этажами и расписание придуманы для прогулки. Некоторые события и здания из разных лет сосуществуют. Схема книжных связей и физический путь по коридорам могут различаться. У трёх дальних тайных ходов показана короткая часть пути. За аркой вы сразу окажетесь у выхода. Встречи собраны из разных лет, в тексте есть спойлеры. Дневник хранится в браузере на этом устройстве.</p>`}
+function about(){return `<h3>Два вида одного места</h3><p>В 2D коснитесь иллюстрации, чтобы убрать подписи. Повторное касание вернёт их. Нажмите на название места, чтобы открыть его историю и все выходы.</p>
+<h3>Прогулка в 3D</h3><p>Ведите за круг для движения, по пейзажу для обзора. На компьютере двигайтесь клавишами W A S D, поворачивайтесь мышью с зажатой кнопкой. Часы открывают выбор времени, погоды и сезона.</p>
+<h3>Как найти дорогу</h3><p>В меню откройте «Все места». В 3D можно проложить путь и нажать «Идти». Карта Мародёров открывается в 3D и показывает, где сейчас находятся обитатели замка.</p>
+<h3>По семи книгам</h3><p>Место и глава указаны в карточках. Здесь соседствуют события разных лет. Встречи, расстояния, размеры комнат и расстановка мебели — художественная реконструкция. Часть переходов сокращена.</p>`}
 function plan(){
  const slot=(i,n)=>`<button class="floor ${at===i?'current':''}" data-a="place:${i}" style="grid-area:${n}">${icon(i==='stairs'?'stairs':i==='grounds'?'forest':i==='pear'?'secret':'door',25)}${R[i].name}</button>`;
  return `<p class="dim">Взгляд от входа в замок. Схема передаёт расположение проходов относительно вестибюля, размеры условны.</p><div class="plan">${slot('stairs','st')}${slot('pear','kit')}${slot('hall','hall')}${slot('entrance','in')}${slot('antechamber','ant')}${slot('grounds','gr')}</div>${main('walk','Войти в трёхмерную модель','cube')}<h3>Ориентиры в тексте</h3>${['stairs','hall','antechamber','pear'].map(i=>routeBlock('entrance',i,false)).join('')}`
 }
+let parked=null;
+function setPlace(id){
+ if(!R[id])return;
+ if(at!==id)record('seen',id);
+ at=id;document.title=R[id].name+' · Хогвартс в 3D';bookmark('3d-'+id)
+}
 async function enterWalk(start,openMap=false){
- const token=++walkGeneration;closePanel();$('walk').hidden=false;world.inert=true;
- $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
+ if(walkController)return;
+ const token=++walkGeneration;closePanel();setMode(true);
  try{
-  const w=await import('./castle/walk.js?v=10');if(token!==walkGeneration)return;
-  walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,icon,tone,busy:()=>panel.open,
-    toggleAudio,sound:()=>sound,full:()=>action('full'),
-    setPlace(id){if(R[id]){if(at!==id)record('seen',id);at=id;document.title=(id==='grounds'?'Окрестности':R[id].name)+' · Хогвартс в 3D';history.replaceState(null,'','#3d-'+id)}}
-  });
-  if(openMap)walkController.map();
- }catch(e){console.error(e);$('walkHost').innerHTML='<div class="loading">Не удалось открыть модель. '+small('leave','Вернуться к прогулке')+'</div>'}
+  if(parked){
+   const {place,controller}=parked;parked=null;walkController=controller;
+   if(place===start)setPlace(start);else controller.jump(start);
+   controller.resume()
+  }else{
+   $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
+   const w=await import('./castle/walk.js?v=32f04f4ded12');if(token!==walkGeneration)return;
+   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,icon,tone,busy:()=>panel.open||$('walk').hidden,
+     toggleAudio,sound:()=>sound,full:()=>action('full'),setPlace});
+  }
+  if(openMap)walkController.map()
+ }catch(e){
+  console.error(e);walkController?.dispose();walkController=null;
+  $('walkHost').innerHTML='<div class="loading">Не удалось открыть модель. '+small('leave','Вернуться в 2D')+'</div>'
+ }
 }
 function leaveWalk(restore=true){
- walkGeneration++;walkController?.dispose();walkController=null;$('walk').hidden=true;world.inert=false;$('walkHost').replaceChildren();
+ walkGeneration++;
+ if(walkController){
+  walkController.pause();parked={place:at,controller:walkController};walkController=null
+ }else if(!parked)$('walkHost').replaceChildren();
+ setMode(false);
  if(restore)openScene(at,false)
 }
 function tone(f,v=.05,sec=4,delay=0){
@@ -301,7 +317,7 @@ function tone(f,v=.05,sec=4,delay=0){
 function toggleAudio(){
  if(!window.AudioContext){toast('Звук недоступен');return}
  if(!ac){ac=new AudioContext();gain=ac.createGain();gain.connect(ac.destination)}
- ac.resume();sound=!sound;tools();clearInterval(sfxTimer);gain.gain.setTargetAtTime(sound?.68:0,ac.currentTime,.18);
+ ac.resume();sound=!sound;clearInterval(sfxTimer);gain.gain.setTargetAtTime(sound?.68:0,ac.currentTime,.18);
  if(sound){let k=0;function ring(){if(document.hidden)return;let f=[146.83,110,130.81,98,164.81,110][k++%6];[1,1.5,2,3,4].forEach((x,i)=>tone(x*f,.08/(i+1),8-i*.53,i*.5+Math.random()*.38))}ring();sfxTimer=setInterval(ring,5200)}
 }
 function motes(){
@@ -320,9 +336,9 @@ function motes(){
  }requestAnimationFrame(loop)
 }
 async function boot(){
- [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json'+(f==='rooms'?'?v=10':'')).then(r=>r.json())));
+ [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json?v=32f04f4ded12').then(r=>r.json())));
  R=index(rooms);P=index(people);S=index(spells);
- $('x').innerHTML=$('leave').innerHTML=icon('close',19);tools();
+ $('x').innerHTML=icon('close',19);
  dock();
  let id=location.hash.slice(1),three=id.startsWith('3d-');
  if(three)id=id.slice(3);openScene(Object.hasOwn(R,id)?id:'grounds');motes();
@@ -330,20 +346,15 @@ async function boot(){
  document.addEventListener('click',e=>{let t=e.target.closest('button[data-a]');if(t)action(t.dataset.a)});
  panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()}});
  panel.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
- document.addEventListener('fullscreenchange',()=>{tools();if(stack.at(-1)?.id==='sections')render()});
- land.addEventListener('scroll',()=>{
-  if(land.scrollWidth>land.clientWidth)viewFraction=(land.scrollLeft+land.clientWidth/2)/land.scrollWidth
- },{passive:true});
- window.addEventListener('resize',()=>center(viewFraction));
+ document.addEventListener('fullscreenchange',()=>{if(stack.at(-1)?.id==='sections')render()});
  addEventListener('hashchange',()=>{let k=location.hash.slice(1);if(k==='marauders'){action('marauders');return}if(k.startsWith('3d-')&&R[k.slice(3)]){if(walkController){closePanel();walkController.jump(k.slice(3))}else enterWalk(k.slice(3))}else if(Object.hasOwn(R,k)&&(at!==k||walkController))openScene(k)});
  document.addEventListener('keydown',e=>{
   if(panel.open)return;if(e.key==='Escape'){if(!$('walk').hidden){if(!walkController?.escape())leaveWalk()}else world.classList.remove('clean');return}
   if(!$('walk').hidden)return;
   if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();action('marauders');return}
-  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();land.scrollBy({left:innerWidth*.6*(e.key==='ArrowRight'?1:-1),behavior:'smooth'})}
  });
 }
-boot().catch(e=>{console.error(e);$('local').innerHTML='<button class="action" onclick="location.reload()">Повторить загрузку</button>'})
+boot().catch(e=>{console.error(e);$('exits').innerHTML='<button class="action" onclick="location.reload()">Повторить загрузку</button>'})
 
 
 // Explore the neighbourhood of any place, retaining provenance for each edge.
