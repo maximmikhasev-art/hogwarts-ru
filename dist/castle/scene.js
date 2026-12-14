@@ -1,10 +1,10 @@
-import {Architecture,illuminate} from './radiance.js';
-import {mouth} from './willow.js';
+import {Architecture,illuminate} from './radiance.js?v=10';
+import {mouth} from './willow.js?v=10';
 import {shadows,sunlight} from './lighting.js';
 import {Mesh,clamp} from './mesh.js';
 import {makeRenderer} from './render.js';
-import {buildZone,facade,moving} from './structure.js';
-import {createResidents} from './residents.js';
+import {buildZone,facade,moving} from './structure.js?v=10';
+import {createResidents} from './residents.js?v=10';
 import {palette} from './texture.js';
 import {skyFor,skyMotion} from './atmosphere.js';
 const {abs,hypot,sin,cos,atan2}=Math;

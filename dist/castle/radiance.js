@@ -1,4 +1,4 @@
-import {mouth} from './willow.js';
+import {mouth} from './willow.js?v=10';
 // Static, world-space lighting. Interior colour and occlusion are baked on
 // zone entry, so the software and WebGL renderers share the same surfaces.
 import {Mesh,clamp} from './mesh.js';

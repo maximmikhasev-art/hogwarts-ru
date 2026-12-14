@@ -1,5 +1,5 @@
 import {clamp,PI} from './mesh.js';
-import {mouth,floorDepth} from './willow.js';
+import {mouth,floorDepth} from './willow.js?v=10';
 export const H=7.2;
 // These two passages end in a transition. The first endpoint is on
 // the castle side (also the default when entering from a gallery).

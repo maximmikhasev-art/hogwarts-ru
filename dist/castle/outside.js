@@ -1,4 +1,4 @@
-import {escutcheon} from './joinery.js';
+import {escutcheon} from './joinery.js?v=10';
 import {monument} from './monument.js';
 // Ландшафт и детали по русскому изданию. Размеры, кроме указанных в тексте, условны.
 const PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos;

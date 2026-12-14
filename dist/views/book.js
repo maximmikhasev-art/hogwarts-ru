@@ -1,8 +1,8 @@
 import {details} from '../castle/details.js';
-import {layout,labelFloor,H} from '../castle/plan.js';
+import {layout,labelFloor,H} from '../castle/plan.js?v=10';
 import {Mesh} from '../castle/mesh.js';
 const $=id=>document.getElementById(id);
-const [rooms,moved]=await Promise.all(['data/rooms.json','views/cameras.json'].map(p=>fetch(p).then(r=>r.json())));
+const [rooms,moved]=await Promise.all(['data/rooms.json?v=10','views/cameras.json'].map(p=>fetch(p).then(r=>r.json())));
 const byID=new Map(rooms.map(r=>[r.id,r]));
 const plan=layout(Object.fromEntries(byID));
 const named=new Map(rooms.map(r=>[plan.zone(r.id),r.id]));
@@ -184,7 +184,7 @@ function directory(){
  $('places').replaceChildren();$('places').scrollTop=0;$('count').textContent=shown.length+' из '+rooms.length;
  for(const r of shown){
   const b=document.createElement('button');b.type='button';b.dataset.id=r.id;b.className='item';
-  const img=new Image();img.alt='';img.decoding='async';img.dataset.source='views/present-'+r.id+'.webp';
+  const img=new Image();img.alt='';img.decoding='async';img.dataset.source='views/present-'+r.id+'.webp?v=10';
   if(!thumbnails){img.loading='lazy';img.src=img.dataset.source}
   const title=document.createElement('span'),label=document.createElement('small');label.textContent=r.area;
   title.append(label,r.name);b.append(img,title);b.onclick=()=>go(r.id);$('places').append(b);thumbnails?.observe(img)
@@ -230,7 +230,7 @@ async function render(){
  highlight(true);
  if(narrow.matches||$('place').getBoundingClientRect().top<0)window.scrollTo(0,0);
  const pair=await Promise.all([historic?'prior':'v7','present'].map(async v=>{
-   const image=new Image();image.src='views/'+v+'-'+key+'.webp';
+   const image=new Image();image.src='views/'+v+'-'+key+'.webp?v=10';
    try{await image.decode();return image}catch{return null}
  }));
  if(token!==gen)return;
@@ -368,7 +368,7 @@ class GroundPlan extends Mesh{
 let structure;
 async function placeFurniture(m,token,scale){
  if(m.type==='ramp')return;
- structure??=import('../castle/structure.js');
+ structure??=import('../castle/structure.js?v=10');
  const {buildZone}=await structure;
  if(token!==gen)return;
  if(!m.stations){

@@ -1,4 +1,4 @@
-import {bedsByRoom} from './dormitory.js';
+import {bedsByRoom} from './dormitory.js?v=10';
 // A common scale for the small props. The origins of all pieces of furniture are at floor level.
 const gold=0xe1a64f, bronze=0xb76e38, silver=0xc7d1d8, black=0x151820, coal=0x2b2b33;
 const chestnut=0x9e5733, walnut=0x6d392b, ebony=0x391e20, cream=0xffe4ac, parchment=0xe8c996;
