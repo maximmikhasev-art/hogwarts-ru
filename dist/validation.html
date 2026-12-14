@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d2a">
+<title>Хогвартс · Нагрузочные испытания · Версия 8</title>
+<style>
+@font-face{font-family:Corm;src:url(fonts/700Bold.ttf);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+html{background:#0c1723;color:#e8e8de;color-scheme:dark}
+body{margin:auto;max-width:1000px;font:16px/1.58 system-ui,sans-serif;padding:12px max(5%,env(safe-area-inset-left)) max(48px,env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+main{margin:0 auto}
+nav,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 22px}
+a{display:inline-block;padding:12px 0;color:#f4d6a0;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+a:hover{color:white}a:focus-visible{outline:2px solid #f6c477}
+nav,footer,small{font-size:14px}
+header{position:relative;isolation:isolate;margin:10px 0 24px;padding:clamp(17px,4vw,34px);background:linear-gradient(90deg,#091321f7,#091321bf 53%,#101d2a18),url(views/present-banquet.webp) center 47%/cover;border:1px solid #aa8a5f;border-radius:5px}
+h1,h2,b{font-family:Corm,Georgia,serif;color:#fff1d7;font-weight:700}
+h1{font-size:clamp(36px,6vw,60px);line-height:1;margin:.25em 0 .65em}
+h2{font-size:clamp(27px,4vw,34px);line-height:1.1;margin:30px 0 12px}
+p{margin:9px 0 16px}
+small{color:#ffd995;font-weight:600}
+header p{color:#c5f7de;font-weight:600;margin:0}
+dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-bottom:1px solid #b697624a;padding-bottom:22px}
+dl div{display:flex;flex-direction:column-reverse;justify-content:end}
+dt{font-size:14px;color:#c1cdd8}
+dd{font:bold clamp(28px,5vw,43px)/1.18 Corm,Georgia,serif;color:#f0cd8d;margin:0}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid #b697624a;vertical-align:top;padding:13px 0;font-size:15px}
+th{width:28%;padding-right:14px;font-weight:600;color:#f4d69b}
+aside{padding:0 0 0 16px;border-left:2px solid #f0cd8d;color:#c4d0dc;margin:24px 0}
+footer{border-top:1px solid #b697624a}
+@media(max-width:600px){body{font-size:15px}nav,footer{font-size:13px}th,td{display:block;width:100%;padding:9px 0}th{border:0;padding-bottom:0}td{padding-top:3px}dt{font-size:12px}header{background-position:46% 50%}dl{gap:6px}}
+@media print{html{background:white;color:#111}body{max-width:100%;font-size:12pt;padding:0}nav,footer{display:none}header{background:none;border:none;padding:0}h1,h2,small,dd,dt,th,aside,header p{color:#111}tr,aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav><a href="./#3d-entrance">← В Хогвартс</a><a href="models.html?compare=1#entrance">Сравнить модели</a></nav>
+<main>
+<header>
+<small>Версия 8　·　14 декабря 2026 г.</small>
+<h1>Нагрузочные<br>испытания</h1>
+<p>Все автоматические проверки пройдены</p>
+</header>
+<dl>
+<div><dt>мест на карте</dt><dd>95</dd></div>
+<div><dt>проверок пути</dt><dd>36 100</dd></div>
+<div><dt>нештатных остановок</dt><dd>0</dd></div>
+</dl>
+<h2>Прогулка по замку</h2>
+<p>Для каждого времени года проверили все 95 × 95 пар точек, включая обратные пути и случаи, когда начало и конец совпадают. В 35 724 случаях цель достигнута. Ещё 376 маршрутов завершились у корней Гремучей ивы. Спуск в тайный ход требует действия посетителя.</p>
+<p>Для массовой проверки открыли двери и тайные проходы. За один вызов навигатор мог пройти до 17 м, а проверка столкновений делила путь на шаги до 10 см. После каждого перехода программа заново рассчитывала путь. Закрытые проходы проверили отдельно.</p>
+<table aria-label="Проверки перемещения">
+<tr><th scope="row">Скорость ходьбы</th><td>При новом темпе 1,7 м/с прошли ещё 56 маршрутов с интервалами от 8,33 до 255 мс. За 92 084 обновления навигатор 52 раза достиг цели и 4 раза остановился у ивы.</td></tr>
+<tr><th scope="row">Двери и лестницы</th><td>В замке 175 зон и 205 дверей. Проверили 1 640 переходов через двери, 288 проходов по лестницам и 12 подвижных механизмов. В отдельном тесте навигатор 15 раз остановился перед препятствием, как и ожидалось.</td></tr>
+<tr><th scope="row">Карта Мародёров</th><td>Проверили 14 400 точек на 72 кадрах карты. Отдельно проверили расчёт пути к движущимся жителям и обработку 102 недоступных целей.</td></tr>
+</table>
+<h2>Графика и управление</h2>
+<table aria-label="Проверки графики">
+<tr><th scope="row">Изображение</th><td>При программной отрисовке проверили пиксели 382 кадров во всех 95 местах. Охватили 20 сочетаний сезона и погоды. Пустых кадров не обнаружили.</td></tr>
+<tr><th scope="row">Смена ориентации</th><td>Смоделировали 276 поворотов экрана. Проверили одновременное движение и обзор, масштабирование, отмену касаний и блокировку ввода при открытом меню.</td></tr>
+<tr><th scope="row">Ресурсы WebGL 2</th><td>На имитаторе обработали 380 кадров и 19 114 команд отрисовки. После 16 потерь графического контекста восстановились текстуры и геометрия. После закрытия сцен имитатор не обнаружил неосвобождённых ресурсов.</td></tr>
+<tr><th scope="row">Шейдеры</th><td>В среде OpenGL ES 3.2 на Mesa llvmpipe выполнили три прогона, в том числе со сглаживанием 4× MSAA. Отрисовали 100 кадров и 50 раз считали изображение для проверки. Ошибок OpenGL не обнаружили.</td></tr>
+<tr><th scope="row">Галерея</th><td>Открываются все 311 изображений. Проверили 105 пар для сравнения и точки входа в четыре крупных плана во всех сезонах.</td></tr>
+</table>
+<h2>Границы проверки</h2>
+<p>В Chrome проверили выбор скорости и запуск маршрута при размере окна 390 × 844, а также сравнение моделей при 768 × 1024. В облачном браузере при одновременном показе двух окон были заметны задержки.</p>
+<aside>Испытания охватывают навигацию и отрисовку на стороне посетителя. Частоту кадров, расход памяти и нагрев в Safari на физических iPhone и iPad не измеряли. Одновременный доступ множества посетителей к серверу не проверяли.</aside>
+</main>
+<footer><a href="validation-v8.txt">Журнал испытаний · TXT</a><a href="models.html?compare=1#placeSetting">Сервировка Большого зала →</a></footer>
+</body>
+</html>

@@ -1,0 +1,562 @@
+// Units: world +Z forward, +X right; positive yaw turns right.
+// Triangles are double-sided. Vertices contain xyz, uv, rgb, texture id, emission.
+// All input and output colours are in display space, including RGB light multipliers.
+const NEAR=.052, WHITE=[1,1,1], HAZE=[.32,.39,.52], SKY=[.08,.16,.32];
+const limit=(a,l,h)=>a<l?l:a>h?h:a;
+// Keep the same budget when a tablet temporarily connects a mouse or keyboard.
+const touchScreen=()=>!!globalThis.matchMedia?.('(any-pointer: coarse)').matches;
+function viewport(canvas,software,touch){
+  // On high-DPI tablets a native-size framebuffer (especially with MSAA)
+  // can outweigh all visible room geometry. Scale only the 3D surface.
+  let target=software?285000:touch?1450000:2764800,quiet=0,ema=16,frames=0,ow=0,oh=0;
+  let px,py,pz,ya,pi,prev=0;
+  return {
+    width:0,height:0,
+    size(camera){
+      let now=performance.now(),moved=px!==camera.x||py!==camera.y||pz!==camera.z||ya!==camera.yaw||pi!==camera.pitch;
+      px=camera.x;py=camera.y;pz=camera.z;ya=camera.yaw;pi=camera.pitch;
+      if(moved)quiet=now;
+      let motion=now-quiet<250;
+      let w=canvas.clientWidth||canvas.offsetWidth||ow||canvas.width||640,
+          h=canvas.clientHeight||canvas.offsetHeight||oh||canvas.height||360;
+      const portraitFlip=touch&&ow>0&&(ow>oh)!==(w>h);
+      if(portraitFlip){frames=0;ema=16;prev=0}
+      ow=w;oh=h;
+      let dpr=Math.min(globalThis.devicePixelRatio||1,software?1.4:touch?2:1.8);
+      const ceiling=touch?Math.min(2050000,4*w*h):3100000;
+      if(touch&&!software)target=Math.min(target,Math.max(350000,ceiling));
+      let cap=motion?target:software?1450000:touch?ceiling:Math.max(2300000,target);
+      let scale=Math.min(dpr,Math.sqrt(cap/(w*h)));
+      let width=Math.max(2,Math.round(w*scale)),height=Math.max(2,Math.round(h*scale));
+      // Shrink before growing on rotation so an intermediate square buffer
+      // doesn't briefly double the live pixel allocation.
+      if(canvas.height>height)canvas.height=height;
+      if(canvas.width!==width)canvas.width=width;
+      if(canvas.height!==height)canvas.height=height;
+      this.width=width;this.height=height;this.moving=motion;
+      if(!software&&motion&&prev&&now>prev&&now-prev<(touch?250:90))this.cost(now-prev);
+      prev=now;
+    },
+    cost(ms){
+      ema=.8*ema+.2*Math.min(80,ms);
+      if(!this.moving||++frames<(software?7:touch?12:18))return;
+      frames=0;
+      if(software){
+        if(ema>20)target=Math.max(135000,Math.round(target*.76));
+        if(ema<10.5)target=Math.min(1200000,Math.round(target*1.28));
+      }else{
+        if(ema>32)target=Math.max(350000,Math.round(target*.72));
+        if(ema<19)target=Math.min(3100000,Math.round(target*1.18));
+      }
+    }
+  }
+}
+const pow2=n=>1<<Math.ceil(Math.log2(Math.min(4096,Math.max(1,n))));
+function mipmaps(source) {
+  let sw=source.width|0,sh=source.height|0,w=pow2(sw),h=pow2(sh);
+  const tex=[];
+  let data=ArrayBuffer.isView(source.data)?source.data:null;
+  if(!data){
+    const ctx=source.getContext?.('2d',{willReadFrequently:true});
+    if(ctx)data=ctx.getImageData(0,0,sw,sh).data;
+    else{
+      const tmp=document.createElement('canvas');tmp.width=sw;tmp.height=sh;
+      const tmpctx=tmp.getContext('2d',{willReadFrequently:true});
+      tmpctx.drawImage(source,0,0);data=tmpctx.getImageData(0,0,sw,sh).data;
+    }
+  }
+  const raw=data.BYTES_PER_ELEMENT===4?data:new Uint32Array(data.buffer,data.byteOffset,sw*sh);
+  let pixels=raw;
+  if(sw!==w||sh!==h){
+    pixels=new Uint32Array(w*h);
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++)pixels[i++]=raw[((y+.5)*sh/h|0)*sw+((x+.5)*sw/w|0)];
+  }
+  for(;;){
+    tex.push({w,h,pixels});
+    if(w===1&&h===1)return tex;
+    const dw=Math.max(1,w>>1),dh=Math.max(1,h>>1),dx=w>1?1:0,dy=h>1?w:0;
+    const next=new Uint32Array(dw*dh);
+    for(let y=0,i=0;y<dh;y++)for(let x=0;x<dw;x++){
+      const j=(y*w+x)*2,a=pixels[j],b=pixels[j+dx],c=pixels[j+dy],d=pixels[j+dy+dx];
+      const aa=a>>>24,ab=b>>>24,ac=c>>>24,ad=d>>>24,at=aa+ab+ac+ad;
+      if(at===1020){
+        next[i++]=0xff000000|((((a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff)+(d&0xff00ff)+0x20002)>>2)&0xff00ff)
+                    |((((a&0xff00)+(b&0xff00)+(c&0xff00)+(d&0xff00)+512)>>2)&0xff00);
+      }else if(!at)next[i++]=0;
+      else next[i++]=(((at+2)>>2)<<24)
+          |(((a&255)*aa+(b&255)*ab+(c&255)*ac+(d&255)*ad)/at+.5)
+          |((((a>>>8&255)*aa+(b>>>8&255)*ab+(c>>>8&255)*ac+(d>>>8&255)*ad)/at+.5)<<8)
+          |((((a>>>16&255)*aa+(b>>>16&255)*ab+(c>>>16&255)*ac+(d>>>16&255)*ad)/at+.5)<<16);
+    }
+    pixels=next;w=dw;h=dh;
+  }
+}
+// CPU renderer: near-plane clipping, perspective UVs, reciprocal-depth z-buffer,
+// scanline mip selection, linear compositing of additive effects after opaque geometry.
+function softwareRenderer(canvas){
+  let ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+  if(!ctx)throw new Error('Не удалось создать область для трёхмерного обзора.');
+  const touch=touchScreen(),dim=viewport(canvas,true,touch),textures=[],bounds=new WeakMap(),order=[],pending=[];
+  let saved=null;
+  const motion=[];
+  let W,H,frame,pixels,depth,halfW,halfH,focal,invFar,lit,skyFogR,skyFogG,skyFogB,detail;
+  const poly=new Float64Array(8*8),clip=new Float64Array(8*8);
+  let xcam,ycam,zcam,cy,sy,cp,sp,farX,farY,cameraFar;
+  const solid=[{pixels:new Uint32Array([0xffffffff]),w:1,h:1}];
+  function texture(id,source){
+    if(!id||!source)return;
+    textures[id]=mipmaps(source);saved=null;
+  }
+  function raster(a,b,c,material,mode){
+    let temp;
+    if(poly[a+1]>poly[b+1]){temp=a;a=b;b=temp}
+    if(poly[b+1]>poly[c+1]){temp=b;b=c;c=temp}
+    if(poly[a+1]>poly[b+1]){temp=a;a=b;b=temp}
+    const ax=poly[a],ay=poly[a+1],bx=poly[b],by=poly[b+1],cx=poly[c],cy=poly[c+1];
+    const y0=Math.max(0,Math.ceil(ay-.5)),y1=Math.min(H,Math.ceil(cy-.5));
+    if(y0>=y1)return;
+    const xAB=bx-ax,xAC=cx-ax,yAB=by-ay,yAC=cy-ay;
+    const area=xAB*yAC-xAC*yAB;
+    if(Math.abs(area)<.027)return;
+    const invArea=1/area,mx=yAC*invArea,nx=-yAB*invArea,my=-xAC*invArea,ny=xAB*invArea;
+    const az=poly[a+2],bz=poly[b+2],cz=poly[c+2],
+          au=poly[a+3],bu=poly[b+3],cu=poly[c+3],
+          av=poly[a+4],bv=poly[b+4],cv=poly[c+4],
+          ar=poly[a+5],ag=poly[a+6],ab=poly[a+7];
+    const zdx=(bz-az)*mx+(cz-az)*nx,zdy=(bz-az)*my+(cz-az)*ny,
+      udx=(bu-au)*mx+(cu-au)*nx,udy=(bu-au)*my+(cu-au)*ny,
+      vdx=(bv-av)*mx+(cv-av)*nx,vdy=(bv-av)*my+(cv-av)*ny,
+      rdx=(poly[b+5]-ar)*mx+(poly[c+5]-ar)*nx,rdy=(poly[b+5]-ar)*my+(poly[c+5]-ar)*ny,
+      gdx=(poly[b+6]-ag)*mx+(poly[c+6]-ag)*nx,gdy=(poly[b+6]-ag)*my+(poly[c+6]-ag)*ny,
+      bdx=(poly[b+7]-ab)*mx+(poly[c+7]-ab)*nx,bdy=(poly[b+7]-ab)*my+(poly[c+7]-ab)*ny;
+    // Projected UV footprint scales with inverse depth cubed.
+    const ratio=material===solid?0:Math.abs((au*(bv*cz-cv*bz)+bu*(cv*az-av*cz)+cu*(av*bz-bv*az))*invArea)*material[0].w*material[0].h;
+    const slopeA=xAC/yAC,slopeB=yAB?xAB/yAB:0,slopeC=by!==cy?(cx-bx)/(cy-by):0;
+    for(let y=y0;y<y1;y++){
+      const dy=y+.5-ay;
+      const edgeA=ax+dy*slopeA,edgeB=y+.5<by?ax+dy*slopeB:bx+(y+.5-by)*slopeC;
+      const left=Math.max(0,Math.ceil(Math.min(edgeA,edgeB)-.5)),right=Math.min(W,Math.ceil(Math.max(edgeA,edgeB)-.5));
+      if(right<=left)continue;
+      const dx=left+.5-ax;
+      let q=az+zdy*dy+zdx*dx,u=au+udy*dy+udx*dx,v=av+vdy*dy+vdx*dx,
+        r=ar+rdy*dy+rdx*dx,g=ag+gdy*dy+gdx*dx,bvtx=ab+bdy*dy+bdx*dx;
+      let mid=q+zdx*(right-left-1)*.5,L=0;
+      if(ratio>mid*mid*mid)L=Math.min(material.length-1,Math.max(0,(Math.log2(ratio/(mid*mid*mid))*.5+.10)|0));
+      const mip=material[L],w=mip.w,h=mip.h,T=mip.pixels,maskX=w-1,maskY=h-1;
+      const end=y*W+right,high=detail&&mode!==2&&mode!==4&&w>1&&material!==solid;
+      for(let j=y*W+left;j<end;j++,q+=zdx,u+=udx,v+=vdx,r+=rdx,g+=gdx,bvtx+=bdx){
+        if(q<invFar||q<depth[j]-(mode===2||mode===4?.000004:0))continue;
+        const iz=1/q;
+        let t=0xffffffff;
+        if(material!==solid){
+          let U=u*iz*w,V=v*iz*h;
+          if(high){
+            // Bilinear colour filtering. Keep alpha from the nearest texel so
+            // fine cutout edges remain crisp against the sky.
+            let ii=Math.floor(U-.5),jj=Math.floor(V-.5),f=((U-.5-ii)*128)|0,e=((V-.5-jj)*128)|0;
+            let a1=ii&maskX,a2=(ii+1)&maskX,b1=(jj&maskY)*w,b2=((jj+1)&maskY)*w;
+            let p=T[b1+a1],q1=T[b1+a2],p2=T[b2+a1],q2=T[b2+a2];
+            let fg=128-f,eg=128-e;
+            let aRB=(((p&0xff00ff)*fg+(q1&0xff00ff)*f)>>>7)&0xff00ff,
+                bRB=(((p2&0xff00ff)*fg+(q2&0xff00ff)*f)>>>7)&0xff00ff,
+                aG=(((p&0xff00)*fg+(q1&0xff00)*f)>>>7)&0xff00,
+                bG=(((p2&0xff00)*fg+(q2&0xff00)*f)>>>7)&0xff00;
+            t=(((aRB*eg+bRB*e)>>>7)&0xff00ff)|(((aG*eg+bG*e)>>>7)&0xff00)
+              |(T[(e>=64?b2:b1)+(f>=64?a2:a1)]&0xff000000);
+          }else t=T[(Math.floor(U)&maskX)+(Math.floor(V)&maskY)*w];
+          if((t>>>24)<105&&mode!==2&&mode!==4)continue;
+        }
+        let R,G,B;
+        if(mode===4){
+          const a=(t>>>24)*(iz/255),p=pixels[j];
+          if(a<=0)continue;
+          R=(p&255)*(1-r*a);G=(p>>>8&255)*(1-g*a);B=(p>>>16&255)*(1-bvtx*a);
+        }else if(mode===2){
+          const a=(t>>>24)*(iz/255),p=pixels[j];
+          if(a<=0)continue;
+          // Screen blend retains the mortar and grain in strong light.
+          const R0=p&255,G0=p>>>8&255,B0=p>>>16&255;
+          R=R0+(t&255)*r*a*1.32*(1-R0/255);
+          G=G0+(t>>>8&255)*g*a*1.32*(1-G0/255);
+          B=B0+(t>>>16&255)*bvtx*a*1.32*(1-B0/255);
+        }else{
+          depth[j]=q;
+          const z=iz*invFar,mist=mode===3?0:z*z*(2-z),k=(1-mist)*iz;
+          R=(t&255)*r*k+skyFogR*mist;
+          G=(t>>>8&255)*g*k+skyFogG*mist;
+          B=(t>>>16&255)*bvtx*k+skyFogB*mist;
+        }
+        pixels[j]=0xff000000|limit(R+.5,0,255)|(limit(G+.5,0,255)<<8)|(limit(B+.5,0,255)<<16);
+      }
+    }
+  }
+  function emit(batch,base){
+    const mode=batch[base+9]|0,material=textures[batch[base+8]|0]||solid;
+    const lx=mode?1:lit[0],ly=mode?1:lit[1],lz=mode?1:lit[2];
+    let mask=63,cut=false;
+    for(let i=base,k=0;i<base+30;i+=10,k+=8){
+      let dx=batch[i]-xcam,dy=batch[i+1]-ycam,dz=batch[i+2]-zcam;
+      let x=cy*dx-sy*dz,forward=sy*dx+cy*dz,y=cp*dy-sp*forward,z=cp*forward+sp*dy;
+      let ex=farX*z,ey=farY*z;
+      mask&=(x< -ex?1:0)|(x>ex?2:0)|(y< -ey?4:0)|(y>ey?8:0)|(z<NEAR?16:0)|(z>cameraFar?32:0);
+      if(z<NEAR)cut=true;
+      clip[k]=x;clip[k+1]=y;clip[k+2]=z;clip[k+3]=batch[i+3];clip[k+4]=batch[i+4];
+      clip[k+5]=batch[i+5]*lx;clip[k+6]=batch[i+6]*ly;clip[k+7]=batch[i+7]*lz;
+    }
+    if(mask)return;
+    let count=24,source=clip;
+    if(cut){
+      count=0;source=poly;
+      for(let a=16,b=0;b<24;a=b,b+=8){
+        const za=clip[a+2],zb=clip[b+2];
+        if((za<NEAR)!==(zb<NEAR)){
+          const t=(NEAR-za)/(zb-za);
+          for(let j=0;j<8;j++)poly[count+j]=clip[a+j]+(clip[b+j]-clip[a+j])*t;
+          poly[count+2]=NEAR; count+=8
+        }
+        if(zb>=NEAR){for(let j=0;j<8;j++)poly[count+j]=clip[b+j];count+=8}
+      }
+    }
+    for(let k=0;k<count;k+=8){
+      let q=1/source[k+2],s=q*focal;
+      poly[k]=halfW+s*source[k];poly[k+1]=halfH-s*source[k+1];poly[k+2]=q;
+      poly[k+3]=source[k+3]*q;poly[k+4]=source[k+4]*q;
+      poly[k+5]=source[k+5]*q;poly[k+6]=source[k+6]*q;poly[k+7]=source[k+7]*q;
+    }
+    raster(0,8,16,material,mode);if(count===32)raster(0,16,24,material,mode)
+  }
+  function prepare(batch){
+    let b=bounds.get(batch);if(b)return b;
+    let l=Infinity,m=l,n=l,r=-l,s=r,t=r;
+    for(let i=0;i<batch.length;i+=10){
+      let x=batch[i],y=batch[i+1],z=batch[i+2];
+      l=Math.min(l,x);r=Math.max(r,x);m=Math.min(m,y);s=Math.max(s,y);n=Math.min(n,z);t=Math.max(t,z)
+    }
+    b={x:(l+r)/2,y:(m+s)/2,z:(n+t)/2,r:Math.hypot(r-l,s-m,t-n)/2,batch,d:0};
+    if(!batch.dynamic)bounds.set(batch,b);
+    return b
+  }
+  function render(batches,camera,sky={}){
+    const time=performance.now();dim.size(camera);
+    if(dim.width!==W||dim.height!==H){
+      W=dim.width;H=dim.height;frame=ctx.createImageData(W,H);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(W*H);
+      halfW=W/2;halfH=H/2
+    }
+    detail=!dim.moving;
+    let fog=sky.fog||HAZE,top=sky.top||SKY,bottom=sky.bottom||fog;lit=sky.light||WHITE;
+    skyFogR=fog[0]*255;skyFogG=fog[1]*255;skyFogB=fog[2]*255;
+    cy=Math.cos(camera.yaw);sy=Math.sin(camera.yaw);cp=Math.cos(camera.pitch);sp=Math.sin(camera.pitch);
+    focal=halfH/Math.tan(camera.fov*.5);cameraFar=camera.far||65;invFar=1/cameraFar;
+    xcam=camera.x;ycam=camera.y;zcam=camera.z;
+    farX=halfW/focal;farY=halfH/focal;
+    function skyRows(){
+    for(let y=0;y<H;y++){
+      let v=(halfH-y-.5)/focal,k=limit((sp+cp*v)/Math.sqrt(1+v*v),0,1),q=255*(1-k),t=255*k;
+      let rgb=0xff000000|(bottom[0]*q+top[0]*t)|((bottom[1]*q+top[1]*t)<<8)|((bottom[2]*q+top[2]*t)<<16);
+      pixels.fill(rgb,y*W,(y+1)*W)
+    }
+    }
+    order.length=pending.length=motion.length=0;
+    let hx=Math.sqrt(1+farX*farX),hy=Math.sqrt(1+farY*farY);
+    for(let j=0;j<batches.length;j++){
+      const batch=batches[j];if(!batch?.length)continue;
+      const o=prepare(batch),dx=o.x-xcam,dy=o.y-ycam,dz=o.z-zcam;
+      const x=cy*dx-sy*dz,base=sy*dx+cy*dz,y=cp*dy-sp*base,z=cp*base+sp*dy;
+      if(z+o.r<NEAR||z-o.r>cameraFar||Math.abs(x)>z*farX+o.r*hx||Math.abs(y)>z*farY+o.r*hy)continue;
+      o.d=z-o.r*.3;(detail&&batch.dynamic?motion:order).push(o)
+    }
+    function submit(order) {
+    order.sort((a,b)=>a.d-b.d);
+    for(let i=0;i<order.length;i++){
+      let batch=order[i].batch;
+      for(let j=0;j+29<batch.length;j+=30){
+        if(batch[j+9]===2||batch[j+9]===4)pending.push(batch,j);else emit(batch,j)
+      }
+    }
+    }
+    // A still view only needs animated batches replayed. Cache depth too, so
+    // characters and magic continue to pass correctly behind static objects.
+    let key=detail?[W,H,xcam,ycam,zcam,camera.yaw,camera.pitch,camera.fov,Math.round(cameraFar*10),...[...top,...bottom,...fog,...lit].map(n=>Math.round(n*50))].join('|'):'';
+    if(detail&&saved&&saved.key===key&&saved.order.length===order.length&&order.every((o,j)=>saved.order[j]===o)){
+      pixels.set(saved.rgb);depth.set(saved.z);
+
+    }else{
+      saved=null;depth.fill(0);skyRows();
+      const orig=detail?order.slice():null;
+      submit(order);
+      if(detail){
+        // Composite unchanging light and shadow layers once before moving objects.
+        for(let i=0;i<pending.length;i+=2)emit(pending[i],pending[i+1]);
+        pending.length=0;
+        saved={key,order:orig,rgb:pixels.slice(),z:depth.slice()}
+      }
+    }
+    if(detail)submit(motion);
+    for(let i=0;i<pending.length;i+=2)emit(pending[i],pending[i+1]);
+    ctx.putImageData(frame,0,0);
+    dim.cost(performance.now()-time)
+  }
+  return {render,texture,touch,backend:'canvas',dispose(){textures.length=order.length=pending.length=0;frame=pixels=depth=saved=null;motion.length=0}}
+}
+// WebGL2 variant. Upload static room geometry only on a room-set change.
+// Repack dynamic vertices every frame. A material index keeps draw calls low.
+const SUN_VS=`#version 300 es
+precision highp float;
+out float screenY;
+void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,0.,1.);screenY=p.y;
+}`;
+const SUN_FS=`#version 300 es
+precision highp float;
+in float screenY;
+uniform vec3 zenith, horizon, direction;
+out vec4 color;
+void main(){
+ float v=screenY*direction.x;
+ float k=clamp((direction.y+direction.z*v)*inversesqrt(1.+v*v),0.,1.);
+ color=vec4(mix(horizon,zenith,k),1.);
+}`;
+const ROOM_VS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 point;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec3 tint;
+layout(location=3) in float emission;
+layout(location=4) in float material;
+uniform vec4 finishes;
+out vec3 viewVector;
+flat out vec2 patina;
+uniform vec4 turn, lens;
+uniform vec3 locationEye, light;
+out vec2 sampleUV;
+out vec3 paint;
+flat out int mode;
+void main(){
+  vec3 v=point-locationEye;
+  float x=v.x*turn.x-v.z*turn.y,f=v.x*turn.y+v.z*turn.x;
+  float y=v.y*turn.z-f*turn.w,z=v.y*turn.w+f*turn.z;
+  gl_Position=vec4(lens.x*x,lens.y*y,lens.z*z+lens.w,z);
+  sampleUV=uv;mode=int(emission+.5);paint=mode==0?tint*light:tint;
+  viewVector=-v;
+  bool glazed=material==finishes.x||material==finishes.y;
+  bool brass=(material==0.||material==finishes.z)&&tint.r>.38&&tint.g>tint.b*1.34&&tint.g>tint.r*.59;
+  patina=vec2(brass?.63:glazed?.21:material==finishes.w?.075:.0,
+               material==finishes.x||material==finishes.w?1.:0.);
+}`;
+const ROOM_FS=`#version 300 es
+precision highp float;
+in vec2 sampleUV;
+in vec3 paint;
+flat in int mode;
+in vec3 viewVector;
+flat in vec2 patina;
+uniform sampler2D tex;
+uniform vec4 haze;
+out vec4 color;
+void main(){
+  vec4 pigment=texture(tex,sampleUV);
+  if(mode==4){color=vec4(0.,0.,0.,pigment.a*paint.r);return;}
+  if(mode==2){color=vec4(pigment.rgb*paint*pigment.a*1.32,0.);return;}
+  if(pigment.a<.41)discard;
+  float s=clamp(haze.w/gl_FragCoord.w,0.,1.);
+  vec3 albedo=pigment.rgb*paint;
+  // Facet normals from the projected triangle. Both windings are used by
+  // the procedural models; orient the result toward the viewer.
+  if(mode==0 && patina.x>0.){
+    vec3 v=normalize(viewVector);
+    vec3 n=cross(dFdx(viewVector),dFdy(viewVector));
+    n*=inversesqrt(max(dot(n,n),1.e-22));
+    if(dot(n,v)<0.)n=-n;
+    vec3 r=reflect(-v,n);
+    float grazing=1.-max(0.,dot(n,v));
+    float edge=grazing*grazing*grazing;
+    float warm=max(dot(r,vec3(.449,.622,-.641)),0.);
+    float cool=max(dot(r,vec3(-.823,.444,.352)),0.);
+    warm*=warm;warm*=warm;warm*=warm;
+    cool*=cool;cool*=cool;cool*=cool;
+    float grain=dot(pigment.rgb,vec3(.27,.56,.17));
+    float grainLift=clamp(2.25*grain-1.12,.015,1.);
+    float relief=clamp((dFdx(grain)-dFdy(grain))*.59,-.09,.09);
+    albedo*=1.+patina.y*relief;
+    vec3 shine=vec3(1.,.76,.41)*warm*warm+vec3(.50,.70,1.)*cool;
+    shine+=edge*vec3(.22,.25,.30);
+    albedo+=min(1.,dot(paint,vec3(.6)))*shine*patina.x*grainLift;
+  }
+  color=vec4(mix(albedo,haze.rgb,mode==3?0.:s*s*(2.-s)),1.);
+}`;
+function graphicsRenderer(canvas,gl){
+  const touch=touchScreen(),dim=viewport(canvas,false,touch),assets=[],inputs=[],listeners=new AbortController();
+  let fixed,animation,room,sun,aniso,anisotropy,paused=false,dead=false;
+  const tiles=new Map();
+  function program(vs,fs,names){
+    const program=gl.createProgram();
+    for(let code of [vs,fs]){
+      const shader=gl.createShader(code===vs?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER);
+      gl.shaderSource(shader,code);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program,shader);gl.deleteShader(shader)
+    }
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+    const out={program};for(let n of names.split(' '))out[n]=gl.getUniformLocation(program,n);
+    return out
+  }
+  function family(){
+    let f={vao:gl.createVertexArray(),vertices:gl.createBuffer(),indices:gl.createBuffer(),cached:[],opaque:[],glow:[],tmp:new Float32Array(256),idx:new Uint32Array(64)};
+    gl.bindVertexArray(f.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,f.vertices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,f.indices);
+    for(let [i,n,o] of [[0,3,0],[1,2,12],[2,3,20],[3,1,36],[4,1,32]]){
+      gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o)
+    }
+    gl.bindVertexArray(null);
+    return f
+  }
+  function upload(f,list,immutable){
+    if(immutable&&list.length===f.cached.length&&list.every((b,i)=>f.cached[i]===b))return;
+    if(immutable)f.cached=list;
+    f.opaque.length=f.glow.length=0;
+    let total=0;
+    for(let b of list)total+=b.length;
+    if(!total)return;
+    // A single immutable room or animation mesh is already packed. Avoid
+    // retaining an extra full-size copy just to pass it to WebGL.
+    const direct=list.length===1;
+    if(!direct&&f.tmp.length<total)f.tmp=new Float32Array(Math.ceil(total*1.25));
+    if(f.idx.length<total/10)f.idx=new Uint32Array(Math.ceil(total/8));
+    const data=direct?list[0]:f.tmp,index=f.idx,groups=new Map();
+    if(!direct){
+      let k=0;
+      for(let b of list){data.set(b,k);k+=b.length}
+    }
+    for(let i=0;i+29<total;i+=30){
+      const id=data[i+8]|0,additive=data[i+9]===2||data[i+9]===4,key=additive?-id-1:id;
+      let group=groups.get(key);
+      if(!group){group={id,additive,count:0,head:0,cursor:0};groups.set(key,group)}
+      group.count+=3
+    }
+    let first=0;
+    for(let g of groups.values()){
+      g.head=first*4;g.cursor=first;first+=g.count;(g.additive?f.glow:f.opaque).push(g)
+    }
+    for(let i=0,n=0;i+29<total;i+=30,n+=3){
+      const id=data[i+8]|0,g=groups.get(data[i+9]===2||data[i+9]===4?-id-1:id);
+      index[g.cursor++]=n;index[g.cursor++]=n+1;index[g.cursor++]=n+2
+    }
+    const usage=immutable?gl.STATIC_DRAW:gl.STREAM_DRAW;
+    gl.bindVertexArray(f.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,f.vertices);
+    gl.bufferData(gl.ARRAY_BUFFER,data,usage,0,total);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,usage,0,first);
+    gl.bindVertexArray(null)
+  }
+  function texture(id,source){
+    if(dead||(!source&&id))return;
+    if(id)inputs[id]=source;
+    if(paused)return;
+    const t=assets[id]||(assets[id]=gl.createTexture());
+    const target=gl.TEXTURE_2D;
+    gl.bindTexture(target,t);
+    gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    if(aniso)gl.texParameterf(target,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisotropy);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    if(id===0)gl.texImage2D(target,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+    else gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    gl.generateMipmap(target)
+  }
+  function initialize(){
+    room=program(ROOM_VS,ROOM_FS,'turn lens locationEye light haze tex finishes');
+    sun=program(SUN_VS,SUN_FS,'direction zenith horizon');
+    tiles.clear();
+    if(!touch)fixed=family();
+    animation=family();
+    aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+    if(aniso)anisotropy=Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+    gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);
+    gl.activeTexture(gl.TEXTURE0);
+    texture(0,null);
+    inputs.forEach((source,id)=>texture(id,source))
+  }
+  function draw(buf,groups){
+    if(!groups.length)return;
+    gl.bindVertexArray(buf.vao);
+    for(let g of groups){
+      gl.bindTexture(gl.TEXTURE_2D,assets[g.id]||assets[0]);
+      gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_INT,g.head)
+    }
+    gl.bindVertexArray(null)
+  }
+  function release(buf){
+    gl.deleteBuffer(buf.vertices);gl.deleteBuffer(buf.indices);gl.deleteVertexArray(buf.vao);
+    buf.cached.length=0;buf.tmp=buf.idx=null
+  }
+  // On touch devices, rotate through doorways without repacking and
+  // re-uploading every visible room when just one enters the view.
+  function roomBuffers(statics){
+    if(!touch){upload(fixed,statics,true);return [fixed]}
+    for(const [mesh,buf] of tiles){
+      if(!statics.includes(mesh)){release(buf);tiles.delete(mesh)}
+    }
+    return statics.map(mesh=>{
+      let buf=tiles.get(mesh);
+      if(!buf){
+        buf=family();
+        upload(buf,[mesh],true);
+        // The index data is already resident on the GPU. If the context
+        // is restored we rebuild it from the source mesh in the scene.
+        buf.idx=buf.tmp=null;
+        tiles.set(mesh,buf)
+      }
+      return buf
+    })
+  }
+  function render(batches,camera,sky={}){
+    if(paused||dead)return;
+    dim.size(camera);
+    const sw=dim.width,sh=dim.height;
+    const statics=[],dynamic=[];
+    for(let b of batches)if(b?.length)(b.dynamic?dynamic:statics).push(b);
+    const rooms=roomBuffers(statics);upload(animation,dynamic,false);
+    let dist=camera.far||65,tan=Math.tan(camera.fov*.5),cosP=Math.cos(camera.pitch),sinP=Math.sin(camera.pitch),mist=sky.fog||HAZE;
+    gl.viewport(0,0,sw,sh);gl.depthMask(true);gl.disable(gl.BLEND);
+    gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(sun.program);
+    gl.uniform3f(sun.direction,tan,sinP,cosP);
+    gl.uniform3fv(sun.zenith,sky.top||SKY);gl.uniform3fv(sun.horizon,sky.bottom||mist);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.DEPTH_TEST);gl.useProgram(room.program);
+    gl.uniform1i(room.tex,0);gl.uniform3f(room.locationEye,camera.x,camera.y,camera.z);
+    gl.uniform3fv(room.light,sky.light||WHITE);
+    gl.uniform4f(room.finishes,...(sky.finishes||[-1,-1,-1,-1]));
+    gl.uniform4f(room.turn,Math.cos(camera.yaw),Math.sin(camera.yaw),cosP,sinP);
+    gl.uniform4f(room.lens,sh/(sw*tan),1/tan,(dist+NEAR)/(dist-NEAR),-2*dist*NEAR/(dist-NEAR));
+    gl.uniform4f(room.haze,mist[0],mist[1],mist[2],1/dist);
+    for(const buf of rooms)draw(buf,buf.opaque);
+    draw(animation,animation.opaque);
+    gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE_MINUS_DST_COLOR,gl.ONE_MINUS_SRC_ALPHA);
+    for(const buf of rooms)draw(buf,buf.glow);
+    draw(animation,animation.glow);
+    gl.depthMask(true);gl.disable(gl.BLEND)
+  }
+  initialize();
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true},{signal:listeners.signal});
+  canvas.addEventListener('webglcontextrestored',()=>{paused=false;assets.length=0;initialize()},{signal:listeners.signal});
+  function dispose(){
+    dead=true;listeners.abort();
+    if(fixed)release(fixed);
+    for(const buf of tiles.values())release(buf);
+    tiles.clear();release(animation);
+    gl.deleteProgram(sun.program);gl.deleteProgram(room.program);
+    assets.forEach(t=>gl.deleteTexture(t));assets.length=inputs.length=0
+  }
+  return {render,texture,dispose,touch,backend:'webgl2'}
+}
+export function makeRenderer(canvas){
+  let gl=null;
+  if(typeof WebGL2RenderingContext!=='undefined'){
+    try{gl=canvas.getContext('webgl2',{antialias:true,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})}catch{}
+  }
+  return gl?graphicsRenderer(canvas,gl):softwareRenderer(canvas)
+}

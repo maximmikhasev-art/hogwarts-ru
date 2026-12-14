@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Галерея 3D-моделей · Хогвартс</title>
+<meta name="theme-color" content="#0e1a24">
+<link rel="stylesheet" href="views/book.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./#3d-entrance">
+    <svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 6h40l-3 24q-2 8-17 15Q9 38 8 30Z M10 10h30l-2 18q-2 8-13 12Q14 36 12 28Z"/><path d="M16 15h7m4 0h7M16 32h7m4 0h7M19 15l12 17m0-17L19 32"/></svg>
+    Хогвартс
+  </a>
+  <span>Галерея 3D-моделей</span>
+  <button id="browse" aria-controls="catalog" aria-haspopup="dialog" aria-expanded="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z"/></svg>Места
+  </button>
+  <a class="map" href="./#marauders" aria-label="Карта Мародёров">
+    <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/></svg>
+    <span>Карта<span class="long"> Мародёров</span></span>
+  </a>
+</header>
+<main>
+<section id="viewer" aria-labelledby="place">
+  <div class="intro">
+    <div><div id="area"></div><h1 id="place" aria-live="polite">Большой зал</h1></div>
+    <a id="walk" href="./#3d-hall">
+      <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m2 6 10-5 10 5v12l-10 5-10-5ZM2 6l10 6 10-6M12 12v11"/></svg>
+      Открыть в 3D
+    </a>
+  </div>
+  <div class="stage" aria-busy="true">
+    <span id="msg" role="status">Загружаем виды…</span>
+    <div id="comparison">
+      <img id="latest" alt=""><img id="past" alt="">
+      <div id="line" hidden><i></i></div>
+      <span id="before" hidden>Было <b></b></span><span id="after">Сейчас <b></b></span>
+      <input type="range" min="0" max="100" step="1" value="0" id="bar" aria-label="Доля прежнего вида" aria-describedby="note">
+    </div>
+  </div>
+  <div class="controls">
+    <div id="split" role="group" aria-label="Режим сравнения">
+      <button data-level="100">Было</button><button data-level="50">Сравнить</button><button data-level="0" aria-pressed="true">Сейчас</button>
+    </div>
+    <button id="planjump" aria-controls="survey"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-linecap="square" stroke-width="1.7"><path d="M2 11V2h16v16H2v-2M8 2v5m0 5v6M8 10h4m4 0h2"/></svg><span>План и размеры</span></button>
+    <div class="next">
+      <button id="prev" aria-label="Предыдущее место">Назад</button><span id="page"></span><button id="next" aria-label="Следующее место">Далее</button>
+    </div>
+  </div>
+  <div id="extras" role="group" aria-label="Виды ивы" hidden></div>
+  <div id="comparisonOptions"><p id="note"></p>
+    <label id="chooseEra"><input type="checkbox" id="timeline"> Сравнить с ранней планировкой</label>
+  </div>
+  <p id="description"></p>
+  <div id="survey" role="region" aria-label="Размеры и проходы" tabindex="-1" hidden>
+    <div id="measurements"></div>
+    <div class="plan-row">
+      <figure id="drawing">
+        <div id="outline"></div>
+        <figcaption><div id="legend"></div><button id="zoomplan" aria-controls="outline" aria-pressed="false">Увеличить план</button></figcaption>
+      </figure>
+      <nav id="doors" aria-labelledby="neighbours">
+        <h2 id="neighbours">Соседние помещения</h2>
+        <div id="destinations"></div>
+        <div id="related"></div>
+      </nav>
+    </div>
+    <p id="basis"></p>
+  </div>
+</section>
+<aside id="directory" aria-labelledby="list">
+  <div class="head"><h2 id="list">Места</h2><span id="count" aria-live="polite"></span><button id="resetfilters" hidden>Сбросить</button>
+    <button id="dismiss" aria-label="Закрыть список" autofocus><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
+  </div>
+  <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" enterkeyhint="search" autocomplete="off" placeholder="Поиск по названию" type="search" aria-label="Поиск по названию"></label>
+  <select id="section" aria-label="Область"><option value="">Все разделы</option></select>
+  <div id="places" aria-label="Все места"></div>
+</aside>
+</main>
+<dialog id="catalog" aria-labelledby="list"></dialog>
+<script type="module" src="views/book.js"></script>
+</body></html>

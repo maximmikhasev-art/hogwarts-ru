@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1521">
+<title>Детали Хогвартса · Сравнение моделей</title>
+<link rel="preload" href="fonts/700Bold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Corm;src:url(fonts/700Bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cream:#fff0ce;--gold:#f4cf87;--line:#dfbd8152}
+body{margin:0;background:radial-gradient(ellipse at 45% 20%,#1c3046 0%,#0c1626 58%,#080e19 100%);min-height:100vh;color:var(--cream);font:15px/1.45 system-ui,sans-serif}
+main{max-width:min(1320px,calc(145vh + 40px));margin:auto;padding:22px 36px 32px}
+header,nav,.row,.caption,.split,.link{display:flex;align-items:center;gap:12px} header,.caption{justify-content:space-between}
+h1{font:700 clamp(32px,4vw,56px)/1.05 Corm,Georgia,serif;margin:5px 0 1px}
+.eyebrow{font-size:11px;letter-spacing:.145em;font-weight:600;text-transform:uppercase;color:var(--gold)}
+button,a{color:inherit;background:none;font:inherit;cursor:pointer;text-decoration:none;transition:.16s}
+.link,button{border:1px solid var(--line);border-radius:5px;padding:8px 15px;background:#0b152287;white-space:nowrap;font-size:14px}
+button:hover,a:hover{background:#273956;color:#fff8de;border-color:#f3d297}
+.link{border-color:#e8c080b3;padding:10px 17px;font-weight:500;color:#ffe7b6}
+nav{gap:7px;flex-wrap:wrap;padding:16px 0}
+button[aria-pressed=true]{background:#f6d99e;color:#171923;border-color:#ffe6b8}
+figure{margin:0;position:relative;aspect-ratio:16/9;border:1px solid #a58953;overflow:hidden;background:#0a121e;box-shadow:0 12px 40px #03071266;border-radius:6px;--p:44%;isolation:isolate}
+figure img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.compare{position:absolute;inset:0;transition:opacity .2s}
+figure[aria-busy=true] .compare{opacity:.24}
+#busy{text-align:center;position:absolute;top:45%;width:100%;text-shadow:0 2px 5px #000}
+figure[aria-busy=false] #busy{display:none}
+figure span{font-size:12px;letter-spacing:.08em;position:absolute;top:15px;padding:6px 11px;background:#050c1dcc;border-radius:4px;text-transform:uppercase;pointer-events:none;font-weight:600}
+.old{left:15px}.new{right:15px;color:var(--gold)}
+.split{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:#ffebba;box-shadow:0 0 7px #0009;justify-content:center;pointer-events:none}
+.split svg{flex:none;filter:drop-shadow(0 2px 6px #0009)}
+input[type=range]{cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid #f9e0a4;outline-offset:3px}
+.caption{padding-top:14px;align-items:flex-start}
+p{font-size:15px;color:#e0e6e9;margin:0;max-width:68ch}
+#help{margin:6px 0 0;font-size:13px;color:#a8b8cb}
+.row{gap:5px}.row button{padding:7px 12px}
+@media(max-width:850px){main{padding:18px 15px}nav{padding-block:13px;gap:5px}nav button{font-size:13px;padding:6px 10px}.caption{display:block}.row{margin-top:12px}.link{font-size:13px;padding:9px 11px}}
+@media(max-width:560px){header{align-items:flex-start;flex-wrap:wrap}figure span{top:6px;font-size:10px;padding:4px 8px}.new{right:6px}.old{left:6px}.split svg{width:32px;height:32px}p{font-size:14px}.eyebrow{font-size:10px}nav button{padding:5px 8px}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+@media(max-width:950px),(any-pointer:coarse){
+ .row,.caption,header{flex-wrap:wrap}
+ .link,button,.row button,nav button{min-height:44px;touch-action:manipulation;font-size:14px}
+ p{font-size:16px}
+ .eyebrow,figure span{font-size:12px}
+}
+</style></head>
+<body>
+<main>
+<header><div><div class="eyebrow">Хогвартс · Детали 3D-модели</div><h1 id="title">Вестибюль</h1></div>
+<a class="link" id="enter" href="./#3d-entrance">Открыть в 3D <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></a></header>
+<nav aria-label="Виды замка"></nav>
+<figure aria-label="Сравнение двух версий" aria-busy="true">
+<div class="compare">
+<img id="after" alt="Новая модель"><img id="before" alt="Прежняя модель">
+<span class="old">Было</span><span class="new">Стало</span>
+<div class="split"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#ffeaba" stroke-width="2" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="#101c30"/><path d="m18 17-6 6 6 6m10-12 6 6-6 6"/></svg></div>
+</div><div id="busy">Готовим виды замка…</div>
+<input type="range" min="0" max="100" value="44" aria-label="Доля прежнего вида" aria-describedby="help"></figure>
+<div class="caption"><div><p id="explain" aria-live="polite"></p><p id="help">Потяните разделитель. Оба вида сняты из одной точки в одно и то же школьное время.</p></div>
+<div class="row"><button data-val="100">Было</button><button data-val="50">Сравнить</button><button data-val="0">Стало</button></div></div>
+</main>
+<script type="module" src="changes/show.js"></script>
+</body></html>

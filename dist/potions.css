@@ -1,0 +1,179 @@
+.potions {
+  --po-gold: var(--gold,#eac989);
+  --po-border: rgba(235,198,131,.24);
+  --po-ink:#ebf1f8;
+  box-sizing:border-box;
+  width:100%;
+  container: cauldron / inline-size;
+  text-align:left;
+  font:400 16px/1.48 system-ui,sans-serif;
+  color:var(--po-ink);
+}
+.potions *, .potions *::before, .potions *::after{box-sizing:border-box}
+.potions p{line-height:1.48;margin:0;letter-spacing:normal}
+.potions input, .potions button{
+  min-width:0;
+  text-transform:none;
+  letter-spacing:normal;
+  font:500 14px/1.35 system-ui,sans-serif;
+  margin:0;
+  padding:9px 11px;
+  border-radius:6px;
+  border:1px solid var(--po-border);
+  background:#102038;
+  color:var(--po-ink);
+  box-shadow:none;
+}
+.potions button{cursor:pointer;text-align:center;transition:background .2s,border-color .2s}
+.potions button:hover{background:#253c57;border-color:#b9985d}
+.potions button:focus-visible,.potions input:focus-visible{outline:2px solid var(--po-gold);outline-offset:-2px}
+.potions .po-tools{display:flex;justify-content:space-between;gap:7px;margin:0 0 9px}
+.potions .po-tools button,.potions .po-navigation button{
+  color:var(--po-gold);background:transparent;padding:7px 10px;
+}
+.potions .po-tools button:hover,.potions .po-navigation button:hover{background:#eac98914}
+.potions [data-po=shelf]{display:none}
+.potions .po-body{display:grid;grid-template-columns:minmax(196px,32%) minmax(0,1fr);gap:14px;align-items:start}
+.potions .po-shelf{min-width:0;display:flex;flex-direction:column;gap:8px}
+.potions input{display:block;background:#081425;min-height:42px;width:100%;font-size:16px;color-scheme:dark}
+.potions input::placeholder{color:#a5b4ca}
+.potions .po-filters{display:grid;grid-template-columns:1fr 1.2fr;gap:5px}
+.potions .po-filters button{padding:7px 4px}
+.potions button[aria-pressed=true]{background:linear-gradient(105deg,#423929,#253345);border-color:#b3945c;color:var(--po-gold)}
+.potions .po-index{position:relative;display:flex;flex-direction:column;gap:3px;max-height:min(442px,52dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6f736d transparent;padding-right:2px}
+.potions .po-index button{
+  display:flex;
+  flex:0 0 auto;
+  gap:8px;
+  align-items:center;
+  text-align:left;
+  font:400 17px/1.12 Georgia,serif;
+  padding:10px 6px;
+  overflow-wrap:anywhere;
+}
+.potions .po-index button:not([aria-pressed=true]):not(:hover){background:transparent;border-color:transparent;border-bottom-color:#ffde8f17;border-radius:0}
+.potions .po-index svg{flex:none;width:20px;height:25px;color:var(--po-color)}
+.potions .po-index p{font-size:14px;color:#bacbe0;margin-top:12px}
+.potions .po-study{
+  position:relative;
+  min-width:0;
+  padding:15px 17px;
+  background:radial-gradient(ellipse at 50% 10%,#23365044,transparent 75%),#101c30;
+  border:1px solid var(--po-border);
+  border-radius:12px;
+  text-align:center;
+}
+.potions .po-study h3{color:var(--po-gold);font:400 clamp(23px,3.5cqi,32px)/1.06 Georgia,serif;letter-spacing:0;margin:0 auto 10px;outline:none;overflow-wrap:anywhere}
+.potions .po-fact{font-size:15px;color:#d2dceb}
+.potions .po-picture{display:grid;place-items:center;color:var(--po-liquid);transition:color .65s ease-in-out;margin:0 -8px}
+.potions .po-glass,.potions .po-decanted .po-vessel{display:none}
+.potions .po-decanted .po-glass{display:inline}
+.potions .po-stage{display:block;width:100%;max-width:400px;height:auto}
+.potions .po-observation{font-size:16px;color:#f3f5ff}
+.potions .po-choices,.potions .po-navigation{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:7px}
+.potions .po-choices:not(:empty){margin-top:12px}
+.potions .po-choices button{border-color:#c2a979;color:#fee4ad;background:linear-gradient(#584b36,#332f2a);font-size:15px;padding:10px 14px}
+.potions .po-choices button:hover{color:#fff4d5;background:#64533a;border-color:#f7d58e}
+.potions .po-navigation:not(:empty){margin-top:10px}
+.potions .po-navigation button{border-color:transparent;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#eac98955}
+.potions .po-basement{margin-top:15px;padding-top:10px;border-top:1px solid var(--po-border)}
+.potions .po-refs{font:400 14px/1.42 Georgia,serif;color:var(--po-gold)}
+.potions .po-refs span{white-space:nowrap}
+.potions .po-credits{font-size:13px;line-height:1.4;margin-top:5px;color:#adbed3}
+.potions .po-glint{animation:po-glint 1.6s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:center bottom}
+.potions .po-wisp{animation:po-wisp 3.7s infinite linear;transform-box:fill-box;transform-origin:center bottom;filter:blur(1.8px)}
+.potions .po-bubbles circle{animation:po-pop 2.8s infinite ease-out;transform-box:fill-box;transform-origin:center}
+.potions .po-spoon,.potions .po-drop{opacity:0}
+.potions .po-shift[data-fx=stir] .po-spoon{animation:po-stir 1.06s linear 1}
+.potions .po-shift[data-fx=reverse] .po-spoon{animation:po-stir .78s linear 3 reverse}
+.potions .po-shift[data-fx=drop] .po-drop{animation:po-drip .67s ease-in}
+.potions .po-shift[data-fx=drop] .po-fluid{animation:po-ripple .47s ease .5s;transform-origin:center;transform-box:fill-box}
+.potions [data-fx=gold] .po-bubbles circle{animation:po-splash 1.75s infinite;animation-delay:inherit}
+.potions [data-fx=foam] .po-bubbles circle{stroke-width:1.4;animation-duration:1.8s}
+.potions [data-fx=gold] .po-bubbles circle,.potions [data-fx=sparks] .po-bubbles circle{filter:drop-shadow(0 0 3px currentColor)}
+.potions [data-fx=sparks] .po-bubbles circle{animation-duration:1.2s}
+.potions [data-fx=low] .po-fire,.potions [data-fx=smoke] .po-fire,.potions [data-fx=silver] .po-fire,.potions [data-fx=quiet] .po-fire{opacity:.2}
+.potions [data-fx=spiral] .po-wisp{filter:drop-shadow(0 0 3px currentColor);stroke-width:1.45}
+.potions [data-fx=silver] .po-wisp,.potions [data-fx=smoke] .po-wisp{stroke-width:15;filter:blur(7px)}
+.potions [data-fx=smoke] .po-steam{stroke:#505463;opacity:1}
+.potions [data-fx=quiet] .po-bubbles,.potions [data-fx=quiet] .po-steam{display:none}
+@keyframes po-glint{to{opacity:.7;transform:skewX(-8deg) scaleY(.91)}}
+@keyframes po-pop{
+  0%{transform:translateY(3px) scale(.15);opacity:0}
+  20%{opacity:1}
+  62%,100%{transform:translateY(var(--lift)) scale(.7);opacity:0}
+}
+@keyframes po-splash{
+  0%,80%,100%{transform:translateY(4px) scale(.3);opacity:0}
+  14%{opacity:1}
+  38%{transform:translateY(var(--lift)) scale(1.4);opacity:1}
+  65%{opacity:.9}
+}
+@keyframes po-wisp{
+  0%{opacity:0;transform:scale(.6,.64)}
+  45%{opacity:.8}
+  100%{opacity:0;transform:translate(1px,-5px) scale(1.1)}
+}
+@keyframes po-stir{
+  0%,100%{opacity:1;transform:translate(-27px,3px)}
+  25%{opacity:1;transform:translate(0,-4px)}
+  50%{opacity:1;transform:translate(27px,3px)}
+  75%{opacity:1;transform:translate(0,8px)}
+}
+@keyframes po-drip{0%{opacity:0}18%,85%{opacity:1}100%{transform:translateY(54px);opacity:0}}
+@keyframes po-ripple{40%{transform:scale(.94,.78)}90%{transform:scale(1.02,1.05)}}
+@container cauldron (max-width: 594px){
+  .potions .po-body{grid-template-columns:minmax(0,1fr);gap:0}
+  .potions .po-tools button{padding:8px}
+  .potions [data-po=shelf]{display:block}
+  .potions .po-shelf{display:none}
+  .potions.po-open .po-shelf{display:flex}
+  .potions.po-open .po-study{display:none}
+  .potions .po-index{max-height:57dvh}
+  .potions .po-study{padding:14px 10px}
+  .potions .po-stage{max-width:330px}
+  .potions .po-choices button{padding:10px}
+  .potions .po-navigation{gap:2px}
+  .potions .po-navigation button{padding:7px}
+}
+@media (prefers-reduced-motion:reduce){
+  .potions *{animation:none!important;transition:none!important}
+}
+
+/* A wide iPad can keep its collection in view as the experiment changes. */
+.potions {min-width:0;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+.potions input,.potions button {min-height:44px}
+.potions button {touch-action:manipulation;min-width:44px}
+.potions button:active {box-shadow:inset 0 0 0 2px var(--po-gold)}
+.potions .po-index button {min-height:48px}
+.potions .po-index button span {min-width:0}
+.potions .po-experiment,.potions .po-study h3 {scroll-margin-block:8px}
+.potions .po-experiment {min-width:0}
+.potions .po-tools {flex-wrap:wrap}
+.potions .po-choices button,.potions .po-navigation button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@container cauldron (min-width:595px) {
+  .potions .po-shelf {position:sticky;top:0}
+}
+@media (any-pointer:coarse),(max-width:740px) {
+  .potions .po-choices button {min-height:46px;font-size:1rem}
+  .potions .po-fact {font-size:1rem}
+  .potions .po-stage {max-height:21svh}
+  .potions .po-index {overscroll-behavior-y:auto}
+  .potions .po-tools button {flex:1 1 auto}
+  .potions .po-navigation {gap:5px}
+  .potions .po-choices {gap:8px}
+}
+@media (max-height:520px) and (min-width:480px) {
+  .potions .po-body {grid-template-columns:minmax(0,1fr);gap:0}
+  .potions [data-po=shelf] {display:block}
+  .potions .po-tools button {flex:0 1 auto}
+  .potions .po-shelf {display:none;position:static}
+  .potions.po-open .po-shelf {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+  .potions.po-open .po-study {display:none}
+  .potions .po-index {grid-column:1/-1;max-height:max(145px,calc(100svh - 214px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .potions .po-study {padding:11px}
+  .potions .po-stage {max-height:35svh}
+  .potions .po-experiment {display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:0 12px;align-items:start;margin-top:12px}
+  .potions .po-picture {grid-row:1/span 3;position:sticky;top:0}
+  .potions .po-choices,.potions .po-observation,.potions .po-navigation {grid-column:2}
+}

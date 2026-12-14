@@ -1,0 +1,172 @@
+.practice {
+  --pr-gold: var(--gold,#eac989);
+  --pr-ink: #0b1728;
+  --pr-white: #fff3d6;
+  color: var(--pr-white);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
+  display: grid;
+  gap: .8rem;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.practice * { box-sizing: border-box; }
+.practice .pr-goal {
+  font: 400 clamp(1.2rem,3.5cqw,1.45rem)/1.25 Georgia, serif;
+  margin: 0;
+  text-align: center;
+  color: var(--pr-white);
+  text-wrap: balance;
+}
+.practice .pr-sky {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #dbb17066;
+  background: #070f20;
+  border-radius: .5rem;
+  box-shadow: inset 0 0 32px #050c1a;
+  height: clamp(218px, 42cqw, 291px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.practice canvas.pr-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.practice canvas.pr-art[data-cast="true"] {cursor:crosshair; touch-action:none;}
+.practice .pr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+  justify-content: center;
+}
+.practice .pr-msg {
+  color: #d6e4f8;
+  text-align: center;
+  margin: 0;
+  flex: 1 1 100%;
+  text-wrap: balance;
+}
+.practice .pr-msg[data-error="true"] {color:#ffc2a6}
+.practice button.pr-btn {
+  margin: 0;
+  padding: .62rem .9rem;
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid #aa8c5b99;
+  box-shadow: inset 0 0 15px #6380a513;
+  border-radius: .4rem;
+  transition: background .15s, color .15s, border-color .15s;
+  background: linear-gradient(155deg,#25334cf0,#101c30f0);
+  color: var(--pr-white);
+  font: 400 1.1rem/1.2 Georgia,serif;
+  letter-spacing: normal;
+  text-transform:none;
+  text-align:center;
+  appearance: none;
+  white-space: normal;
+  overflow-wrap:anywhere;
+  touch-action: manipulation;
+}
+.practice button.pr-btn:hover, .practice button.pr-btn:focus-visible {
+  border-color: var(--pr-gold);
+  background: #344867;
+  color: #fff;
+}
+.practice button.pr-btn:focus-visible {outline:2px solid #b5e8f9;outline-offset:3px}
+.practice button.pr-main { color:#192234; background:linear-gradient(180deg,#fbe6bc,#dcb672); }
+.practice button.pr-option { flex:1 1 0; align-self:stretch; }
+.practice button.pr-alt { font: 500 .9rem/1.25 system-ui,sans-serif; color:var(--pr-gold); background:transparent; border-color:#aca28550; }
+.practice button.pr-option[data-wrong="true"] {color:#ffc2ad; border-color:#bb685a; background:#461a264f;}
+.practice button.pr-alt svg {margin-right:.48rem; vertical-align: -.2rem}
+.practice .pr-sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+.practice .pr-keypad {
+  position:absolute;
+  inset:0;
+  margin:auto;
+  width:min(100%, 347px);
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+}
+.practice .pr-keypad button.pr-key {
+  background:transparent; border:none; color:transparent;
+  border-radius:0;
+  padding:0;margin:0;
+  cursor:pointer;
+  touch-action:manipulation;
+  appearance:none;
+  box-shadow:none;
+}
+.practice .pr-keypad button.pr-key:focus-visible {
+  outline:2px dashed var(--pr-gold);outline-offset:-8px;
+}
+@container (max-width: 515px) {
+  .practice .pr-actions {gap:.45rem}
+  .practice button.pr-option { flex-basis:100%; min-height:41px; padding:.55rem; }
+  .practice .pr-msg { font-size:.94rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .practice button.pr-btn {transition:none}
+}
+.practice .pr-help { color:#b7c7dc; font-size:.88rem; text-align:center; }
+.practice .pr-tip {
+  order: 3;
+  color: #bfcde2;
+  flex: 1 1 100%;
+  font-size: .9rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Keep the drawing area within the dialog and the keypad aligned to it. */
+.practice {
+  grid-template-columns: minmax(0,1fr);
+  overflow-wrap:anywhere;
+  -webkit-text-size-adjust: 100%;
+}
+.practice .pr-sky {scroll-margin-block:6px}
+.practice .pr-actions > * {min-width:0; max-width:100%}
+.practice button.pr-btn:active {border-color:var(--pr-gold);box-shadow:inset 0 0 0 2px #e4bd7a6b}
+.practice .pr-keypad button.pr-key:active {background:#91d7ff24}
+.practice button.pr-option {min-height:44px}
+.practice .pr-help {order:3;flex:1 1 100%}
+.practice .pr-actions {align-content:start}
+@media (any-pointer:coarse),(max-width: 740px){
+  .practice {gap:.6rem}
+  .practice .pr-sky {height:clamp(174px,32svh,300px)}
+  .practice[data-phase=draw] .pr-sky {height:clamp(211px,min(85cqw,38svh),351px)}
+  .practice button.pr-btn {min-width:44px;min-height:46px}
+  .practice button.pr-alt {font-size:1rem}
+  .practice .pr-keypad button.pr-key {min-height:44px;min-width:44px}
+  .practice .pr-msg {font-size:1rem}
+  .practice[data-phase=draw] .pr-msg {min-height:2.8em}
+  .practice .pr-actions {gap:8px}
+}
+/* Put the instructions beside the canvas on a phone held horizontally.
+   The second column can scroll without catching a drawing gesture. */
+@media (max-height: 520px) and (min-width: 480px) {
+  .practice {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    grid-template-rows:auto 1fr;
+    gap:6px 14px;
+    align-items:start;
+  }
+  .practice .pr-goal {grid-column:2;grid-row:1;font-size:1.12rem}
+  .practice .pr-actions {grid-column:2;grid-row:2;gap:6px}
+  .practice .pr-sky, .practice[data-phase=draw] .pr-sky {
+    grid-column:1;grid-row:1 / span 2;
+    height:clamp(158px,min(46cqw,calc(100svh - 141px)),286px);
+    position:sticky;top:0;
+  }
+  .practice .pr-actions .pr-option {flex:1 1 auto;font-size:1rem;padding:7px}
+  .practice .pr-msg {line-height:1.3}
+}
