@@ -294,10 +294,14 @@ export function burrow(b,m,t){
  let row;
  for(let i=0;i<=40;i++){
   const D=i*.35,z=D-7,y=floorDepth(D),R=.93+.078*sin(D*1.74),pts=[];
-  const roof=1.76+.09*cos(.7*D);
+  const roof=1.76+.09*cos(.7*D),flare=clamp((D-12.25)/1.75);
   for(let j=0;j<=N;j++){
     const a=j*PI/N,r=R+g()*.095;
     const point=[cos(a)*r,y+(j===0||j===N?0:roof*pow(sin(a),.64)+g()*.093),z];
+    // Ease the round bore into the rectangular cellar jambs at the last
+    // five rock courses. No daylight leaks between the frame and the earth.
+    point[0]+=flare*(clamp(3-6*j/N,-1,1)-point[0]);
+    point[1]+=flare*(y+2.086*Math.min(1,3*j/N,3-3*j/N)-point[1]);
     pts.push(point);
     if(i&&j){
       const k=(.77+g()*.18)*(.61+.18*clamp((4-D)/4)+.34*clamp((D-10)/4))*(.83+.17*sin(a));
@@ -314,7 +318,7 @@ export function burrow(b,m,t){
   row=pts
  }
  for(let j=0;j<36;j++){
-  const d=g()*13.8,z=d-7,y=floorDepth(d),s=j%2?1:-1;
+  const d=g()*12.77,z=d-7,y=floorDepth(d),s=j%2?1:-1;
   const x=(.38+g()*.41)*s;
   branch(b,[[s*1.11,y+.75,z,.09],[s*.83,y+1.27,z-.2,.062],[x,y+1.62,z,.047],[x*.36,y+1.79,z+.51,.01]],5,2,0x60412d);
   for(let k=0;k<3;k++){
@@ -323,13 +327,18 @@ export function burrow(b,m,t){
   }
  }
  const y=floorDepth(14);
- b.box(0,y+.97,7.13,2.68,2.35,.28,0x1c1516,0,'soil');
+ // The lintel clears the through doorway by 1.90 m. Retain the sloping
+ // dirt floor up to the sill at exactly the same level as the Shack.
+ b.box(0,y+2.03,6.92,2.29,.26,.31,0x62432f,0,'oak');
+ b.box(0,y-.036,6.94,1.7,.076,.17,0x82563a,0,'oak');
  for(const s of [-1,1]){
-  b.box(.77*s,y+.92,6.82,.29,2.29,.23,0x55402f,0,'oak');
-  b.box(.59*s,y+1,6.84,.035,1.69,.07,0xc6ad78,0,'',1)
+  b.box(.948*s,y+.922,6.922,.246,1.969,.255,0x614330,0,'oak');
+  b.box(.852*s,y+.94,6.79,.043,1.886,.055,0x97744f,0,'oak');
+  for(const h of [.284,1.71,2.024]){
+   b.box(.949*s,y+h,6.912,.257,.102,.281,0x413d39,0,'metal');
+   b.ball(.947*s,y+h,6.772,.031,.028,.022,0xb29161,5);
+  }
  }
- for(let i=0;i<6;i++)b.box(0,y+.14+i*.297,6.97,1.39,.273,.12,0x5b4736,0,'oak');
- for(let j=0;j<4;j++)b.box(0,y+.295+j*.30,6.96,1.21,.014,.16,0xffdc94,0,'',1);
  return b.finish()
 }
 

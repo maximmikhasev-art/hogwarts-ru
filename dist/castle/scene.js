@@ -76,11 +76,15 @@ function exteriorInView(c,m,planes){
 export function visibleZones(plan,start,c,aspect){
  if(c.y==null||c.pitch==null||c.far==null)c={y:plan.yAt(start,c.z)+1.65,pitch:0,far:108,...c};
  const seen=new Set([start]);
+ // The far end of the shortened burrow uses its own interior frame.
+ // Do not draw the surface terrain through the Shack, or vice versa.
+ const below=start.type==='burrow'||start.id==='shack'?plan.zone('shack'):null;
  function openAir(planes){
   // Outside there are no walls between terrain tiles. Keep the outdoor
   // view clipped to the arch when the viewer is looking out from indoors.
   for(const m of plan.all){
    if(m.type!=='out'&&m.type!=='house')continue;
+   if(below&&m.left<below.right&&m.right>below.left&&m.lo<below.hi&&m.hi>below.lo)continue;
    if(!exteriorInView(c,m,planes))continue;
    seen.add(m);
    if(m.type!=='out')continue;
@@ -96,7 +100,7 @@ export function visibleZones(plan,start,c,aspect){
   seen.add(m);
   if(m.type==='out'){openAir(planes);return}
   for(const d of m.doors){
-   const n=d.other(m);if(seen.has(n))continue;
+   const n=d.other(m);if(seen.has(n)||n.id==='shack'&&!below)continue;
    const view=opening(plan,c,m,d,planes);
    if(view)visit(n,view)
   }
@@ -265,7 +269,8 @@ export function createScene(canvas,plan,R){
  }
  function draw(p,t,used,route,lamp){
   const out=p.m.type==='out',ext=exposure(p.m,p),submerged=p.m.id==='merpeople',sub=p.m.type==='burrow';
-  const ducking=sub?1:p.m.id==='willow'&&t.willowStill!=null?clamp(1-hypot(p.x-mouth.x,p.z-mouth.z)/2):0;
+  const ducking=sub?1:p.m.id==='shack'?clamp(1-hypot(Math.max(0,abs(p.x-p.m.x)-p.m.doors[0].w/2),p.z-p.m.hi)/1.55):
+    p.m.id==='willow'&&t.willowStill!=null?clamp(1-hypot(p.x-mouth.x,p.z-mouth.z)/2):0;
   const cam={zone:p.m,x:p.x,y:p.y+1.65-.555*ducking,z:p.z,yaw:p.yaw,pitch:p.pitch,far:83+ext*(t.weather==='fog'?-38:25),fov:p.fov||1.12};
   t.daylight=daylight(t);
   const sky=skyFor(t,ext===1),aspect=(canvas.clientWidth||canvas.width)/(canvas.clientHeight||canvas.height);
@@ -280,7 +285,7 @@ export function createScene(canvas,plan,R){
   }
   if(sub){
     sky.light=[.81,.78,.75];sky.fog=[.069,.048,.037];
-    if(p.m.hi-p.z>4.5&&cos(p.yaw)<0)cam.far=17
+    if(p.m.hi-p.z>4.5&&cos(p.yaw)<0)cam.far=32
   }
   if(lamp)sky.light=sky.light.map((a,i)=>Math.max(a,[1.11,1.1,1.17][i]));
   pal.update(t,sky);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {layout} from './dist/castle/plan.js';
+import {layout,tunnels,reverseArrival} from './dist/castle/plan.js';
 import {prepare,measure} from './dist/castle/measured.js';
 import {buildZone} from './dist/castle/structure.js';
 import {Mesh} from './dist/castle/mesh.js';
@@ -65,7 +65,13 @@ for(const gate of plan.doors.filter(d=>d.finish||d.subsurface||d.a.id==='seventh
   }
   walk(target,source.id);
 }
-for(const {id} of rooms)walk('entrance',id,id==='tunnel'?plan.zone('tunnel').doors[0]:null,1.35);
+for(const {id} of rooms)walk('entrance',id,['tunnel','shack'].includes(id)?plan.zone('tunnel').doors[0]:null,1.35);
+for(const [a,b] of [['tunnel','shack'],['cabinet','borgin']]){
+  walk(a,b,null,0);walk(b,a,null,0);
+}
+for(const [id,[castle,village]] of Object.entries(tunnels)){
+  walk({...reverseArrival(plan,id,village),m:plan.zone(id)},castle,null,0);
+}
 // Starting directly on a door plane must not produce a stalled frame.
 const entrance=plan.zone('entrance'),hall=plan.zone('hall');
 const door=entrance.doors.find(d=>d.other(entrance)===hall);

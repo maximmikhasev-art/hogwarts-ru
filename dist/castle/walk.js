@@ -9,7 +9,7 @@ import {createMap} from './marauders.js';
 import {veiled,bookVisible} from './parchment.js';
 import {PI,TAU,clamp} from './mesh.js';
 import {createScene,angle} from './scene.js';
-import {layout,labelFloor,tunnels,throughArch,tunnelTarget} from './plan.js';
+import {layout,labelFloor,tunnels,offsite,throughArch,reverseArrival} from './plan.js';
 import {mouth,floorDepth} from './willow.js';
 import {artifacts} from './magic.js';
 import {timetable,schedules,residentLine} from './residents.js';
@@ -20,7 +20,7 @@ const climates={auto:'По сезону',clear:'Ясно',snow:'Снег',rain:'
 const forecast={winter:'fog snow clear snow clear snow',spring:'rain fog clear rain clear rain',summer:'clear clear clear storm clear clear',autumn:'fog rain clear fog rain storm'};
 const clock=h=>[Math.floor(h)%24,Math.floor(h*60+1e-6)%60].map(k=>('0'+k).slice(-2)).join(':');
 const outside=m=>m.type==='out'||m.type==='house';
-const stage=m=>m.id==='tunnel'?'Под корнями':outside(m)?'Окрестности':m.type==='ramp'?(m.underground?'Тайный ход':'Лестница'):labelFloor(m.f);
+const stage=m=>m.remote?m.remote:m.id==='tunnel'?'Под корнями':outside(m)?'Окрестности':m.type==='ramp'?(m.underground?'Тайный ход':'Лестница'):labelFloor(m.f);
 const hint={
   history:['Урок истории магии','Профессор Бинс рассказывает о восстаниях гоблинов. Зачаруйте перо, чтобы оно вело конспект, пока вы слушаете.'],
   astronomy:['Наблюдение за небом','Рассмотрите небесную сферу. Поверните её и проследите, как планеты перемещаются относительно звёзд. Сравните небо в полдень и в десять вечера.'],
@@ -56,6 +56,9 @@ export function startWalk(host,initial,bridge){
  function openGate(next){
    if(p.m.id==='seventh'&&next==='requirement'){
      unlock();guide('requirement');notify('На каменной стене проступила дверь.');return true
+   }
+   if(p.m.id==='cabinet'&&next==='borgin'){
+     guide(next);notify('Пройдите сквозь шкаф в лондонскую лавку.');return true
    }
    const d=p.m.gates?.[0];
    if(!d||next&&special[p.m.id]?.[0]!==next)return false;
@@ -165,7 +168,7 @@ export function startWalk(host,initial,bridge){
    if(!routeId&&!whoId)return null;
    survey();
    if(whoId&&(t.sec-followStamp>.2||!goal)){
-     goal=track(t).find(a=>a.id===whoId);followStamp=t.sec;
+     goal=track(t).find(a=>a.id===whoId&&!a.offstage);followStamp=t.sec;
      if(!goal||!fullRoute&&!bookVisible(goal.m)){
        notify('Имя исчезло с карты');stopGuide();return null
      }
@@ -199,13 +202,20 @@ export function startWalk(host,initial,bridge){
   // No one should be trapped on the far side of a hidden threshold,
   // including when opening that room directly from a saved link.
   for(const d of p.m.doors)if(d.finish&&d.owner!==p.m&&d.closed){d.closed=false;d.openedAt=t.sec-2}
+  const fromShack=wasZone?.id==='shack';
   wasZone=p.m;
-  exitId=tunnelTarget(p.m.id,displayId);
+  exitId=tunnels[p.m.id]?.[1];
+  const reverse=exitId&&exitId===displayId;
   if(p.m.id==='tunnel'){
-    t.willowStill??=t.sec;notify('Пригнитесь. Впереди свет между досками.',5)
-  }else if(exitId)notify('Пройдите под аркой · '+R[exitId].name,5);
-  displayId=R[id]?id:R[p.m.id]?p.m.id:p.m.id.startsWith('lane')||p.m.id==='road'?'village':p.m.type==='out'?'grounds':p.m.id==='pantryWalk'?'pear':'stairs';
-  bridge.setPlace(displayId);lastMain=lastHud='';person=object=null;people=[];
+    t.willowStill??=t.sec;notify(fromShack?'Тоннель ведёт к корням Гремучей ивы.':'Пригнитесь. За низким проходом Визжащая хижина.',5)
+  }else if(reverse)notify('Впереди замок. Арка позади ведёт в Хогсмид.',5);
+  else if(exitId)notify('Пройдите под аркой · '+R[exitId].name,5);
+  // An intermediate landing has no atlas page. Keep the last named
+  // destination in the URL instead of assigning the marble staircase.
+  const page=R[id]?id:R[p.m.id]?p.m.id:p.m.id==='rise1'?'stairs':null;
+  if(page){displayId=page;bridge.setPlace(page)}
+  else document.title=p.m.name+' · Хогвартс в 3D';
+  lastMain=lastHud='';person=object=null;people=[];
   if(p.m.id==='level8'&&plan.revealed&&!routeId&&!whoId)unlock(false)
  }
  function jump(id){
@@ -215,7 +225,9 @@ export function startWalk(host,initial,bridge){
   p.pitch=plan.spawn(id).pitch??p.pitch;
   if(id==='duel')p.pitch=-.09;
   if(id==='goblet')p.pitch=-.08;
-  scene.zone(m,t);status.hidden=true;enterZone(id)
+  scene.zone(m,t);
+  Object.assign(p,reverseArrival(plan,id,displayId));
+  status.hidden=true;enterZone(id)
  }
  const levelOf=id=>stage(plan.zone(id));
  const rows=Object.values(R).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
@@ -224,14 +236,14 @@ export function startWalk(host,initial,bridge){
    let search=get('.wc-query').value.toLowerCase().replaceAll('ё','е').trim(),filter=get('.wc-filter').value;
    let items=rows.filter(r=>(!search||r.name.toLowerCase().replaceAll('ё','е').includes(search))&&(!filter||levelOf(r.id)===filter||filter==='Тайные входы'&&special[r.id]));
    if(!filter&&!search)items=[...quick.map(k=>R[k]),...items.filter(r=>!quick.includes(r.id))];
-   get('.wc-roomlist').innerHTML=items.map(r=>`<div class="wc-row"><div><b>${r.name}</b><small>${levelOf(r.id)}${r.id===displayId?' · вы здесь':''}</small></div>${plan.zone(r.id)===p.m?'':btn('route:'+r.id,'Путь','path')}${btn('jump:'+r.id,'Перейти')}</div>`).join('')||'<p>Совпадений нет. Измените запрос или этаж.</p>'
+   get('.wc-roomlist').innerHTML=items.map(r=>`<div class="wc-row"><div><b>${r.name}</b><small>${levelOf(r.id)}${r.id===displayId&&plan.zone(displayId)===p.m?' · вы здесь':''}</small></div>${plan.zone(r.id)===p.m?'':btn('route:'+r.id,'Путь','path')}${btn('jump:'+r.id,'Перейти')}</div>`).join('')||'<p>Совпадений нет. Измените запрос или этаж.</p>'
  }
  function dialog(kind,name,html){
    reset();open=kind;sheet.hidden=false;sheet.setAttribute('aria-label',name);get('.wc-booktop h2').textContent=name;paper.innerHTML=html;
    paper.scrollTop=0;get('.wc-booktop button').focus({preventScroll:true})
  }
  function guidebook(){
-  const options=['Окрестности','Нижние подземелья','Подземелья',...Array.from({length:8},(_,i)=>labelFloor(i+1)),'Башни','Лестница','Тайные входы'];
+  const options=['Окрестности','Нижние подземелья','Подземелья',...Array.from({length:8},(_,i)=>labelFloor(i+1)),'Башни','Лестница','Под корнями',...Object.values(offsite),'Тайные входы'];
   dialog('list','Путеводитель',`<p class="wc-note">«Путь» ведёт по коридорам золотыми огоньками. «Перейти» сразу перенесёт вас в выбранное место.</p>
    <div class="wc-fields"><input type="search" class="wc-query" placeholder="Поиск среди ${rows.length} мест" aria-label="Поиск места"><select class="wc-filter" aria-label="Этаж"><option value="">Все этажи</option>${options.map(k=>'<option>'+k+'</option>').join('')}</select></div>
    <div class="wc-roomlist"></div>`);
@@ -318,7 +330,7 @@ export function startWalk(host,initial,bridge){
    case 'time':timeMenu();break;
    case 'set':t.hour=Number(v);timeMenu();break;
    case 'more':main();break;
-   case 'gallery':location.href='models.html#'+(displayId==='willow'&&t.season!=='winter'?t.season:displayId);break;
+   case 'gallery':if(plan.zone(displayId)!==p.m){map();break}location.href='models.html#'+(displayId==='willow'&&t.season!=='winter'?t.season:displayId);break;
    case 'map':map();break;
    case 'reveal':openGate();break;
    case 'list':guidebook();break;
@@ -331,12 +343,18 @@ export function startWalk(host,initial,bridge){
    case 'controls':controls();break;
    case 'lens':input.resetLens();break;
    case 'near':dialog('near','Что рядом',`<div class="wc-choices">${quickItems.map(item=>btn(...item)).join('')}</div>`);break;
-   case 'place':if(R[p.m.id]||p.m.type==='ramp')atlas('inspect');else map();break;
+   case 'place':if(plan.zone(displayId)===p.m)atlas('inspect');else map();break;
    case 'attend':{const q=timetable[Number(v)];t.hour=q.start+5/60;jump(q.id);notify(P[q.teacher].name+' · '+q.title,3);break}
    case 'study':study();break;
    case 'talk':talk(people.find(q=>q.id===v)||person);break;
    case 'object':use(p.m.stations.find(o=>o.id===v)||object);break;
-   case 'demo':{const m=p.m;close();Object.assign(p,plan.pos(m,0,.43));use(m.stations[0]);break}
+   case 'demo':{
+     const m=p.m,item=m.stations.find(o=>o.id===m.id);
+     close();if(!item)break;
+     survey();const path=measure(plan,p,item.id,{...item,m}),end=path?.points.at(-1);
+     if(end&&plan.allowed(m,end.x,end.z)===m)Object.assign(p,{x:end.x,y:end.y,z:end.z});
+     use(item);break
+   }
    case 'inspectRoot':{
      stopGuide();close();Object.assign(p,plan.pos(p.m,mouth.x-p.m.x,mouth.z+4.45-p.m.z),{yaw:PI,pitch:.008});
      lastHud='';notify('Справа между корнями виден сучок.');break
@@ -540,14 +558,18 @@ export function startWalk(host,initial,bridge){
    if(id==='entrance'&&!routeId&&!whoId)links.push(['route:hall','В Большой зал','path']);
    if(id==='gates'||id==='station'||id==='village')links.push(['map','Где я?','map']);
    if(id==='tunnel'){
-     links.push(['light',lit?'Нокс':'Люмос','wand']);
-     if(exitId!=='willow')links.push(['jump:willow','К иве','path'])
+     links.push(['light',lit?'Нокс':artifacts.tunnel.verb,'wand']);
+     links.push(['route:shack','К Визжащей хижине','path'],['route:willow','К иве','path'])
    }
-   if(exitId)links.push(['jump:'+exitId,R[exitId].name,'path']);
-   if(['shack','requirement'].includes(id))links.push(['jump:'+(id==='shack'?'tunnel':'portrait'),'Тайный ход','secret']);
-   if(['borgin','pipe','chamber','kitchen','hidden'].includes(id)){
-     for(const i of R[id].links)if(plan.zone(i)!==p.m&&['honeydukes','third','willow','shack','hogshead','requirement','cabinet','bathroom','pipe','pear'].includes(i))links.push(['jump:'+i,R[i].name,'door'])
+   if(exitId){
+     const home=tunnels[id][0];
+     links.push(['route:'+home,R[home].name,'path'],['jump:'+exitId,R[exitId].name,'secret'])
    }
+   if(id==='shack')links.push(['route:willow','Обратно под иву','secret']);
+   if(id==='requirement')links.push(['route:portrait','К проходу за портретом','secret']);
+   // Return along a real stair, threshold or shaft, preserving any closed doors.
+   const back={borgin:'cabinet',pipe:'bathroom',chamber:'pipe',kitchen:'pear',hidden:'requirement'}[id];
+   if(back)links.push(['route:'+back,R[back].name,'path']);
    let buttons=[];
    if(object)buttons.push(['object:'+object.id,artifacts[object.id].verb,'wand']);
    if(person&&P[person.id])buttons.push(['talk:'+person.id,P[person.id].name,'people']);

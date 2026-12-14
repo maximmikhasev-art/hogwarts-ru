@@ -1,6 +1,6 @@
 // Offline sightline tests shared with map integration tests.
 import assert from 'node:assert/strict';
-import {layout} from './dist/castle/plan.js';
+import {layout,tunnels,tunnelTarget,reverseArrival,throughArch,offsite} from './dist/castle/plan.js';
 import {visibleZones} from './dist/castle/scene.js';
 import {readFileSync} from 'node:fs';
 const loadRooms=()=>Object.fromEntries(JSON.parse(readFileSync('dist/data/rooms.json')).map(r=>[r.id,r]));
@@ -107,7 +107,7 @@ import {Mesh} from './dist/castle/mesh.js';
 import {buildZone} from './dist/castle/structure.js';
 import {measure,prepare} from './dist/castle/measured.js';
 import {createTracker} from './dist/castle/residents.js';
-import {bookVisible,layers,projection,drawFloor,drawRoute,inkDots} from './dist/castle/parchment.js';
+import {bookVisible,layers,fullLayers,storey,projection,drawFloor,drawRoute,inkDots} from './dist/castle/parchment.js';
 const track=createTracker(p),t={hour:9.25,season:'winter',weather:'clear',sec:1,day:0,daylight:1};
 const R=loadRooms(),cell=id=>p.zone(id),at=id=>({...p.spawn(id),m:cell(id)});
 const eq=(u,v)=>assert.ok(Math.abs(u-v)<1e-6,u+' vs '+v);
@@ -125,11 +125,13 @@ for(const id of [...Object.keys(R),'bank','spring','summer','autumn','knot','ban
   }
 }
 // Check the actual volume of every room, including the headroom over
-// stairs and the double-height entrance and dining halls. Only the burrow
-// shares a footprint with a surface location at the same storey.
+// stairs and the double-height entrance and dining halls. The burrow
+// lies under the meadow. Its far threshold and the paired cupboards
+// connect separate interiors using local coordinates on each side.
+assert.deepEqual(p.all.filter(a=>a.remote).map(a=>a.id).sort(),['borgin','shack']);
 const top=m=>m.f+Number(['ramp','foyer','hall'].includes(m.type));
 for(const a of p.all)for(const b of p.all){
- if(a.id>=b.id||a.type==='burrow'||b.type==='burrow'||top(a)<b.f||top(b)<a.f)continue;
+ if(a.id>=b.id||a.remote!==b.remote||a.type==='burrow'||b.type==='burrow'||top(a)<b.f||top(b)<a.f)continue;
  const depth=Math.min(a.hi,b.hi)-Math.max(a.lo,b.lo);
  const width=Math.min(a.right,b.right)-Math.max(a.left,b.left);
  assert.ok(depth<=1e-6||width<=1e-6,'Shared volume '+a.id+' / '+b.id)
@@ -149,6 +151,7 @@ for(const line of [
  'entrance level1 east0 eastCellar pantryWalk pear kitchen',
  'entrance level1 rise0 level0 dungeon slydoor slytherin',
  'gryffindor westDorm dorm','gryffindor westGirls girls',
+ 'seventh inner hidden cabinet borgin','willow tunnel shack',
  'gargoyle headStair office','shortcut tapestryTop secretLanding tapestryFoot shortFoot',
  'trapdoor vault0 vaultTurn2 vault1 vaultTurn1 vault2 vaultTurn0 vault3 snares keys chess troll riddle stone',
  'bathroom drain0 drainTurn2 drain1 drainTurn1 drain2 drainTurn0 drain3 pipe chamber'
@@ -157,6 +160,24 @@ for(const line of [
  assert.deepEqual(sequence(ids[0],ids.at(-1)),ids);
 }
 assert.deepEqual(sequence('entrance','restricted').slice(-2),['library','restricted']);
+assert.equal(p.doors.filter(d=>d.portal).length,2);
+for(const [from,to] of [['tunnel','shack'],['cabinet','borgin']]){
+ const m=cell(to),gate=m.doors[0];
+ assert.equal(m.remote,offsite[to]);
+ assert(!bookVisible(m)&&!layers.includes(storey(m))&&fullLayers.includes(storey(m)));
+ assert(m.doors.length===1&&gate.portal&&gate.other(m).id===from,'Invalid remote entrance '+to);
+ assert.deepEqual(sequence('village',to).slice(-2),[from,to]);
+}
+assert(!tunnelTarget('tunnel','willow')&&!throughArch({...p.pos(cell('tunnel'),0,6.4),m:cell('tunnel')}));
+assert.equal(tunnelTarget('portrait','inner'),'hogshead');
+assert.equal(tunnelTarget('portrait','hogshead'),'requirement');
+for(const id of ['tomb','willow','lane3','village']){
+ const m=cell(id);
+ for(let i=0;i<12;i++){
+   const zones=idset(m,cam(m,m.x,m.z,i*Math.PI/6,-.16),2.38);
+   assert(!zones.has('shack')&&!zones.has('borgin'),'Remote room visible outdoors from '+id);
+ }
+}
 const leaves=p.doors.filter(x=>x.finish);assert.equal(leaves.length,12);
 for(const d of leaves){
  const a=d.owner,b=d.other(a),c=cam(a,a.x,a.z,Math.atan2(d.x-a.x,d.z-a.z));
@@ -165,16 +186,56 @@ for(const d of leaves){
  delete d.closed;
 }
 console.log('Checked volumes, door heights, stair and passage order, and 12 movable thresholds');
-let frames=0,samples=0;
+let frames=0,samples=0,lateralChecks=0;
 for(const season of ['winter','spring','summer','autumn']){
   prepare(p,{...t,season},buildZone,Mesh);
+  // Sample both sides across the whole width, including outdoor tile
+  // boundaries. A blocked step is safe. Stepping inside a collider is not.
+  for(const d of p.doors)for(const m of [d.a,d.b]){
+    const n=d.other(m),axis=d.axis,lateral=axis==='x'?'z':'x',sign=Math.sign(n[axis]-d[axis]);
+    const advance=(q,r)=>p.move(q,axis==='x'?sign*r:0,axis==='z'?sign*r:0);
+    for(let v=-d.w/2+.246;v<d.w/2-.24;v+=.091){
+      const q={m,[axis]:d[axis]-sign*.4,[lateral]:d[lateral]+v};
+      if(p.allowed(m,q.x,q.z)!==m)continue;
+      advance(q,.52);
+      assert(p.allowed(q.m,q.x,q.z)===q.m,'Trapped crossing '+m.id+' / '+n.id);
+      advance(q,-.52);
+      assert(q.m===m&&p.allowed(m,q.x,q.z)===m,'Cannot reverse from '+n.id+' to '+m.id);
+      lateralChecks++;
+    }
+  }
   const willow=cell('willow'),burrow=cell('tunnel'),hatch=burrow.doors[0];
-  assert(burrow.type==='burrow'&&burrow.doors.length===1&&hatch.other(burrow)===willow&&hatch.subsurface);
+  assert(burrow.type==='burrow'&&burrow.doors.length===2&&hatch.other(burrow)===willow&&hatch.subsurface);
   const traveller={...at('willow'),x:hatch.x,z:hatch.z+1};
   p.move(traveller,0,-7.5);
   assert(traveller.m===burrow&&traveller.y< -3);
   p.move(traveller,0,7.5);
   assert(traveller.m===willow&&Math.abs(traveller.y)<.001);
+  // The Hogsmeade arch is the arrival plane on return. Route back through
+  // the actual castle doorway, never into the backdrop behind the visitor.
+  for(const [id,[castle,village]] of Object.entries(tunnels)){
+    assert.equal(reverseArrival(p,id,castle),undefined);
+    const m=cell(id),q={...reverseArrival(p,id,village),m};
+    assert(!throughArch(q)&&p.allowed(m,q.x,q.z)===m);
+    const path=measure(p,q,castle),firstDoor=path.doors[0];
+    assert.equal(firstDoor.other(m).id,id==='portrait'?'inner':'third');
+    assert((firstDoor.z-q.z)*Math.cos(q.yaw)>0);
+    assert(path.points.filter(w=>w.id===id).every(w=>w.z<=q.z&&!throughArch({...w,m})));
+    p.move(q,0,-12.82);
+    assert.equal(q.m,firstDoor.other(m));
+    const back={...reverseArrival(p,id,village),m};
+    p.move(back,0,1.15);
+    assert(throughArch(back));
+  }
+  // Both destination thresholds are traversable on foot in either direction.
+  for(const [from,to] of [['tunnel','shack'],['cabinet','borgin']]){
+    const m=cell(to),d=m.doors[0],s=Math.sign(m.z-d.z);
+    const q={m:cell(from),x:d.x,z:d.z-s,y:p.yAt(cell(from),d.z-s)};
+    p.move(q,0,2*s);
+    assert(q.m===m);eq(q.z,d.z+s);eq(q.y,m.y);
+    p.move(q,0,-2*s);
+    assert(q.m===cell(from));eq(q.z,d.z-s);eq(q.y,p.yAt(q.m,q.z));
+  }
   const tex=new Set(),emit=key=>{tex.add(key);return 1};
   buildZone(willow,p,{...t,season},emit);
   buildZone(burrow,p,{...t,season},emit);
@@ -217,8 +278,10 @@ for(let i=0;i<24*12;i++){
 }
 for(const [w,h] of [[330,225],[850,520],[1450,900]])for(const full of [false,true]){
  const seen=new Set();
- for(const f of layers){
+ for(const f of full?fullLayers:layers){
   const sheet=projection(p,f,full,w,h,{k:1,dx:0,dy:0});
+  assert(sheet.cells.length&&Number.isFinite(sheet.s),'Empty sheet '+f);
+  if(f>10)assert(full&&sheet.cells.length===1&&sheet.cells[0].remote);
   sheet.cells.forEach(m=>seen.add(m.id));
   const markup=drawFloor(p,sheet,'library',R)+inkDots(sheet,lesson,first,'harry')+drawRoute(p,sheet,measure(p,first,'astronomy'));
   assert(!/NaN|undefined|Infinity/.test(markup),'Invalid map '+f);
@@ -226,6 +289,6 @@ for(const [w,h] of [[330,225],[850,520],[1450,900]])for(const full of [false,tru
  }
  assert(p.all.every(m=>seen.has(m.id)===(full||bookVisible(m))));
 }
-console.log('Map checks passed',{frames,samples,measuredLandmarks:4});
+console.log('Map checks passed',{frames,samples,lateralChecks,measuredLandmarks:4});
 await import('./check-measures.mjs')
 

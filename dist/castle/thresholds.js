@@ -94,6 +94,47 @@ function facing(b,m,d){
  const a=d.axis==='x'?(d.x>m.x?PI/2:-PI/2):(d.z>m.z?0:PI);
  b.frame(d.x,m.y,d.z,a)
 }
+// VII.29. A single oak leaf, with a bronze eagle instead of a handle
+// or keyhole. All of its metalwork travels with the actual entrance.
+function eagleDoor(b,w,h,k){
+ const shift=b.global((w+.32)*k,0,.43*k);
+ b.frame(...shift,b.a);
+ const spring=.632*h;
+ // Fill the pointed arch, matching the curve used by portal().
+ b.box(0,spring/2,-.047,w,spring,.115,0x593625,0,'oak');
+ for(const s of sides){
+   const crown=j=>{
+     const t=j/9;
+     return [s*w*.5*(1-.61*t*t-.39*t**4),spring+t*(h-spring),-.104]
+   };
+   for(let i=0;i<9;i++){
+     const a=crown(i),c=crown(i+1);
+     b.quad([0,a[1],a[2]],a,c,[0,c[1],c[2]],0x593625,'oak');
+     b.beam(...a,...c,.061,brass,5);
+   }
+   for(let i=0;i<4;i++){
+     const x=s*w*(i+.5)/8,top=crown(8-2*i)[1];
+     b.box(x,top/2,-.102,w/8-.016,top,.034,i%2?0x70422b:0x663b29,0,'oak')
+   }
+   for(const y of [.39,spring-.08]){
+     b.box(s*w*.347,y,-.135,w*.30,.107,.056,iron);
+     for(const a of [.22,.44])b.ball(s*w*a,y,-.168,.032,.032,.018,brass,4)
+   }
+   // Overlapping flight feathers fan out from the bronze breast.
+   for(let j=0;j<7;j++){
+     const x=s*(.53+.101*j),y=2.49-.163*j;
+     b.quad([s*.09,2.14,-.176],[s*.46,2.71,-.183],[x,y,-.214],[s*.19,1.85,-.192],j%2?brass:0xc58743,'gold');
+     b.beam(s*.38,2.48,-.217,x,y,-.225,.033,gold,5)
+   }
+   b.beam(s*.087,1.98,-.212,s*.134,1.77,-.286,.061,brass,5)
+ }
+ b.ball(0,2.197,-.209,.231,.382,.152,brass,6);
+ b.ball(.049,2.511,-.235,.18,.185,.165,gold,6);
+ b.beam(.127,2.493,-.313,.284,2.424,-.382,.071,brass,5);
+ b.ball(.111,2.541,-.389,.023,.024,.02,iron,4);
+ const ring=j=>[.354*cos(TAU*j/18),1.439+.354*sin(TAU*j/18),-.291];
+ for(let j=0;j<18;j++)b.beam(...ring(j),...ring(j+1),.056,j%3?0xc88a45:gold,6)
+}
 export function shutter(b,m,t){
  for(const d of m.gates){
    // Surveying a room outside the walk starts with the concealed face.
@@ -104,7 +145,21 @@ export function shutter(b,m,t){
    if(k===1&&d.finish!=='portrait'&&d.finish!=='fruit')continue;
    facing(b,m,d);
    const x=(d.finish==='portrait'?-1:1)*(w+.43)*k;
-   if(d.finish==='fruit'||d.finish==='portrait'){
+   if(d.finish==='oak'&&m.id==='trapdoor'){
+     // The hatch in the floor ends at a concealed flight descending out
+     // of the room. Lift the masonry with its skirting to reveal the shaft.
+     const y=h*k;
+     b.quad([-w/2,h,-.069],[w/2,h,-.069],[w/2,y,-.069],[-w/2,y,-.069],0x877971,'stone',0,w/4,(h-y)/4);
+     for(const [offset,depth,height,thick,tint,finish] of [
+       [.286,-.102,.568,.197,0x775a49,'oak'],[.59,-.125,.09,.24,0xae8653,''],
+       [.076,-.13,.152,.258,0x412c24,'oak'],[.529,-.139,.054,.25,0xb59163,'']
+     ]){
+       const low=y+offset-height/2,top=Math.min(h,low+height);
+       if(low<top)b.box(0,(top+low)/2,depth,w,top-low,thick,tint,0,finish)
+     }
+   }else if(d.finish==='knocker'){
+     eagleDoor(b,w,h,k)
+   }else if(d.finish==='fruit'||d.finish==='portrait'){
      const portrait=d.finish==='portrait',cy=2.113;
      b.box(x,cy,-.165,w,h,.19,0x4b2e1e,0,'oak');
      frame(b,x,cy,-.277,w-.15,h-.22,brass);

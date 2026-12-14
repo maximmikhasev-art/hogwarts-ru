@@ -1,13 +1,16 @@
 // Map coordinates share the walk model's metre grid. Increasing z is up on the sheet.
-import {labelFloor} from './plan.js';
-export const veiled=new Set(['inner','portrait','requirement','hidden','cabinet']);
+import {labelFloor,offsite} from './plan.js';
+export const veiled=new Set(['inner','portrait','requirement','hidden','cabinet','borgin']);
 export const beyond=new Set(['cave','village','honeydukes','broomsticks','hogshead','joke','tea','post','shack','borgin','road','lane','lane2','lane3']);
 export const bookVisible=m=>m&&!veiled.has(m.id)&&!beyond.has(m.id);
-export const storey=m=>m.type==='out'||m.type==='house'||m.type==='burrow'?10:m.f;
-export const level=n=>n===10?'Окрестности':labelFloor(n);
+const remoteSheets={shack:11,borgin:12};
+const sheetNames={10:'Окрестности',11:offsite.shack,12:offsite.borgin};
+export const storey=m=>remoteSheets[m.id]??(m.type==='out'||m.type==='house'||m.type==='burrow'?10:m.f);
+export const level=n=>sheetNames[n]||labelFloor(n);
 export const layers=[10,-1,0,1,2,3,4,5,6,7,8,9];
+export const fullLayers=[...layers,...Object.values(remoteSheets)];
 export const floorHas=(m,f)=>storey(m)===f||m.type==='ramp'&&m.f+1===f;
-const nick={woodedge:'Опушка',entrance:'Вестибюль',antechamber:'Малый|зал',filch:'Кабинет|Филча',firenze:'Кабинет|№ 11',mcgonagall:'Кабинет|МакГонагалл',champions:'Комната|чемпионов',hall:'Большой зал',dorm:'Спальня|Гарри',fatlady:'Полная|Дама',seventh:'Гобелен|Варнавы',hidden:'Тайник',cabinet:'Шкаф',portrait:'Портрет|Арианы',girls:'Лестница|к спальням',gryffindor:'Гостиная|Гриффиндора',requirement:'Выручай-|комната',kitchen:'Кухня',hufflepuff:'Гостиная|Пуффендуя',slytherin:'Гостиная|Слизерина',ravenclaw:'Гостиная|Когтеврана',pear:'Натюрморт',ghosts:'Зал|юбилея',slydoor:'Тайная|стена',potions:'Зельеварение',slughorn:'Слизнорт',snape:'Снегг',owlery:'Совятник',eagle:'Бронзовый|орёл',pipe:'Тоннель',chamber:'Тайная|комната',snares:'Силки',keys:'Летающие|ключи',riddle:'Загадка|Снегга',prefects:'Ванная|старост',mirror:'Зеркало',umbridge:'Кабинет|Амбридж',transfiguration:'Трансфигу-|рация',third:'Одноглазая|ведьма',passage:'Ход|ведьмы',erised:'Зеркало|Еиналеж',restricted:'Особая|секция',charms:'Заклинания',gargoyle:'Гаргулья',armour:'Доспехи',office:'Дамблдор',passageway:'Гобелен',trophy:'Зал почёта',infirmary:'Больничное|крыло',history:'История|магии',defence:'Защита от|Тёмных сил',lockhart:'Локонс',lupin:'Люпин',bathroom:'Туалет|Миртл',trapdoor:'Запретный|коридор',grounds:'Главный вход',tomb:'Белая|гробница',hut:'Хагрид',greenhouse:'Теплица № 3',maze:'Лабиринт',pitch:'Стадион',forest:'Запретный|лес',courtyard:'Школьный двор',dock:'Пристань',lake:'Озеро',clearing:'Поляна|Грохха',lair:'Логово|Арагога',paddock:'Загон',station:'Станция',gates:'Ворота',merpeople:'Подводная|площадь',tunnel:'Ход',honeydukes:'Сладости',broomsticks:'Три метлы',joke:'Зонко',tea:'Кафе',hogshead:'Кабанья|голова',shack:'Хижина',borgin:'Лавка',post:'Почта',lane:'',lane2:'',lane3:'',woods:'',hill:'',deep:'',road:'',cave:'Грот'};
+const nick={woodedge:'Опушка',entrance:'Вестибюль',antechamber:'Малый|зал',filch:'Кабинет|Филча',firenze:'Кабинет|№ 11',mcgonagall:'Кабинет|МакГонагалл',champions:'Комната|чемпионов',hall:'Большой зал',dorm:'Спальня|Гарри',fatlady:'Полная|Дама',seventh:'Гобелен|Варнавы',hidden:'Тайник',cabinet:'Шкаф',portrait:'Портрет|Арианы',girls:'Спальня|девочек',gryffindor:'Гостиная|Гриффиндора',requirement:'Выручай-|комната',kitchen:'Кухня',hufflepuff:'Гостиная|Пуффендуя',slytherin:'Гостиная|Слизерина',ravenclaw:'Гостиная|Когтеврана',pear:'Натюрморт',ghosts:'Зал|юбилея',slydoor:'Тайная|стена',potions:'Зельеварение',slughorn:'Слизнорт',snape:'Снегг',owlery:'Совятник',eagle:'Бронзовый|орёл',pipe:'Тоннель',chamber:'Тайная|комната',snares:'Силки',keys:'Летающие|ключи',riddle:'Загадка|Снегга',prefects:'Ванная|старост',mirror:'Зеркало',umbridge:'Кабинет|Амбридж',transfiguration:'Трансфигу-|рация',third:'Одноглазая|ведьма',passage:'Ход|ведьмы',erised:'Зеркало|Еиналеж',restricted:'Особая|секция',charms:'Заклинания',gargoyle:'Гаргулья',armour:'Доспехи',office:'Дамблдор',passageway:'Гобелен',trophy:'Зал почёта',infirmary:'Больничное|крыло',history:'История|магии',defence:'Защита от|Тёмных сил',lockhart:'Локонс',lupin:'Люпин',bathroom:'Туалет|Миртл',trapdoor:'Запретный|коридор',grounds:'Главный вход',tomb:'Белая|гробница',hut:'Хагрид',greenhouse:'Теплица № 3',maze:'Лабиринт',pitch:'Стадион',forest:'Запретный|лес',courtyard:'Школьный двор',dock:'Пристань',lake:'Озеро',clearing:'Поляна|Грохха',lair:'Логово|Арагога',paddock:'Загон',station:'Станция',gates:'Ворота',merpeople:'Подводная|площадь',tunnel:'Ход',honeydukes:'Сладости',broomsticks:'Три метлы',joke:'Зонко',tea:'Кафе',hogshead:'Кабанья|голова',shack:'Хижина',borgin:'Лавка',post:'Почта',lane:'',lane2:'',lane3:'',woods:'',hill:'',deep:'',road:'',cave:'Грот'};
 export function safe(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 const loop=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const rect=(x,y,w,h,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${more}/>`;
@@ -94,6 +97,11 @@ export function drawFloor(plan,proj,selected,R){
    labels+=`<g fill="${active?'#681e12':'#3c271b'}" stroke="${active?'#e2bf80':'#f5e4ba'}" class="mm-letters">${text}</g>`;
  }
  for(const d of plan.doors){
+   if(proj.full&&d.portal&&(mapSet.has(d.a)||mapSet.has(d.b))){
+     const next=mapSet.has(d.b)?d.a:d.b,via=d.b.id==='shack'?'↕':'✧';
+     steps+=button('floor:'+storey(next),next.name,`<g transform="translate(${X(d.x)} ${Y(d.z)})"><circle r="9" fill="#4d3221" stroke="#edcc87"/><text y="4" text-anchor="middle" font-size="13" fill="#fff2c5">${via}</text></g>`);
+     continue
+   }
    if(d.subsurface||!mapSet.has(d.a)||!mapSet.has(d.b)||d.w>20)continue;
    const x=X(d.x),y=Y(d.z),r=d.w*s*.5;
    features+=`<g transform="translate(${x} ${y}) rotate(${d.axis==='z'?0:90})">${rect(-r,-4,r*2,8,'fill="#ecd5a4"')}<path d="M-${r}-4v8M${r}-4v8" stroke="${ink}" stroke-width="1.6"/><path d="M-${r},0v${r}q${r} 0 ${r} -${r}" fill="none" stroke="#875e3f" stroke-width="1"/></g>`

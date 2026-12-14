@@ -21,7 +21,8 @@ const challenges=[
   ['kitchen','astronomy'],['seventh','requirement'],['restricted','office'],
   ['dorm','chamber'],['stone','library'],['potions','ravenclaw'],
   ['hut','clearing'],['lair','hogshead'],['gates','greenhouse'],
-  ['entrance','tunnel'],['tunnel','entrance']
+  ['entrance','tunnel'],['tunnel','entrance'],['village','shack'],
+  ['tunnel','shack'],['shack','tunnel'],['cabinet','borgin'],['borgin','cabinet']
 ];
 function exercise(season){
  const plan=layout(Object.fromEntries(rooms.map(r=>[r.id,r])));
@@ -39,7 +40,8 @@ function exercise(season){
  const at=id=>({...plan.spawn(id),m:plan.zone(id)});
  function trip(src,dest,frames=false){
    const p=at(src),goal=at(dest);
-   const expectStop=dest==='tunnel'&&src!=='tunnel';
+   const inside=['tunnel','shack'];
+   const expectStop=inside.includes(dest)&&!inside.includes(src);
    let route=measure(plan,p,dest);
    const why=detail=>season+' '+src+' → '+dest+' in '+p.m.id+' '+detail;
    if(!route)throw Error(why('no route'));
@@ -91,10 +93,10 @@ function exercise(season){
  for(const dest of names)for(const src of names)trip(src,dest);
  for(const [src,dest] of challenges)trip(src,dest,true);
  assert.equal(stats.pairs,names.length**2);
- assert.equal(stats.willowStops,names.length-1);
+ assert.equal(stats.willowStops,2*(names.length-2));
  assert.equal(stats.arrivals+stats.willowStops,stats.pairs);
  assert.equal(stats.frameTrips,challenges.length);
- assert.equal(stats.frameStops,1);
+ assert.equal(stats.frameStops,2);
  return {...stats,distinctDoors:visitedDoors.size};
 }
 function run(season){

@@ -1,11 +1,11 @@
-import {layers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js';
+import {layers,fullLayers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js';
 const normal=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
 const fresh=()=>({dx:0,dy:0,k:1});
 const metres=d=>Math.round(d)+' м';
 const alias={grounds:'У главного входа',third:'Одноглазая ведьма',passage:'Ход к кондитерской'};
 const tabNames={places:'Места',people:'Люди',secret:'Тайники'};
-const extras={hall:'Четыре стола факультетов стоят точно над кухонными. В 18:30 начинается ужин.',goblet:'Золотая черта на полу проходит в трёх метрах от Кубка.',library:'В глубине библиотеки находится вход в Особую секцию.',entrance:'Большой зал справа. У мраморной лестницы два спуска. Правый ведёт к кухне, левый — в подземелья.',hut:'Задняя дверь выходит на опушку. До первых деревьев десять футов.',seventh:'Задержитесь у гобелена и исследуйте вход. В книге дверь появляется после трёх проходов.',mirror:'В третьей книге проход за зеркалом уже обвалился.',third:'Нужное слово у горба ведьмы — «Диссендиум».',kitchen:'Посмотрите, как поднимаются блюда, в 18:26 школьного времени.',maze:'От входа со стадиона до первой развилки около 20 м.',passage:'У дальней арки начинается переход без замера длины в подвал кондитерской.',tunnel:'Лаз ведёт под корни. За щелями в досках начинается переход к Визжащей хижине.',willow:'Подойдите к корням. Нажмите на сучок справа от лаза, чтобы остановить ветви.'};
-const shortFloor=f=>f===-1?'Глубины':f===0?'Подземелья':f===9?'Башни':f===10?'Земли':f;
+const extras={hall:'Четыре стола факультетов стоят точно над кухонными. В 18:30 начинается ужин.',goblet:'Золотая черта на полу проходит в трёх метрах от Кубка.',library:'В глубине библиотеки находится вход в Особую секцию.',entrance:'Большой зал справа. У мраморной лестницы два спуска. Правый ведёт к кухне, левый — в подземелья.',hut:'Задняя дверь выходит на опушку. До первых деревьев десять футов.',seventh:'Задержитесь у гобелена и исследуйте вход. В книге дверь появляется после трёх проходов.',mirror:'В третьей книге проход за зеркалом уже обвалился.',third:'Нужное слово у горба ведьмы — «Диссендиум».',kitchen:'Посмотрите, как поднимаются блюда, в 18:26 школьного времени.',maze:'От входа со стадиона до первой развилки около 20 м.',passage:'У дальней арки начинается переход без замера длины в подвал кондитерской.',tunnel:'Низкий ход под корнями ведёт прямо в Визжащую хижину.',shack:'Единственный выход ведёт под корнями Гремучей ивы.',cabinet:'Пройдите между створками шкафа, чтобы попасть в лондонскую лавку.',borgin:'Парный шкаф ведёт в тайник Выручай-комнаты.',willow:'Подойдите к корням. Нажмите на сучок справа от лаза, чтобы остановить ветви.'};
+const shortFloor=f=>f===-1?'Глубины':f===0?'Подземелья':f===9?'Башни':f===10?'Земли':f===11?'Хижина':f===12?'Лондон':f;
 const rose=`<svg class="mm-rose" viewBox="-48 -48 96 96" aria-hidden="true" fill="none" stroke="currentColor"><circle r="37"/><circle r="34"/><circle r="29" stroke-dasharray="1 4.07" stroke-width="5"/>${Array.from({length:8},(_,i)=>`<g transform="rotate(${45*i}) scale(${i%2?.66:1})"><path d="M0-45L-6-6L0 0L6-6Z" fill="#e6d1a0"/><path d="M0-45L6-6L0 0Z" fill="currentColor"/></g>`).join('')}<circle r="4.5" fill="#e8d2a2"/></svg>`;
 function evidence(distance,plan,speed){
  const stairCount=plan.all.filter(m=>m.type==='ramp'&&!m.underground).length;
@@ -21,15 +21,15 @@ function evidence(distance,plan,speed){
  <p><b>Два спуска.</b> «Кубок огня», гл. 17 и 21, «Орден Феникса», гл. 38. Если встать лицом к мраморной лестнице, правый спуск приведёт в коридор с натюрмортами и к кухне. Левый ведёт в подземелья Слизерина.</p>
  <p><b>Кухня и Большой зал.</b> «Кубок огня», гл. 21. Помещения стоят одно над другим. Четыре кухонных стола совпадают в плане со столами факультетов. Размер обоих помещений в модели — ${size('hall')}. Размер и число мест за столами выбраны для реконструкции.</p>
  <p><b>Библиотека.</b> «Философский камень», гл. 12. Чтобы попасть в Особую секцию, пройдите между стеллажами в дальний конец библиотеки. Отдельного входа с галереи нет.</p>
- <p><b>Гриффиндор.</b> «Орден Феникса», гл. 17 и 22. За портретом Полной Дамы находится гостиная. Из неё две разные лестницы ведут к спальням мальчиков и девочек.</p>
+ <p><b>Гриффиндор.</b> «Орден Феникса», гл. 17 и 22. За портретом Полной Дамы находится гостиная. Из неё две разные лестницы ведут к спальням мальчиков и девочек. Здесь показаны спальни одного курса. Ночью карта отмечает спящих у их кроватей. Те, чьи спальни за пределами модели, появляются на карте после пробуждения.</p>
  <p><b>За гобеленом.</b> «Кубок огня», гл. 25. С четвёртого этажа на второй можно спуститься по тайной лестнице. На промежуточной площадке нет выхода на третий этаж.</p>
  <p><b>Глубины.</b> «Философский камень», гл. 16. За люком последовательно идут дьявольские силки, летающие ключи, шахматы, тролль, загадка с зельями и зал с зеркалом. В Тайную комнату ведёт другой спуск («Тайная комната», гл. 16). Для прогулки оба отвесных спуска заменены наклонными ходами.</p>
  <h3>Масштаб и спорные этажи</h3>
  <p><b>Северная башня.</b> В «Узнике Азкабана», гл. 6, Рон отводит на дорогу не меньше десяти минут. В модели от начальной точки Большого зала до класса прорицаний ${metres(north)}. При выбранной скорости ${String(speed).replace('.',',')} м/с путь займёт примерно ${Math.floor(seconds/60)} мин ${seconds%60} с без остановок. Маршрут проходит через площадку восьмого этажа. Замок в модели компактнее, а время из книги не задаёт точную длину пути.</p>
  <p><b>Лестницы.</b> В первой книге, гл. 8, упомянуты 142 лестницы. На этом плане показаны прямые лестничные марши, всего ${stairCount}. В каждом по 40 ступеней высотой 18 см и глубиной 35 см. Расстояние между этажами 7,2 м выбрано при моделировании.</p>
  <p><b>Нумерация.</b> Указания в русском тексте расходятся. Для портрета Полной Дамы выбран восьмой этаж по «Принцу-полукровке», гл. 24 (см. также «Философский камень», гл. 9). Для туалета Плаксы Миртл выбран третий этаж по «Кубку огня», гл. 22 (ср. «Тайная комната», гл. 8). Расстояния между соседними классами условны.</p>
- <p><b>Гремучая ива.</b> «Тайная комната», гл. 5, «Узник Азкабана», гл. 9, 17 и 21. Ива растёт на лугу. Подвижные нижние ветви замирают при нажатии на сучок. Между корнями начинается низкий земляной ход. <a target="_blank" rel="noreferrer" href="https://www.harrypotter.com/features/web-hidden-entrances-wizarding-world">Описание входа</a> и <a target="_blank" rel="noreferrer" href="https://www.harrypotterfanzone.com/pictures/5-the-whomping-willow/">иллюстрация Мэри Гранпрэ ко второй книге</a> помогают сверить детали. Протяжённость показанного участка условна, дальняя часть до Визжащей хижины пропущена.</p>
- <p><b>Хогсмид и Лютный переулок.</b> Для прогулки мы сблизили здания. Визжащая хижина стоит на отдельном холме, а лавка «Горбин и Бэрк» находится в Лондоне, в Лютном переулке, и включена в улицу деревни условно.</p>
+ <p><b>Гремучая ива.</b> «Тайная комната», гл. 5, «Узник Азкабана», гл. 9, 17 и 21. Ива растёт на лугу. Подвижные нижние ветви замирают при нажатии на сучок. Между корнями начинается низкий земляной ход. <a target="_blank" rel="noreferrer" href="https://www.harrypotter.com/features/web-hidden-entrances-wizarding-world">Описание входа</a> и <a target="_blank" rel="noreferrer" href="https://www.harrypotterfanzone.com/pictures/5-the-whomping-willow/">иллюстрация Мэри Гранпрэ ко второй книге</a> помогают сверить детали. В модели ход сокращён до 14 м по горизонтали. Он ведёт прямо в Визжащую хижину.</p>
+ <p><b>Хогсмид и Лютный переулок.</b> С улицы Хогсмида нельзя войти в заколоченную Визжащую хижину. В лондонскую лавку «Горбин и Бэрк» ведёт парный Исчезательный шкаф. На полном плане для этих помещений есть отдельные листы. Длина маршрута учитывает только шаги в модели.</p>
  <h3>Маршруты от входа в вестибюль</h3>
  <p>Отметки соединяют начальные позиции прогулки. Нажмите на место, чтобы построить путь от своего положения.</p>
  <div class="mm-checks">${[['hall','Большой зал'],['kitchen','Кухня'],['potions','Класс зельеварения'],['library','Библиотека'],['divination','Северная башня'],['astronomy','Астрономическая башня'],['hut','Хижина Хагрида']].map(([id,title])=>`<button data-m="room:${id}">${title}<b>${value('entrance',id)}</b></button>`).join('')}</div>
@@ -93,7 +93,7 @@ export function createMap(root,bridge){
    resize.disconnect();
    state.full=forceFull||state.full;path=null;
    state.selected=origin?.id||'';state.who=origin?.who||'';
-   state.tab=state.who?'people':'places';state.f=playerFloor();state.camera=fresh();
+   state.tab=state.who?'people':'places';state.f=departure()?playerFloor():10;state.camera=fresh();
    followFloor=!!state.who;viewKey=lastList=footKey='';lastTime=-10;
    root.innerHTML=`<div class="mm-page">
     <header class="mm-head">
@@ -138,7 +138,7 @@ export function createMap(root,bridge){
    bindMotion(w);
    if(!state.visible){erase();return}
    update(true);
-   if(target())floor(storey(target()),false);
+   if(permitted(target()))floor(storey(target()),false);
    root.querySelector('[data-m="close"]').focus({preventScroll:true});
  }
  function floor(f,manual=true){
@@ -174,7 +174,7 @@ export function createMap(root,bridge){
    }
    proj=projection(plan,f,full,w,h,camera);
    board.innerHTML=drawFloor(plan,proj,state.selected,R);
-   el('print').hidden=f===10||camera.k>1.06||Math.abs(camera.dy)>12||h-(proj.top-proj.bottom)*proj.s<155;
+   el('print').hidden=f>=10||camera.k>1.06||Math.abs(camera.dy)>12||h-(proj.top-proj.bottom)*proj.s<155;
    el('area').textContent=level(f);
    el('cartouche').hidden=proj.Y(proj.top)<108||camera.k>1.1;
    el('print').hidden ||= (h-proj.Y(proj.bottom))<h*.26+33;
@@ -264,7 +264,7 @@ export function createMap(root,bridge){
    if(!force&&t.sec-lastTime<.22)return;
    lastTime=t.sec;
    const {full,who,selected,f}=state;
-   inhabitants=track(t).filter(a=>permitted(a.m));
+   inhabitants=track(t).filter(a=>!a.offstage&&permitted(a.m));
    const a=present(),m=target();
    if(who&&a&&followFloor&&storey(m)!==f){state.f=storey(m);state.camera=fresh();viewKey=''}
    if(m&&permitted(m)&&departure()){
@@ -275,9 +275,10 @@ export function createMap(root,bridge){
    const key=[full,state.f,selected,...seen].join('|');
    if(viewKey!==key){
      viewKey=key;
-     el('floors').innerHTML=layers.map(i=>`<button data-m="floor:${i}" aria-current="${i===state.f}" aria-label="${level(i)}" title="${level(i)}" class="${seen.has(i)?'via':''} ${i===playerFloor()&&departure()?'home':''}">${shortFloor(i)}</button>`).join('');
+     const sheets=full?fullLayers:layers;
+     el('floors').innerHTML=sheets.map(i=>`<button data-m="floor:${i}" aria-current="${i===state.f}" aria-label="${level(i)}" title="${level(i)}" class="${seen.has(i)?'via':''} ${i===playerFloor()&&departure()?'home':''}">${shortFloor(i)}</button>`).join('');
      const picker=el('picker select');
-     picker.innerHTML=layers.map(i=>{
+     picker.innerHTML=sheets.map(i=>{
        const label=[level(i),i===playerFloor()&&departure()?'вы здесь':'',seen.has(i)?'путь':''].filter(Boolean).join(' · ');
        return `<option value="${i}">${safe(label)}</option>`
      }).join('');
@@ -376,7 +377,7 @@ export function createMap(root,bridge){
     case 'book':case 'all':
       state.full=op==='all';
       if(!permitted(target())){state.who=state.selected=''}
-      floor(state.f,false);return;
+      floor(!state.full&&!layers.includes(state.f)?10:state.f,false);return;
     case 'pause':pause();break;
     case 'floor':floor(Number(v));return;
     case 'tab':state.tab=v;el('input input').value='';state.only=false;directory(true);return;

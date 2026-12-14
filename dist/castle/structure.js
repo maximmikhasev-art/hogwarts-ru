@@ -19,7 +19,7 @@ const {cos,sin,abs}=Math;
 // Keep wayfinding on the map. No illuminated labels for concealed thresholds.
 const classroom=new Set(['charms','transfiguration','history','defence','potions','staff','firenze','infirmary','library','trophy']);
 const bareFloor=new Set(['entrance','hall','astronomy','owlery','ravenclaw','bathroom','prefects','trapdoor','firenze','filch','pear','potions','kitchen','dungeon','ghosts','slydoor','pipe','chamber','passageway']);
-const roomTone={ravenclaw:0x335a9c,slytherin:0x25735a,hufflepuff:0xd3a03d,gryffindor:0x90263b,dorm:0x942031,office:0x724285,potions:0x347567,snape:0x347567,divination:0x8d294c,umbridge:0xe674a5,library:0x2b5c71,defence:0x2d5382,chamber:0x366954};
+const roomTone={ravenclaw:0x335a9c,slytherin:0x25735a,hufflepuff:0xd3a03d,gryffindor:0x90263b,dorm:0x942031,girls:0x942031,office:0x724285,potions:0x347567,snape:0x347567,divination:0x8d294c,umbridge:0xe674a5,library:0x2b5c71,defence:0x2d5382,chamber:0x366954};
 const floorTone=[0x423c44,0x526363,0x882737,0x204e7b,0x683753,0x376767,0x753434,0x314878,0x942737,0x613d7c,0x314775];
 const carpet=m=>roomTone[m.id]||floorTone[m.f+1];
 const rel=(b,m)=>b.frame(m.x,m.y,m.z,m.yaw);
@@ -136,8 +136,10 @@ function chamberWalls(b,m,height){
    for(const {x,w,to:n} of openings){
     const a=x-w/2,c=x+w/2;
     let tall=m.type==='foyer'&&n.type==='hall'||m.type==='hall'&&n.type==='foyer';
-    const ramp=n.type==='ramp',h=tall?8.3:w>6?5.85:w>4?5.3:4.25;
+    const remote=m.remote||n.remote;
+    const ramp=n.type==='ramp',h=remote&&(m.id==='shack'||n.id==='shack')?1.9:tall?8.3:w>6?5.85:w>4?5.3:4.25;
     slab(start,a);slab(a,c,h);
+    if(remote){start=c;continue} // The cabinet and low tunnel have their own surrounds.
     if(m.type==='house')lintel(b,x,w,h);
     else if(thresholdFrame(b,m,n,x,w,h)){}
     else if(ramp){
@@ -241,12 +243,14 @@ function gallery(b,m,t){
 
 export function markers(m,plan){
  if(m.id==='entrance')return [['entrance',-4.4,3.2],['goblet',0,0]];
- if(m.id==='hall')return [['hall',1.32,19.4],['duel',-1.32,-20.1]];
+ if(m.id==='hall')return [['hall',1.16,19.04],['duel',-1.32,-20.1]];
  if(m.id==='hut')return [['hut',-1.64,2.25]];
  if(m.id==='level2')return [['stairs',4.86,1.12]];
  if(!artifacts[m.id])return [];
  if(m.id==='pear')return [['pear',-6.35,-.19]];
  if(m.id==='fatlady')return [['fatlady',3.54,3.6]];
+ if(m.id==='prefects')return [['prefects',3.15,7.66]];
+ if(m.id==='trapdoor')return [['trapdoor',0,1.15]];
  if(m.doors.length>1)return [[m.id,1.44,3.6]];
  return [[m.id,tunnels[m.id]?1.44:0,3.6]]
 }
@@ -285,7 +289,7 @@ export function buildZone(m,plan,t,tex,b=new Mesh(tex,m)){
  else{
   const rich=m.type==='foyer'||m.type==='hall',h=rich?13.94:6.52;
   const W=m.yaw===PI/2||m.yaw===-PI/2?m.d:m.w,D=W===m.w?m.d:m.w;
-  const plank=m.type==='house'&&!['hogshead','hut'].includes(m.id);
+  const plank=m.remote||m.type==='house'&&!['hogshead','hut'].includes(m.id);
   ground(b,0,0,W,D,plank?0x81543d:m.f<1?0x837e89:0xbcae9b,plank?'oak':'floor',plank?2.63:4,0);
   let vault=m.id==='hall';
   if(m.id==='astronomy')battlements(b,m,t);
@@ -301,7 +305,7 @@ export function buildZone(m,plan,t,tex,b=new Mesh(tex,m)){
     rel(b,m)
   }else if(m.type==='gallery')gallery(b,m,t);
   else {
-   if(!tunnels[m.id]&&m.type!=='house'&&m.f>=0&&!bareFloor.has(m.id))carpetStrip(b,0,0,rich?3.63:2.29,D-.45,carpet(m));
+   if(!m.remote&&!tunnels[m.id]&&m.type!=='house'&&m.f>=0&&!bareFloor.has(m.id))carpetStrip(b,0,0,rich?3.63:2.29,D-.45,carpet(m));
    if(m.type==='hall')hall(b,m,t);
    else if(m.type==='foyer'){foyer(b,m,t);inlaidFloor(b,m);stonework(b,m,t)}
    else{
@@ -331,7 +335,7 @@ export function moving(b,m,t,plan,used,cam){
  }
  if(m.id==='willow')tendrils(b,t,cam);
  else if(m.type==='out')outsideDynamic(rel(b,m),m.id,t);
- if(tunnels[m.id]&&m.id!=='tunnel'){
+ if(tunnels[m.id]){
    rel(b,m);
    for(let i=0;i<12;i++){
     const j=(i*.67+t.sec*.38)%1;
@@ -342,7 +346,9 @@ export function moving(b,m,t,plan,used,cam){
   if(p.id==='pear')continue; // Mounted on the moving canvas.
   if((p.x-cam.x)**2+(p.z-cam.z)**2>(m.type==='hall'?48:24)**2)continue;
   let elapsed=used[p.id]===undefined?-1:t.sec-used[p.id];
-  magic(b.frame(p.x,p.y,p.z,p.yaw),p.id,t,elapsed);
+  // The harp rests on the flagstones at the dog's feet.
+  magic(b.frame(p.x,p.y-(p.id==='trapdoor'?1:0),p.z,p.yaw),p.id,t,elapsed);
+  if(p.id==='trapdoor')b.frame(p.x,p.y-.5,p.z,p.yaw);
   b.glow(0,1.31,0,.96,0xffbe50,.35+.07*cos(t.sec*2))
  }
  if(m.type==='hall')banquetMotion(b,m,t,used,cam);

@@ -187,12 +187,17 @@ function owlOpening(b,x){
  b.box(x,1.615,-.193,3.52,.224,.444,0xd2ba9c,0,'stone');
  b.zone.windows.push({x,z:-.117,base:1.68,w:2.61,frame:[b.ox,b.oy,b.oz,b.a]})
 }
-const darkRooms=new Set(['filch','requirement','hidden','cabinet','inner','slydoor','seventh','ghosts','portrait','trapdoor']);
+const darkRooms=new Set(['filch','requirement','cabinet','borgin','shack','inner','slydoor','seventh','ghosts','portrait','trapdoor','passage']);
 export function wallPanel(b,m,x,w,height,front,flank){
  const id=m.id;
+ if(id==='hidden'){
+   // High windows above the heaps of discarded furniture.
+   lancet(b,x,-.045,3.47,1.91,2.41);
+   return
+ }
  if(darkRooms.has(id)){
    if(id==='seventh'||id==='slydoor')return;
-   const wood=id==='filch'||id==='requirement'||id==='cabinet';
+   const wood=id==='filch'||id==='requirement'||id==='cabinet'||id==='shack'||id==='borgin';
    if(wood){
     const n=Math.max(1,Math.round(w/1.56)),W=w/n;
     for(let j=0;j<n;j++){
@@ -229,7 +234,7 @@ export function wallPanel(b,m,x,w,height,front,flank){
      for(const s of sides)tavernLamp(b,x+s*3.2,2.84,-.462);
      return
    }
-   if(['gryffindor','dorm','hufflepuff','staff'].includes(id)){
+   if(['gryffindor','dorm','girls','hufflepuff','staff'].includes(id)){
      if(id==='gryffindor'){
        // The two stair doors in the common room, I.7.
        for(const s of sides){
@@ -301,7 +306,7 @@ export function battlements(b,m,t){
     b.face(p(a,2.14),p((a+d)/2,i%4?1.98:1.432),p(d,2.14),null,i%4?0xb6a69a:brass)
  }
 }
-const roundRooms=new Set(['office','owlery','gryffindor','ravenclaw','dorm']);
+const roundRooms=new Set(['office','owlery','gryffindor','ravenclaw','dorm','girls']);
 export function upperWorks(b,m){
  if(m.type==='house'){rafters(b,m);return}
  if(m.id==='filch'){

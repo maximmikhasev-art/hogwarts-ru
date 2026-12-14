@@ -1,3 +1,4 @@
+import {bedsByRoom} from './dormitory.js';
 import {measure,prepare} from './measured.js';
 import {Mesh} from './mesh.js';
 import {buildZone} from './structure.js';
@@ -88,14 +89,24 @@ const rest={
 const practiceGroup='harry ron hermione neville ginny luna hannah ernie'.split(' ');
 const team='cho wood angelina fred george cedric draco'.split(' ');
 const skywatch='harry ron hermione dean seamus neville'.split(' ');
-const women='hermione ginny parvati lavender angelina'.split(' ');
+// Dormitories represent a single year. Everyone else retires beyond the
+// modelled rooms, with their last public room retained for route planning.
+const sleepingPlaces=new Map();
+for(const [room,beds] of Object.entries(bedsByRoom)){
+ for(const bed of beds)if(bed.owner)sleepingPlaces.set(bed.owner,{...bed,room});
+}
+// Hagrid's bed in furnish.js uses the same local axes as the dormitory beds.
+sleepingPlaces.set('hagrid',{room:'hut',x:4.06,z:4.264,yaw:.082});
 for(const [list,rooms,free] of cohorts){
  const classmates=list.split(' '),leisure=free.split(' '),courses=rooms.split(' ');
  classmates.forEach((id,j)=>{
-  const home=school[houses[id]],bed=home==='gryffindor'?(women.includes(id)?'girls':'dorm'):home;
+  const home=school[houses[id]],bed=sleepingPlaces.get(id)?.room??home;
   const walk=(h,move)=>{const r=leisure[(j+move)%leisure.length];add(id,h,r,rest[r])};
-  add(id,0,bed,'Спит');add(id,6.25+j%3/12,home,'Собирает учебники');
-  walk(7,0);dine(id);
+  const astronomy=skywatch.includes(id);
+  // After the late lesson, leave off the walk before breakfast.
+  add(id,0,bed,'Спит');add(id,(astronomy?6.75:6.25)+j%3/12,home,'Собирает учебники');
+  if(!astronomy)walk(7,0);
+  dine(id);
   sessions.forEach((h,i)=>study(id,h,courses[i]));
   walk(16.5,1);
   if(practiceGroup.includes(id))study(id,17,'requirement');
@@ -106,7 +117,7 @@ for(const [list,rooms,free] of cohorts){
   if(id==='ron')add(id,20,'gryffindor','Планирует ход в волшебных шахматах');
   else walk(20,3);
   add(id,21,home,'Готовится к завтрашним занятиям');
-  if(skywatch.includes(id)){study(id,22,'astronomy');add(id,23.5,bed,'Спит')}
+  if(astronomy){study(id,22,'astronomy');add(id,23.5,bed,'Спит')}
   else add(id,22.25+j%4/12,bed,'Спит');
  });
 }
@@ -133,17 +144,18 @@ for(const [id,key] of Object.entries(faculty)){
  else add(id,23,home,'Спит');
 }
 dine('dumbledore');
-shift('dumbledore',[[0,'office','Спит'],[6.5,'office','Читает утреннюю почту'],[9,'office','Принимает посетителей'],[10.5,'staff','Совещается с коллегами'],[13.5,'office','Работает с воспоминаниями'],[16.5,'lake','Размышляет у воды'],[20,'office','Беседует с портретами'],[22,'office','Присматривает за Фоуксом']]);
+shift('dumbledore',[[0,'office','Спит'],[6.5,'office','Читает утреннюю почту'],[9,'office','Принимает посетителей'],[10.5,'staff','Совещается с коллегами'],[13.5,'office','Работает с воспоминаниями'],[16.5,'lake','Размышляет у воды'],[20,'office','Беседует с портретами'],[22,'office','Присматривает за Фоуксом'],[23.5,'office','Спит']]);
 shift('pince',[[0,'library','Спит'],[7,'library','Разбирает книги'],[12,'hall','Обедает'],[13,'library','Следит за читателями'],[18.5,'hall','Ужинает'],[19.5,'library','Проверяет возвращённые книги'],[21.75,'library','Спит']]);
-shift('pomfrey',[[0,'infirmary','Ночное дежурство'],[8,'infirmary','Делает утренний обход'],[12,'hall','Обедает'],[13,'infirmary','Осматривает пациентов'],[17,'greenhouse','Собирает лекарственные растения'],[18.5,'hall','Ужинает'],[19.5,'infirmary','Готовит лекарства на ночь']]);
-shift('filch',[[0,'stairs','Ищет нарушителей'],[2,'third','Осматривает статуи'],[4,'filch','Сверяет список наказаний'],[7,'entrance','Встречает учеников'],[9,'trophy','Осматривает кубки'],[11,'filch','Проверяет конфискованные вещи'],[13,'entrance','Ищет грязные следы'],[15,'third','Высматривает Пивза'],[17,'courtyard','Обходит двор'],[19,'stairs','Следит за порядком'],[21,'seventh','Ищет нарушителей'],[23,'entrance','Обходит двери замка']]);
+shift('pomfrey',[[0,'infirmary','Ночное дежурство'],[1.5,'infirmary','Спит'],[8,'infirmary','Делает утренний обход'],[12,'hall','Обедает'],[13,'infirmary','Осматривает пациентов'],[17,'greenhouse','Собирает лекарственные растения'],[18.5,'hall','Ужинает'],[19.5,'infirmary','Готовит лекарства на ночь']]);
+shift('filch',[[0,'stairs','Ищет нарушителей'],[2,'third','Осматривает статуи'],[2.75,'filch','Спит'],[8.5,'entrance','Встречает учеников'],[9,'trophy','Осматривает кубки'],[11,'filch','Проверяет конфискованные вещи'],[13,'entrance','Ищет грязные следы'],[15,'third','Высматривает Пивза'],[17,'courtyard','Обходит двор'],[19,'stairs','Следит за порядком'],[21,'seventh','Ищет нарушителей'],[23,'entrance','Обходит двери замка']]);
 for(const id of ['dobby','winky']){
- add(id,0,'kitchen','Моет посуду');add(id,5,'kitchen','Печёт хлеб к завтраку');
+ add(id,0,'kitchen','Спит');add(id,5,'kitchen','Печёт хлеб к завтраку');
  add(id,8.5,id==='dobby'?'seventh':'pear','Наводит порядок');
  add(id,10.5,'kitchen','Нарезает овощи для супа');
  add(id,13.5,id==='dobby'?'gryffindor':'pear',id==='dobby'?'Подбирает забытые носки':'Проверяет корзины с фруктами');
  add(id,15.5,'kitchen','Готовит ужин');add(id,19.5,id==='dobby'?'requirement':'kitchen',id==='dobby'?'Помогает убрать зал после занятий':'Собирает посуду');
  add(id,21,'kitchen','Наводит блеск на котлы');
+ add(id,id==='dobby'?22.75:22,'kitchen','Спит');
 }
 const haunts={
  nick:'gryffindor stairs hall antechamber third hall trophy',grey:'ravenclaw eagle library stairs seventh ravenclaw ghosts',
@@ -200,10 +212,18 @@ function allocate(){
 }
 const places=allocate();
 const highTable=roll.filter(id=>!houses[id]&&!spectres.has(id)&&schedules[id].some(([,room])=>room==='hall'));
-function anchor(room,c,id,seed){
- const k=places[room]?.[id]??0,sign=k%2===0?-1:1,n=k>>1,rot=c.yaw||0;
+function roomPose(c,x,z,yaw){
+ const r=c.yaw||0;
+ return {x:c.x+cos(r)*x+sin(r)*z,y:c.y,z:c.z+cos(r)*z-sin(r)*x,yaw:r+yaw};
+}
+function anchor(room,c,id,seed,bed){
+ const k=places[room]?.[id]??0,sign=k%2===0?-1:1,n=k>>1;
  let x,z,a;
- if(room==='hall'){
+ if(bed){
+  // Walk as far as the clear aisle at the foot of the trunk. The sleeping
+  // marker can then be placed over the mattress without walking through it.
+  x=bed.x-2.65*sin(bed.yaw);z=bed.z-2.65*cos(bed.yaw);a=bed.yaw;
+ }else if(room==='hall'){
   const house=houses[id];
   if(house){
    const j=uniform[house].split(' ').indexOf(id);
@@ -229,11 +249,12 @@ function anchor(room,c,id,seed){
   x=sign*(.84+.06*sin(seed)); z=.28-(n?Math.ceil(n/2)*(n%2===0?-1:1)*1.04:0);
   if(n>3)z=1.31-n*.82;
   if(room==='gryffindor')z=1.26-n*.92;
-  if(room==='stairs')z=0;
+  if(room==='stairs'){x=sign*(1.12+n*.68);z=0}
   a=-sign*PI*.68+.32*sin(seed);
  }
- const raised=room==='hall'&&highTable.includes(id);
- return {x:c.x+cos(rot)*x+sin(rot)*z,y:c.y+(raised?.148:0),z:c.z+cos(rot)*z-sin(rot)*x,yaw:rot+a};
+ const p=roomPose(c,x,z,a);
+ if(room==='hall'&&highTable.includes(id))p.y+=.148;
+ return p;
 }
 function routeFor(event,next,road,index,plan){
  if(event.room===next.room)return null;
@@ -305,6 +326,36 @@ function phaseAt(actor,h){
  pos.yaw=turn(turn(here.spot.yaw,dir,smooth(p*leg.total/1.2)),next.spot.yaw,smooth(1-(1-p)*leg.total/1.2));
  return {pos,walking:true,act:targetActivity(next),room:p>.5?next.room:here.room,steps:p*leg.total};
 }
+// During a shared journey, give the other person room to pass. Resolve the
+// same deterministic offsets for the map and scene, including on stair ramps.
+function giveWay(plan,frame){
+ const people=frame.filter(a=>!a.sleeping&&!a.seated&&!a.float);
+ function step(a,dx,dz){
+  if(!a.walking)return;
+  const m=cellAt(plan,a);
+  if(!m)return;
+  const x=a.x+dx,z=a.z+dz;
+  if(plan.allowed(m,x,z)!==m)return;
+  a.x=a.result.x=x;a.z=a.result.z=z;
+  a.y=a.ground=a.result.y=plan.yAt(m,z);
+ }
+ for(let i=0;i<people.length;i++){
+  const a=people[i];
+  for(let j=0;j<i;j++){
+   const b=people[j];
+   if((!a.walking&&!b.walking)||Math.abs(a.y-b.y)>.5)continue;
+   const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;
+   if(d2>=.55*.55)continue;
+   const d=Math.sqrt(d2),push=(.55-d)*(a.walking&&b.walking ? .5 : 1);
+   // An approaching pair on the same centreline steps to the side.
+   const yaw=a.walking?a.yaw:b.yaw;
+   const side=.23*smooth(1-d/.55);
+   const x=dx+side*cos(yaw),z=dz-side*sin(yaw);
+   const s=Math.min(.34,push)/(Math.hypot(x,z)||1);
+   step(a,x*s,z*s);step(b,-x*s,-z*s);
+  }
+ }
+}
 // A deterministic route allows pausing, jumping to another lesson, or rewinding the clock
 // without pathfinding each frame, teleporting at doorways, or retaining stale positions.
 const motionCache=new WeakMap(),routePlans=new WeakMap();
@@ -320,8 +371,10 @@ function motion(path){
   const seed=i*2.39996;
   const events=schedules[id].map(([time,room,act])=>{
     const c=road(room,room)?.[0];
-    const spot=c?anchor(room,c,id,seed):null;
-    return {time,room,act,spot};
+    const place=act==='Спит'&&sleepingPlaces.get(id);
+    const spot=c?anchor(room,c,id,seed,place):null;
+    const bed=c&&place?roomPose(c,place.x,place.z,place.yaw):null;
+    return {time,room,act,spot,bed};
   });
   events.forEach((e,k)=>{
    const next=events[(k+1)%events.length];
@@ -383,7 +436,7 @@ function motion(path){
    const apparition=spectres.has(id),float=apparition||id==='peeves';
    const wave=sec+seed, phase=wave+sin(seed)*1.4;
    if(float)y+=(id==='peeves'?.63:.19)+.085*sin(wave*1.84);
-   if(!walking){
+   if(!walking&&act!=='Спит'){
     const amplitude=float?.22:.048;
     x+=amplitude*cos(wave*.71);z+=amplitude*sin(wave*.79);
     yaw+=.11*sin(wave*.84);
@@ -396,8 +449,9 @@ function motion(path){
    if(q&&lecturer)result.lesson=q.id;
    frame.push({result,id,x,y,z,yaw,seated:room==='hall'&&!walking&&!float,
     seed,wave,phase,walking,steps:state.steps,apparition,float,room,atTable,lecturer,q,
-    ground:pos.y,sleeping:act==='Спит'});
+    ground:pos.y,sleeping:act==='Спит',bed:state.bed});
   }
+  if(plan&&frame.some(a=>a.walking&&!a.float))giveWay(plan,frame);
   lastHour=h;lastSec=sec;lastSeason=t.season;lastFrame=frame;
   return frame;
  }
@@ -474,18 +528,49 @@ function cellAt(plan,a){
 export function createTracker(plan,directory={}){
  routePlans.set(plan.path,plan);
  const sample=motion(plan.path);
- return t=>sample(t).map(a=>({
-  id:a.id,name:directory[a.id]?.name||labels[a.id],x:a.x,y:a.y,z:a.z,yaw:a.yaw,
-  m:cellAt(plan,a),activity:a.result.activity,walking:a.walking,sleeping:a.sleeping,seated:a.seated
- }));
+ return t=>sample(t).map(a=>{
+  const m=cellAt(plan,a),p=a.bed||a;
+  return {
+   id:a.id,name:directory[a.id]?.name||labels[a.id],x:p.x,y:p.y,z:p.z,yaw:a.yaw,
+   m,activity:a.result.activity,walking:a.walking,sleeping:a.sleeping,seated:a.seated,
+   offstage:a.sleeping&&!a.bed
+  };
+ });
 }
 
+// The canopy and its gathered curtains are part of the room mesh. Fill
+// only the occupied canopy openings with pleated fabric during the night.
+function closeCurtains(b,bed){
+ const {x,y,z,yaw}=bed;
+ b.frame(x,y,z,yaw);
+ for(const side of [-1,1])for(const end of [false,true]){
+  const n=end?14:20;
+  const point=(i,h)=>{
+   const fold=i%2===0?0:.037,hem=.019*cos(i*PI/4);
+   return end?[(2*i/n-1)*.817,h+hem,side*(1.153+fold)]:
+              [side*(.817+fold),h+hem,(2*i/n-1)*1.153];
+  };
+  for(let i=0;i<n;i++){
+   const panel=(top,bottom,tone)=>b.quad(point(i,top),point(i+1,top),point(i+1,bottom),point(i,bottom),tone,'cloth');
+   const c=i%2===0?0x8f1d30:0x671128;
+   panel(2.87,.342,c);
+   panel(.342,.309,i%2===0?0xffc463:0xb37845);
+   panel(.309,.223,c);
+  }
+ }
+ b.frame(0,0,0);
+}
 export function createResidents(path){
  const sample=motion(path);
  return function draw(b,t,camera){
   const visible=[],ca=cos(camera.yaw||0),sa=sin(camera.yaw||0);
   for(const a of sample(t)){
-   if(a.sleeping||Math.abs(a.ground-camera.y)>5.8)continue;
+   if(Math.abs(a.ground-camera.y)>5.8)continue;
+   if(a.sleeping){
+    if(a.bed&&bedsByRoom[a.room]&&(!camera.rooms||camera.rooms.has(a.room))&&
+       Math.hypot(a.bed.x-camera.x,a.bed.z-camera.z)<26)closeCurtains(b,a.bed);
+    continue;
+   }
    const {id,x,y,z,seated,room,walking}=a,H=look[id][0];
    let yaw=a.yaw;
    const dx=x-camera.x,dz=z-camera.z,horizontal=Math.hypot(dx,dz),range=Math.hypot(horizontal,y+.6*H-camera.y);

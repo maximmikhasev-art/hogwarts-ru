@@ -1,11 +1,22 @@
 import {clamp,PI} from './mesh.js';
 import {mouth,floorDepth} from './willow.js';
 export const H=7.2;
-// The two book endpoints are reversible. A passage exit is a spatial transition.
-export const tunnels={passage:['third','honeydukes'],portrait:['hogshead','requirement'],tunnel:['willow','shack']};
+// These two passages end in a transition. The first endpoint is on
+// the castle side (also the default when entering from a gallery).
+// The Willow burrow has a continuous walkable floor at BOTH ends.
+export const tunnels={passage:['third','honeydukes'],portrait:['requirement','hogshead']};
+export const offsite={shack:'Окраина Хогсмида',borgin:'Лондон · Лютный переулок'};
 export function tunnelTarget(id,origin){
  const ends=tunnels[id];if(!ends)return;
  return ends[origin===ends[1]?0:1]
+}
+// Visitors arriving from the village appear just inside the arch, facing
+// the walkable castle exit. Turning around brings them back to the village.
+export function reverseArrival(plan,id,origin){
+ const ends=tunnels[id];
+ if(!ends||origin!==ends[1])return;
+ const m=plan.zone(id);
+ return {...plan.pos(m,0,5.18),yaw:m.yaw+PI,pitch:.01}
 }
 export function throughArch(p){
  const dx=p.x-p.m.x,dz=p.z-p.m.z,a=p.m.yaw;
@@ -166,6 +177,10 @@ export function layout(R){
  branch('requirement','inner',N,9,20,20);
  branch('hidden','inner',N,31,18,20);
  branch('cabinet','hidden',N,31);
+ // Each remote interior uses the local frame of its entrance, so the
+ // threshold has no teleport distance and movement remains continuous.
+ // Remote interiors have their own map sheets, not a castle address.
+ branch('borgin','cabinet',N,31,14,14,2.2).remote=offsite.borgin;
  // Independent towers. Do not walk sideways across the empty roof.
  gallery('level9',9,27,42,62,'Площадка Астрономической башни');
  gallery('northTower',9,27,-33,-13,'Верхняя площадка Северной башни');
@@ -202,7 +217,7 @@ export function layout(R){
     if(j&&wild[j-1][i]!=='merpeople')join(wild[j-1][i],id,id==='merpeople'?3.8:32);
  }));
  join('grounds','entrance',5,0);
- for(const [j,id] of ['honeydukes','broomsticks','hogshead','joke','tea','post','borgin','shack'].entries()){
+ for(const [j,id] of ['honeydukes','broomsticks','hogshead','joke','tea','post'].entries()){
    const x=-8+j*16;
    add(id,x,-135,14,14,1,'house',PI);join(wild[3][3+(j>>1)],id,3.2,x)
  }
@@ -216,6 +231,10 @@ export function layout(R){
  const tree=cells.willow, passage=add('tunnel',mouth.x,mouth.z-7,2.04,14,1,'burrow',PI);
  const hatch={a:tree,b:passage,x:mouth.x,z:mouth.z,w:mouth.width,axis:'z',subsurface:true,other:m=>m===tree?passage:tree};
  tree.doors.push(hatch);passage.doors.push(hatch);doors.push(hatch);
+ const shack=branch('shack','tunnel',S,mouth.x,14,14,1.65);
+ shack.remote=offsite.shack;
+ shack.y=floorDepth(passage.d);
+ for(const m of [shack,cells.borgin])m.doors[0].portal=true;
 
  for(const m of all)if(/^(drain|vault)Turn/.test(m.id))m.underground=true;
  // Dynamic leaves hang on the same physical doorway as the map symbols.
@@ -247,13 +266,14 @@ export function layout(R){
  "merpeople": [-1.1,-2.53,-0.42,0.186],
  "pitch": [-1.95,-9.5,0.49,0.416],
  "village": [0,-1.73,2.8,0.189],
+ "station": [-6.72,-.33,1.56,.103],
  "cave": [-0.35,-0.78,-0.44,-0.073],
  "third": [0,-5.2,-0.59,0.003],
  "seventh": [0,-5.2,0.38,0.055],
- "girls": [0,-5.2,0.57,0.083],
- "eagle": [0,-5.2,0.46,0.021],
- "cabinet": [0,-5.2,-0.475,0.049],
- "trapdoor": [0,-5.2,0.47,-0.129],
+ "girls": [0,-5.2,.018,.02],
+ "eagle": [0,-4.24,0,.05],
+ "cabinet": [0,-5.2,0,.035],
+ "trapdoor": [-.84,-3.613,.135,-.135],
  "troll": [0,-5.2,0.59,-0.113],
  "keys": [0,-5.2,0,0.244]
 };
@@ -302,13 +322,20 @@ export function layout(R){
    if(q.length>1&&cell.type==='gallery')q.push(pos(cell));
    return q.filter((p,n)=>!n||Math.abs(p.x-q[n-1].x)+Math.abs(p.z-q[n-1].z)>.001);
  }
+ const obstructed=(m,x,z,rad)=>m.blocks.some(([a,b,w,d])=>Math.abs(x-a)<w+rad&&Math.abs(z-b)<d+rad);
  function allowed(m,x,z,rad=.24){
    if(m===tree&&z<hatch.z-1e-7&&z>hatch.z-.205&&Math.abs(x-hatch.x)<hatch.w*.5-rad)return passage;
-   if(m.blocks.some(([a,b,w,d])=>Math.abs(x-a)<w+rad&&Math.abs(z-b)<d+rad))return false;
+   if(obstructed(m,x,z,rad))return false;
    let axis=x<m.left+rad||x>m.right-rad?'x':z<m.lo+rad||z>m.hi-rad?'z':'';
    if(!axis)return m;
    for(const door of m.doors)if(door.axis===axis&&Math.abs((axis==='z'?z-door.z:x-door.x))<=rad+.28&&Math.abs(axis==='z'?x-door.x:z-door.z)<door.w/2-rad){
-      const n=door.other(m);if(x>m.right||x<m.left||z>m.hi||z<m.lo)return n;
+      // The maze hedge and lake shore extend all the way to tile edges.
+      // Check the destination before changing cells. Keep lateral movement
+      // on the near side possible even when a hedge blocks the crossing.
+      if(x>m.right||x<m.left||z>m.hi||z<m.lo){
+        const n=door.other(m);
+        return obstructed(n,x,z,rad)?false:n
+      }
       return m
    }
    return false
