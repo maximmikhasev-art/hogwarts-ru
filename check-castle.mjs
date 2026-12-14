@@ -224,7 +224,7 @@ function checkActors(){
   assert.deepEqual(ids.filter(id=>!seen.has(id)),[],'Residents never seen in play');
   return {actors:ids.length,lessons:timetable.length,transitions};
 }
-assert.equal(rooms.length,95);
+assert.equal(rooms.length,98);
 assert.equal(roomIDs.length,rooms.length);
 const pairs=checkRoutes();
 for(const season of seasonList)checkRooms({...hours,season,weather:season==='winter'?'snow':'clear'});

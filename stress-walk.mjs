@@ -20,12 +20,15 @@ const challenges=[
   ['entrance','hall'],['duel','champions'],['hall','kitchen'],
   ['kitchen','astronomy'],['seventh','requirement'],['restricted','office'],
   ['dorm','chamber'],['stone','library'],['potions','ravenclaw'],
+  ['forest','centaurs',390/844],['centaurs','anglia',390/844],['lair','anglia',768/1024],
+  ['anglia','unicorn',390/844],['unicorn','hut',320/568],['unicorn','centaurs',844/390],
   ['hut','clearing'],['lair','hogshead'],['gates','greenhouse'],
   ['entrance','tunnel'],['tunnel','entrance'],['village','shack'],
   ['tunnel','shack'],['shack','tunnel'],['cabinet','borgin'],['borgin','cabinet']
 ];
 function exercise(season){
- const plan=layout(Object.fromEntries(rooms.map(r=>[r.id,r])));
+ let aspect=1;
+ const plan=layout(Object.fromEntries(rooms.map(r=>[r.id,r])),()=>aspect);
  const time={hour:9,day:0,sec:0,season,weather:'clear',daylight:1};
  // Open ordinary leaves for all-pairs traversal. The separate check-follow
  // test exercises locked leaves. The Willow still needs a manual descent.
@@ -91,7 +94,7 @@ function exercise(season){
    }
  }
  for(const dest of names)for(const src of names)trip(src,dest);
- for(const [src,dest] of challenges)trip(src,dest,true);
+ for(const [src,dest,ratio=1] of challenges){aspect=ratio;trip(src,dest,true)}
  assert.equal(stats.pairs,names.length**2);
  assert.equal(stats.willowStops,2*(names.length-2));
  assert.equal(stats.arrivals+stats.willowStops,stats.pairs);

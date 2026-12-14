@@ -1,5 +1,5 @@
 // Map coordinates share the walk model's metre grid. Increasing z is up on the sheet.
-import {labelFloor,offsite} from './plan.js?v=10';
+import {labelFloor,offsite} from './plan.js';
 export const veiled=new Set(['inner','portrait','requirement','hidden','cabinet','borgin']);
 export const beyond=new Set(['cave','village','honeydukes','broomsticks','hogshead','joke','tea','post','shack','borgin','road','lane','lane2','lane3']);
 export const bookVisible=m=>m&&!veiled.has(m.id)&&!beyond.has(m.id);
@@ -10,7 +10,7 @@ export const level=n=>sheetNames[n]||labelFloor(n);
 export const layers=[10,-1,0,1,2,3,4,5,6,7,8,9];
 export const fullLayers=[...layers,...Object.values(remoteSheets)];
 export const floorHas=(m,f)=>storey(m)===f||m.type==='ramp'&&m.f+1===f;
-const nick={woodedge:'Опушка',entrance:'Вестибюль',antechamber:'Малый|зал',filch:'Кабинет|Филча',firenze:'Кабинет|№ 11',mcgonagall:'Кабинет|МакГонагалл',champions:'Комната|чемпионов',hall:'Большой зал',dorm:'Спальня|Гарри',fatlady:'Полная|Дама',seventh:'Гобелен|Варнавы',hidden:'Тайник',cabinet:'Шкаф',portrait:'Портрет|Арианы',girls:'Спальня|девочек',gryffindor:'Гостиная|Гриффиндора',requirement:'Выручай-|комната',kitchen:'Кухня',hufflepuff:'Гостиная|Пуффендуя',slytherin:'Гостиная|Слизерина',ravenclaw:'Гостиная|Когтеврана',pear:'Натюрморт',ghosts:'Зал|юбилея',slydoor:'Тайная|стена',potions:'Зельеварение',slughorn:'Слизнорт',snape:'Снегг',owlery:'Совятник',eagle:'Бронзовый|орёл',pipe:'Тоннель',chamber:'Тайная|комната',snares:'Силки',keys:'Летающие|ключи',riddle:'Загадка|Снегга',prefects:'Ванная|старост',mirror:'Зеркало',umbridge:'Кабинет|Амбридж',transfiguration:'Трансфигу-|рация',third:'Одноглазая|ведьма',passage:'Ход|ведьмы',erised:'Зеркало|Еиналеж',restricted:'Особая|секция',charms:'Заклинания',gargoyle:'Гаргулья',armour:'Доспехи',office:'Дамблдор',passageway:'Гобелен',trophy:'Зал почёта',infirmary:'Больничное|крыло',history:'История|магии',defence:'Защита от|Тёмных сил',lockhart:'Локонс',lupin:'Люпин',bathroom:'Туалет|Миртл',trapdoor:'Запретный|коридор',grounds:'Главный вход',tomb:'Белая|гробница',hut:'Хагрид',greenhouse:'Теплица № 3',maze:'Лабиринт',pitch:'Стадион',forest:'Запретный|лес',courtyard:'Школьный двор',dock:'Пристань',lake:'Озеро',clearing:'Поляна|Грохха',lair:'Логово|Арагога',paddock:'Загон',station:'Станция',gates:'Ворота',merpeople:'Подводная|площадь',tunnel:'Ход',honeydukes:'Сладости',broomsticks:'Три метлы',joke:'Зонко',tea:'Кафе',hogshead:'Кабанья|голова',shack:'Хижина',borgin:'Лавка',post:'Почта',lane:'',lane2:'',lane3:'',woods:'',hill:'',deep:'',road:'',cave:'Грот'};
+const nick={woodedge:'Опушка',entrance:'Вестибюль',antechamber:'Малый|зал',filch:'Кабинет|Филча',firenze:'Кабинет|№ 11',mcgonagall:'Кабинет|МакГонагалл',champions:'Комната|чемпионов',hall:'Большой зал',dorm:'Спальня|Гарри',fatlady:'Полная|Дама',seventh:'Гобелен|Варнавы',hidden:'Тайник',cabinet:'Шкаф',portrait:'Портрет|Арианы',girls:'Спальня|девочек',gryffindor:'Гостиная|Гриффиндора',requirement:'Выручай-|комната',kitchen:'Кухня',hufflepuff:'Гостиная|Пуффендуя',slytherin:'Гостиная|Слизерина',ravenclaw:'Гостиная|Когтеврана',pear:'Натюрморт',ghosts:'Зал|юбилея',slydoor:'Тайная|стена',potions:'Зельеварение',slughorn:'Слизнорт',snape:'Снегг',owlery:'Совятник',eagle:'Бронзовый|орёл',pipe:'Тоннель',chamber:'Тайная|комната',snares:'Силки',keys:'Летающие|ключи',riddle:'Загадка|Снегга',prefects:'Ванная|старост',mirror:'Зеркало',umbridge:'Кабинет|Амбридж',transfiguration:'Трансфигу-|рация',third:'Одноглазая|ведьма',passage:'Ход|ведьмы',erised:'Зеркало|Еиналеж',restricted:'Особая|секция',charms:'Заклинания',gargoyle:'Гаргулья',armour:'Доспехи',office:'Дамблдор',passageway:'Гобелен',trophy:'Зал почёта',infirmary:'Больничное|крыло',history:'История|магии',defence:'Защита от|Тёмных сил',lockhart:'Локонс',lupin:'Люпин',bathroom:'Туалет|Миртл',trapdoor:'Запретный|коридор',grounds:'Главный вход',tomb:'Белая|гробница',hut:'Хагрид',greenhouse:'Теплица № 3',maze:'Лабиринт',pitch:'Стадион',forest:'Запретный|лес',anglia:'«Форд»',centaurs:'Кентавры',unicorn:'Единороги',courtyard:'Школьный двор',dock:'Пристань',lake:'Озеро',clearing:'Поляна|Грохха',lair:'Логово|Арагога',paddock:'Загон',station:'Станция',gates:'Ворота',merpeople:'Подводная|площадь',tunnel:'Ход',honeydukes:'Сладости',broomsticks:'Три метлы',joke:'Зонко',tea:'Кафе',hogshead:'Кабанья|голова',shack:'Хижина',borgin:'Лавка',post:'Почта',lane:'',lane2:'',lane3:'',woods:'',hill:'',deep:'',road:'',cave:'Грот'};
 export function safe(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 const loop=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const rect=(x,y,w,h,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${more}/>`;
@@ -20,7 +20,16 @@ function landscape(m,x,y,w,h){
  const k=m.id,S=w/32;
  const tree=(u,v,r)=>`<path transform="translate(${u} ${v}) scale(${r})" d="M0 0v-8m0 1-2 3h1l-2 2h6L1-4h1L0-7m-1.5 4h3M-1-5h2" stroke-width=".38" fill="#ecdaaa"/>`;
  let feature='';
- if(['woodedge','forest','lair','clearing','deep','woods','hill','willow','paddock'].includes(k)){
+ if(['anglia','centaurs','unicorn'].includes(k)){
+   // Ink marks in the margins keep the centre clear for names and routes.
+   const glyph={
+     anglia:'M-8 1L-7-1L-5-1L-3-4H2L5-1H7L8 1V2H6M3 2H-3M-6 2H-8Z M-5-1H5M0-4V-1 M-5 1a1.5 1.5 0 1 0 .01 0 M5 1a1.5 1.5 0 1 0 .01 0',
+     centaurs:'M-5 2L-2-3L0-1L4-3L6 1M-3 2Q-2-3 0-1Q2-3 3 2M-7-3H-6M6-3H7M-1 3H1',
+     unicorn:'M-4 3Q-5-1-2-2L-1-4L0-2L6-5L2-1L4 1L3 2L0 1L-1 3M-2-2L-6 0M-3-1L-6 2M1-.5h.3'
+   }[k];
+   feature=loop(10,i=>tree(i<5?-13:13,(i%5)*5-8,.72+(i%3)/12));
+   if(w>=48)feature+=`<path transform="translate(0 -9)" d="${glyph}" stroke-width=".69" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ }else if(['woodedge','forest','lair','clearing','deep','woods','hill','willow','paddock'].includes(k)){
    feature=loop(19,i=>tree((i*37%27)-13,(i*19%26)-10,.59+(i%5)/8));
    if(k==='willow')feature=`<path d="M-2 9Q1 3 -2-2M2 9Q0-3 6-3M0 1L-7-4M-10 1Q-10-12 0-11T11 1M-7-3Q-9 2-8 5M8-3Q12 1 8 5M3-5Q7-10 10-6M-6-8L-2-6M1-1Q-2-7 4-9M-2 9L-5 11M2 9L6 10" stroke-width=".8" fill="none"/>`;
  }else if(['lake','dock','tomb','merpeople'].includes(k)){
@@ -39,8 +48,9 @@ function landscape(m,x,y,w,h){
 export function projection(plan,f,full,W,H,camera){
  const cells=plan.all.filter(m=>floorHas(m,f)&&(full||bookVisible(m)));
  const left=Math.min(...cells.map(m=>m.left)),right=Math.max(...cells.map(m=>m.right)),top=Math.max(...cells.map(m=>m.hi)),bottom=Math.min(...cells.map(m=>m.lo));
- const base=Math.min((W-38)/(right-left),(H-77)/(top-bottom),15);
- const s=Math.max(.75,base)*camera.k;
+ // Leave room for the margin and scale without clipping the outer forest on short screens.
+ const base=Math.max(.01,Math.min((W-Math.min(38,W*.17))/(right-left),(H-Math.min(77,H*.28))/(top-bottom),15));
+ const s=base*camera.k;
  const X=x=>W*.5+(x-(left+right)*.5)*s+camera.dx,Y=z=>H*.5+((top+bottom)*.5-z)*s+camera.dy-4;
  return {cells,X,Y,W,H,s,base,f,full,left,right,top,bottom}
 }
@@ -92,7 +102,8 @@ export function drawFloor(plan,proj,selected,R){
    if(w<23)continue;
    if(w<60&&m.type==='house'&&m.id!=='hut'&&m.id!=='tunnel'){labels+=`<text x="${x}" y="${y+5}" text-anchor="middle" fill="${ink}" font-weight="600" font-size="14">${name[0]}</text>`;continue}
    const busy=m.type!=='out'&&m.type!=='gallery'&&s>=3.8;
-   const dy=busy&&lines.length===1? -Math.min(h*.265,21):0;
+   // The last route marker sits on the trail in the middle of a clearing.
+   const dy=lines.length===1?(active&&outside&&h>=46?Math.min(h*.27,26):busy?-Math.min(h*.265,21):0):0;
    const text=lines.map((a,i)=>`<text x="${x}" y="${y+dy+(i-(lines.length-1)*.5)*size+size*.29}" font-size="${size}" ${a.length*size*.58>w-6?`textLength="${w-6}" lengthAdjust="spacingAndGlyphs"`:''}>${safe(a)}</text>`).join('');
    labels+=`<g fill="${active?'#681e12':'#3c271b'}" stroke="${active?'#e2bf80':'#f5e4ba'}" class="mm-letters">${text}</g>`;
  }
@@ -109,7 +120,7 @@ export function drawFloor(plan,proj,selected,R){
  // A ruler that remains correct when the reader zooms or changes sheets.
  let ruler=[.5,1,2,5,10,20,25,50,100].filter(k=>k*s<=Math.min(112,W*.23)).at(-1)||.5;
  const mark=ruler*s;
- sky=`<g transform="translate(17 ${H-18})" fill="#52311c"><path d="M0 -5v7M${mark} -5v7M0 0h${mark}" stroke="#52311c"/>${loop(4,i=>rect(i*mark/4,-3,mark/4,3,i%2?'fill="none"':'') )}<text x="${mark+8}" y="2" font-size="13">${String(ruler).replace('.',',')} м</text></g>`;
+ if(H>=180)sky=`<g pointer-events="none" transform="translate(17 ${H-18})" fill="#52311c"><path d="M0 -5v7M${mark} -5v7M0 0h${mark}" stroke="#52311c"/>${loop(4,i=>rect(i*mark/4,-3,mark/4,3,i%2?'fill="none"':'') )}<text x="${mark+8}" y="2" font-size="13">${String(ruler).replace('.',',')} м</text></g>`;
  return `<svg viewBox="0 0 ${W} ${H}" class="mm-geography" aria-label="План · ${level(f)}"><defs><pattern id="mm-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1,1l2-2M0,4l4-4M3,5l2-2" fill="none" stroke="#775028" stroke-width=".8"/></pattern></defs>${walls}${markers}<g pointer-events="none">${features}</g>${steps}<g class="mm-titlelayer" pointer-events="none">${labels}</g><g class="mm-trail" pointer-events="none"></g><g class="mm-dots"></g>${sky}</svg>`
 }
 

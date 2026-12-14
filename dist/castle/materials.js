@@ -14,11 +14,20 @@ function star(g,x,y,r,n,c,ratio=.42){
 function line(g,c,x,y,X,Y,w=1){
  g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=c;g.lineWidth=w;g.stroke()
 }
-function brocade(g,w,h,r){
+function brocade(g,w,h,r,carpet=false){
  const im=g.getImageData(0,0,w,h),d=im.data;
+ const folds=new Float32Array(w);
+ for(let x=0;x<w;x++){
+   const u=TAU*x/w;
+   folds[x]=carpet?clamp(1-abs(x-w*.5)/(w*.29)):14*sin(4*u)+8*sin(9*u+.2)+6*cos(13*u)
+ }
  for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p+=4){
-   const wear=(r()+r()-1)*22+((x+y)%2?4:-4)+(y%3?-2:4);
-   d[p]+=wear;d[p+1]+=wear;d[p+2]+=wear;
+   const nap=(r()+r()-1)*27+((x+y)%4?3:-8)+(y%2?-4:4);
+   const fade=carpet?folds[x]*(.22+.06*sin(TAU*(3*x/w+5*y/h))):0;
+   const wear=nap+(carpet?0:folds[x]);
+   d[p]+=wear+(187-d[p])*fade;
+   d[p+1]+=wear+(175-d[p+1])*fade;
+   d[p+2]+=wear+(153-d[p+2])*fade;
  }
  g.putImageData(im,0,0)
 }
@@ -45,7 +54,15 @@ export function runner(g,w,h,r){
    for(const [x,b,col] of [[0,8,'#30222b'],[8,3,'#fff9dd'],[13,31,'#6c5c58'],[45,1,'#181522'],[50,2,'#ffefbc']]){
     g.fillStyle=col;g.fillRect(x,0,b,h)
    }
-   for(let y=0;y<=h;y+=32){star(g,28,y,13,4,'#efdfb8');circle(g,28,y,3,'#322a35')}
+   for(let y=0;y<=h;y+=32){
+     star(g,28,y,13,4,'#efdfb8');circle(g,28,y,3,'#322a35');
+     for(let s of [-1,1]){
+       line(g,'#d3b487',28+s*12,y,28,y+16,1.1);
+       line(g,'#d3b487',28,y+16,28+s*12,y+32,1.1);
+       circle(g,28+s*9,y+16,2,'#ffefcb')
+     }
+   }
+   for(let y=0;y<h;y+=4)line(g,'#f7cf9c',3,y+2,7,y,.8);
    for(let y=0;y<=h;y+=128)rosette(68,y,17);
    g.restore()
  }
@@ -67,7 +84,7 @@ export function runner(g,w,h,r){
    }
    rosette(w/2,j,62);rosette(w/2,j+128,34);
  }
- brocade(g,w,h,r)
+ brocade(g,w,h,r,true)
 }
 export function heraldry(g,i){
  // Original embroidered animal studies scaled to 256 × 512.

@@ -73,7 +73,6 @@
  .wc-status{bottom:32%;font-size:19px;padding:8px 22px}
 }
 @media(max-width:700px){
- #walk #leave{top:10px;right:10px;width:38px;height:38px}
  .wc-head{display:flex;flex-direction:column-reverse;gap:10px;left:14px;right:58px;top:10px}
  .wc-title strong{font-size:clamp(23px,6.3vw,31px)}.wc-title small{font-size:10px}.wc-title em{font-size:12px}
  .wc-tools{width:100%;gap:6px}
@@ -125,8 +124,6 @@
 .wc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wc-fields{z-index:1}
 .wc-booktop h2{overflow-wrap:anywhere}
-#walk:has(.wc-sheet:not([hidden])) #leave{visibility:hidden}
-#walk #leave{width:44px;height:44px;top:var(--rimT);right:var(--rimR)}
 .wc-touch .wc-pc,.wc-touch .wc-target,.wc-touch .wc-local{display:none}
 .wc-touch .wc-mobile{display:inline}
 .wc-touch .wc-scene,.wc-touch .wc-pad{-webkit-touch-callout:none;-webkit-user-select:none;touch-action:none}

@@ -1,5 +1,5 @@
 import {clamp,PI} from './mesh.js';
-import {mouth,floorDepth} from './willow.js?v=10';
+import {mouth,floorDepth} from './willow.js';
 export const H=7.2;
 // These two passages end in a transition. The first endpoint is on
 // the castle side (also the default when entering from a gallery).
@@ -24,13 +24,13 @@ export function throughArch(p){
 }
 export const labelFloor=n=>n===-1?'Нижние подземелья':n===0?'Подземелья':n===9?'Башни':n+' этаж';
 export const wild=[
- ['maze','pitch','courtyard','grounds','willow','paddock','forest'],
- ['green1','greenhouse','dock','lake','tomb','clearing','lair'],
- ['cave','gates','station','merpeople','hill','woods','deep'],
+ ['maze','pitch','courtyard','grounds','willow','paddock','forest','centaurs'],
+ ['green1','greenhouse','dock','lake','tomb','clearing','lair','anglia'],
+ ['cave','gates','station','merpeople','hill','woods','deep','unicorn'],
  [null,null,'road','village','lane','lane2','lane3']
 ];
 // Each boundary shared by two zones carries one traversable doorway in world coordinates.
-export function layout(R){
+export function layout(R,getAspect=()=>1){
  const cells={},all=[],doors=[];
  function add(id,x,z,w,d,f,type='room',yaw=0,name){
   let m={id,x,z,w,d,f,y:(f-1)*H,type,yaw,name:name||R[id]?.name||id,blocks:[],doors:[],
@@ -277,8 +277,18 @@ export function layout(R){
  "troll": [0,-5.2,0.59,-0.113],
  "keys": [0,-5.2,0,0.244]
 };
- function spawn(id){
+ function spawn(id,aspect=getAspect()){
   const m=zone(id);
+  // Frame both creatures, or the full car, at the default vertical field of view.
+  // Step back on the clear part of the path in portrait, without altering zoom.
+  if(id==='centaurs'||id==='unicorn'){
+   const z=Math.max(-12,Math.min(-3.5,4.3-6.2/aspect));
+   return {...pos(m,0,z),pitch:-.03}
+  }
+  if(id==='anglia'){
+   const yaw=.48,r=Math.min(11,Math.max(5.7,3.78/aspect));
+   return {...pos(m,3.69-r*Math.sin(yaw),4.8-r*Math.cos(yaw)),yaw:m.yaw+yaw,pitch:-.83/r}
+  }
   if(id==='grounds')return {...pos(m,0,-8.85),pitch:.452};
   if(id==='maze')return {...pos(m,15.95,0),yaw:-PI/2};
   if(id==='willow')return {...pos(m,5.4,13.5),yaw:PI,pitch:.282};

@@ -1,4 +1,4 @@
-import {escutcheon} from './joinery.js?v=10';
+import {escutcheon} from './joinery.js';
 // South face of the castle. The open door at x=0, z=0 has the
 // same five-metre span as the vestibule. Dimensions are interpretive.
 const {sin,cos,PI,hypot,abs}=Math, TAU=2*PI, sides=[-1,1];

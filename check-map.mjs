@@ -115,14 +115,26 @@ const first=at('entrance');
 const hidden=['inner','portrait','requirement','hidden','cabinet'];
 for(const id of hidden)assert(!bookVisible(cell(id)));
 assert(bookVisible(cell('seventh')));
-assert.equal(Object.keys(R).filter(k=>bookVisible(cell(k))).length,81);
+assert.equal(Object.keys(R).filter(k=>bookVisible(cell(k))).length,84);
+const clearings={centaurs:['forest','anglia'],anglia:['lair','centaurs','unicorn'],unicorn:['deep','anglia']};
+for(const [id,adjacent] of Object.entries(clearings)){
+ const m=cell(id);
+ assert.equal(storey(m),10);
+ assert(bookVisible(m));
+ assert.equal(m.w*m.d,1024);
+ assert.deepEqual(m.doors.map(d=>d.other(m).id).sort(),adjacent.sort());
+ assert.deepEqual([...R[id].links].sort(),adjacent.filter(next=>R[next]));
+ assert.equal(R[id].art,id);
+}
 assert.equal(cell('fatlady').f,8);
 assert.equal(cell('divination').f,9);
 assert.equal(cell('shortcut').f,4);
-for(const id of [...Object.keys(R),'bank','spring','summer','autumn','knot','banquet']){
-  for(const version of ['prior','present']){
-    assert.equal(readFileSync('dist/views/'+version+'-'+id+'.webp').toString('ascii',8,12),'WEBP')
-  }
+// Every destination must load a complete, valid WebP container in 2D.
+for(const {id,art} of Object.values(R)){
+ const illustration=readFileSync('dist/art/'+art+'.webp');
+ assert.equal(illustration.toString('ascii',0,4),'RIFF',id);
+ assert.equal(illustration.toString('ascii',8,12),'WEBP',id);
+ assert.equal(illustration.readUInt32LE(4)+8,illustration.length,id);
 }
 // Check the actual volume of every room, including the headroom over
 // stairs and the double-height entrance and dining halls. The burrow
@@ -189,6 +201,13 @@ console.log('Checked volumes, door heights, stair and passage order, and 12 mova
 let frames=0,samples=0,lateralChecks=0;
 for(const season of ['winter','spring','summer','autumn']){
   prepare(p,{...t,season},buildZone,Mesh);
+  // The phone camera backs up on approach. Test the whole interval for
+  // split views, phones and tablets, including changes in seasonal scenery.
+  for(const id of Object.keys(clearings))for(let i=30;i<=100;i++){
+    const aspect=i/100,camera=p.spawn(id,aspect),m=cell(id);
+    assert.equal(p.allowed(m,camera.x,camera.z),m,'Blocked arrival '+id+' '+season+' '+aspect);
+    assert.equal(p.allowed(m,camera.x+.5*Math.sin(camera.yaw),camera.z+.5*Math.cos(camera.yaw)),m,'First step '+id+' '+season+' '+aspect);
+  }
   // Sample both sides across the whole width, including outdoor tile
   // boundaries. A blocked step is safe. Stepping inside a collider is not.
   for(const d of p.doors)for(const m of [d.a,d.b]){
@@ -276,7 +295,7 @@ for(let i=0;i<24*12;i++){
    samples++
  }
 }
-for(const [w,h] of [[330,225],[850,520],[1450,900]])for(const full of [false,true]){
+for(const [w,h] of [[300,126],[640,107],[330,225],[850,520],[1450,900]])for(const full of [false,true]){
  const seen=new Set();
  for(const f of full?fullLayers:layers){
   const sheet=projection(p,f,full,w,h,{k:1,dx:0,dy:0});
@@ -284,6 +303,11 @@ for(const [w,h] of [[330,225],[850,520],[1450,900]])for(const full of [false,tru
   if(f>10)assert(full&&sheet.cells.length===1&&sheet.cells[0].remote);
   sheet.cells.forEach(m=>seen.add(m.id));
   const markup=drawFloor(p,sheet,'library',R)+inkDots(sheet,lesson,first,'harry')+drawRoute(p,sheet,measure(p,first,'astronomy'));
+  if(f===10)for(const id of Object.keys(clearings)){
+    const m=cell(id);
+    assert(markup.includes('data-m="room:'+id+'"'),'Map target missing '+id);
+    assert(sheet.X(m.left)>=0&&sheet.X(m.right)<=w&&sheet.Y(m.hi)>=0&&sheet.Y(m.lo)<=h,'Map clipping '+id+' at '+w+'×'+h);
+  }
   assert(!/NaN|undefined|Infinity/.test(markup),'Invalid map '+f);
   if(!full)for(const id of hidden)assert(!markup.includes('room:'+id+'"'));frames++
  }

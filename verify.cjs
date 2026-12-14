@@ -25,7 +25,7 @@ for(const room of rooms){
 }
 const el={},empty=()=>({innerHTML:'',style:{},classList:{toggle(){},remove(){},add(){}},replaceChildren(){},showModal(){},close(){},scrollTop:0,scrollWidth:100,clientWidth:100})
 let doc={getElementById:id=>el[id]??=empty()}
-const source=['icons.js','world.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n').replace(/boot\(\).catch.*\n/,'')
+const source=['icons.js','guide.js','world.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n').replace(/boot\(\).catch.*\n/,'')
 const run=source+`
 rooms=inData.rooms;routes=inData.routes;chapters=inData.chapters;spells=inData.spells;people=inData.people;P=index(people);S=index(spells);R=index(rooms);
 for(const r of rooms){
@@ -39,12 +39,14 @@ for(const r of rooms){
  for(const to of rooms){const path=shortest(at,to.id);assert(path.length&&path.at(-1)===to.id)}
 }
 for(const [i,ps] of Object.entries(encounters)){for(const p of ps.split(' '))assert(P[p],p)}
+for(const key of protagonists)assert(P[key]);
+for(const w of wildlife){assert(R[w.room]&&chapters[w.ref]&&w.cast.every(k=>P[k]),w.id);show('beast:'+w.id)}
 for(const p of people)show('person:'+p.id)
 for(const s of spells)show('spell:'+s.id)
-for(const k of ['map','people','spells','lessons','plan','about'])show(k)
+for(const k of ['map','people','spells','lessons','plan','about','creatures','forestGuide','sections'])show(k)
 for(const k of Object.keys(departments))show('class:'+k)
 const practice=new Set(Object.values(departments).flatMap(i=>i[2].split(' ')));
 assert.equal([...practice].sort().join(' '),spells.filter(s=>s.safe).map(s=>s.id).sort().join(' '))
 `;
-vm.runInNewContext(run,{document:doc,history:{replaceState(){}},assert,inData:{rooms,routes,chapters,spells,people}})
+vm.runInNewContext(run,{setTimeout:()=>1,clearTimeout:()=>{},document:doc,history:{replaceState(){}},assert,inData:{rooms,routes,chapters,spells,people}})
 console.log({locations:rooms.length,illustrations:new Set(rooms.map(r=>r.art)).size,links:all.size,documented:edges.size,people:people.length,dialogs:people.filter(p=>p.line).length,spells:spells.length,formulae:spells.filter(s=>s.formula).length,practice:spells.filter(s=>s.safe).length,chapters:Object.keys(chapters).length});
