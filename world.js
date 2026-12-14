@@ -282,7 +282,7 @@ async function enterWalk(start,openMap=false){
  const token=++walkGeneration;closePanel();$('walk').hidden=false;world.inert=true;
  $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
  try{
-  const w=await import('./castle/walk.js');if(token!==walkGeneration)return;
+  const w=await import('./castle/walk.js?v=10');if(token!==walkGeneration)return;
   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,icon,tone,busy:()=>panel.open,
     toggleAudio,sound:()=>sound,full:()=>action('full'),
     setPlace(id){if(R[id]){if(at!==id)record('seen',id);at=id;document.title=(id==='grounds'?'Окрестности':R[id].name)+' · Хогвартс в 3D';history.replaceState(null,'','#3d-'+id)}}
@@ -320,7 +320,7 @@ function motes(){
  }requestAnimationFrame(loop)
 }
 async function boot(){
- [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())));
+ [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json'+(f==='rooms'?'?v=10':'')).then(r=>r.json())));
  R=index(rooms);P=index(people);S=index(spells);
  $('x').innerHTML=$('leave').innerHTML=icon('close',19);tools();
  dock();

@@ -1,4 +1,4 @@
-import {layers,fullLayers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js';
+import {layers,fullLayers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js?v=10';
 const normal=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
 const fresh=()=>({dx:0,dy:0,k:1});
 const metres=d=>Math.round(d)+' м';

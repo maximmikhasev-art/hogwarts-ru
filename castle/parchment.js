@@ -1,5 +1,5 @@
 // Map coordinates share the walk model's metre grid. Increasing z is up on the sheet.
-import {labelFloor,offsite} from './plan.js';
+import {labelFloor,offsite} from './plan.js?v=10';
 export const veiled=new Set(['inner','portrait','requirement','hidden','cabinet','borgin']);
 export const beyond=new Set(['cave','village','honeydukes','broomsticks','hogshead','joke','tea','post','shack','borgin','road','lane','lane2','lane3']);
 export const bookVisible=m=>m&&!veiled.has(m.id)&&!beyond.has(m.id);

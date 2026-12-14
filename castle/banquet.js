@@ -2,7 +2,7 @@
 // service points. Dimensions are model choices. The four lines are described
 // in «Философский Камень», гл. 7 and «Кубок огня», гл. 21.
 import {PI,TAU,rng,clamp} from './mesh.js';
-import {escutcheon} from './joinery.js';
+import {escutcheon} from './joinery.js?v=10';
 import {tapestry,lancet} from './craft.js';
 const {abs,cos,sin,hypot}=Math;
 const sides=[-1,1],gold=0xf2c471,brass=0xbc7c3f,wood=0x8a4928,oak=0x62311e;
