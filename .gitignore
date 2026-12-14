@@ -1,8 +1,0 @@
-node_modules/
-.DS_Store
-Thumbs.db
-npm-debug.log*
-.env
-.env.*
-*.fb2
-*.fb2.zip
