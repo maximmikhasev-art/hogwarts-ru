@@ -2,7 +2,9 @@
 
 **[Войти в Хогвартс в 3D](https://maximmikhasev-art.github.io/hogwarts-ru/#3d-entrance)** · [Открыть атлас](https://maximmikhasev-art.github.io/hogwarts-ru/) · [Карта Мародёров](https://maximmikhasev-art.github.io/hogwarts-ru/#marauders)
 
-**[Открыть экран ТВ](https://maximmikhasev-art.github.io/hogwarts-ru/tv/)** · [Скачать APK для Google TV и Mi Box](https://maximmikhasev-art.github.io/hogwarts-ru/tv/Hogwarts-TV-v8.apk) · [Подключение телефона и турнир](tv/README.md)
+**[Открыть экран ТВ](https://maximmikhasev-art.github.io/hogwarts-ru/tv/)** · [Скачать APK для Google TV и Mi Box](https://maximmikhasev-art.github.io/hogwarts-ru/tv/Hogwarts-TV-v9.apk) · [Подключение телефона и турнир](tv/README.md)
+
+[Турнир в браузере](https://maximmikhasev-art.github.io/hogwarts-ru/remote/?v=9&solo=1) также открывается через меню «Турнир волшебников» в атласе и 3D-прогулке. На одном устройстве можно тренироваться или передавать его по очереди. Для игры с отдельным экраном откройте меню на ТВ и отсканируйте QR-код телефоном.
 
 Для входа по ссылке достаточно браузера. Учётные записи GitHub и ChatGPT не нужны.
 

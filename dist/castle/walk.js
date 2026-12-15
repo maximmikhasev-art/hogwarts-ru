@@ -270,7 +270,7 @@ export function startWalk(host,initial,bridge){
  function main(){
   dialog('more','Прогулка по замку',`<div class="wc-grid">${[
    ['list','Все места','door'],['show:forestGuide','Тропы леса','forest'],['schedule','Расписание','lessons'],['show:lessons','Занятия','wand'],
-   ['time','Время и погода','star'],['show:journal','Дневник','journal'],['controls','Управление','eye'],['show:about','Как гулять','info'],
+   ['show:tournament','Турнир волшебников','star'],['time','Время и погода','star'],['show:journal','Дневник','journal'],['controls','Управление','eye'],['show:about','Как гулять','info'],
    ['light',lit?'Нокс':'Люмос','wand'],['audio',bridge.sound()?'Выключить звук':'Включить звук',bridge.sound()?'sound':'mute'],
    ...(document.fullscreenEnabled?[['wide',document.fullscreenElement?'Свернуть':'Во весь экран','expand']]:[])
   ].map(i=>btn(...i)).join('')}</div>
