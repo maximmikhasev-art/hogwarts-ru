@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
+<meta name="application-name" content="Пульт · 18">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1529">
@@ -767,6 +768,39 @@ body.remote-controls #remoteCatch.motion-button:not([hidden]){min-height:min(18s
  #remoteCatch.motion-button #remoteCall{font-size:22px}
  #remoteCatch.motion-button #remoteHint{font-size:12px}
 }
+/* The phone is the authoritative game clock. Show real, local positions
+   even in motion mode, with the catch control in easy thumb reach. */
+body.remote-controls[data-page=hunt] #field.motion-mode{display:block;height:clamp(168px,36svh,334px)}
+body.remote-controls[data-page=hunt] #remoteCatch.motion-button:not([hidden]){min-height:clamp(78px,14svh,126px);gap:3px;padding:9px 6px}
+body.remote-controls[data-page=hunt] #remoteCatch.motion-button>svg{display:none}
+body.remote-controls[data-page=hunt] #remoteCatch.motion-button #remoteCall{font-size:clamp(22px,6.5vw,32px)}
+body.remote-controls[data-page=hunt] #app .flow{gap:clamp(6px,1.25svh,12px)}
+body.remote-controls[data-page=hunt] #field.hand-mode .glove-art{filter:none}
+body.remote-controls[data-page=hunt] #field.hand-mode #hand{filter:none}
+body.remote-controls[data-page=hunt] #field.hand-mode .orb{filter:none}
+body.remote-controls[data-page=hunt] #field.hand-mode .orb .wing-l,
+body.remote-controls[data-page=hunt] #field.hand-mode .orb .wing-r{animation:none}
+body.remote-controls[data-page=hunt] #field.hand-mode #handHalo.ready{background:#64f6cf42}
+body.remote-controls[data-page=hunt] #field.hand-mode #snitchEarned{font-size:12px;padding:3px 7px}
+body.remote-controls[data-page=hunt] #field.hand-mode #flight-message strong{font-size:clamp(22px,5vw,32px)}
+body.remote-controls[data-page=hunt] #field.motion-mode #flight-message span{display:none}
+body.remote-controls[data-page=hunt] #field.hand-mode .orb:active{transform-origin:center}
+@media(max-height:630px){
+ body.remote-controls[data-page=hunt] .hunt-head .eyebrow{margin-bottom:2px}
+ body.remote-controls[data-page=hunt] #field.motion-mode{height:32svh}
+ body.remote-controls[data-page=hunt] #remoteCatch.motion-button #remoteHint{font-size:13px}
+ body.remote-controls[data-page=hunt] #remoteCatch.motion-button.missed #remoteHint{font-size:0}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.remote-controls[data-page=hunt] #app .flow:has(#field.motion-mode){display:grid;grid-template-columns:1.4fr 1fr;gap:6px 15px;align-items:center}
+ body.remote-controls[data-page=hunt] #app .flow:has(#field.motion-mode) .hunt-head{grid-column:1;grid-row:1}
+ body.remote-controls[data-page=hunt] #app .flow #field.motion-mode{height:60svh;grid-column:1;grid-row:2/4}
+ body.remote-controls[data-page=hunt] #app #remoteCatch.motion-button:not([hidden]){grid-column:2;grid-row:2;min-height:34svh}
+ body.remote-controls[data-page=hunt] #app .catch-tools{grid-column:2;grid-row:3;gap:10px}
+ body.remote-controls[data-page=hunt] #app .catch-tools button{font-size:13px}
+ body.remote-controls[data-page=hunt] #app .flow:has(#field.motion-mode) .flight-foot{grid-column:2;grid-row:1;gap:4px;font-size:12px}
+ body.remote-controls[data-page=hunt] #app .flow:has(#field.motion-mode) .flight-foot svg{display:none}
+}
 
 .seeker-glove .glove-art{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none;filter:drop-shadow(0 2px 3px #081127aa)}
 .seeker-glove .glove-open,.seeker-glove .glove-fold,.seeker-glove .glove-thumb{transform-box:view-box;transition:transform 125ms ease-out,opacity 85ms ease-in}
@@ -784,36 +818,54 @@ body.remote-controls #remoteCatch.motion-button:not([hidden]){min-height:min(18s
 @media(prefers-reduced-motion:reduce){.seeker-glove .glove-art *{transition:none}}
 
 .air-pointer,body.spectator .air-panel{display:none!important}
-body.spectator #pad .air-pointer{
+body.spectator #pad .air-pointer,body.air-wand-active #pad .air-pointer{
  display:block!important;position:absolute;z-index:3;width:5.5%;aspect-ratio:1;
  border-radius:50%;border:2px solid #ffdc8e;background:#fffbe5;
  box-shadow:0 0 5px #ffbb52,0 0 14px #ffc95a,0 0 28px #ffb03c;
- transform:translate(-50%,-50%);pointer-events:none
+ transform:translate(-50%,-50%);pointer-events:none;contain:layout
 }
-body.spectator #pad .air-pointer.air-ink{
+body:is(.spectator,.air-wand-active) #pad .air-pointer.air-ink{
  width:4%;background:#d4fffc;border-color:#76ffe7;box-shadow:0 0 6px #69ffe6,0 0 18px #29e5e0
 }
 .air-panel{width:100%;text-align:center}
 .air-panel .air-enable{border:1px solid #a88ad466;padding:7px 16px;border-radius:24px;background:#262143;color:#e2cbff}
 .air-status{color:var(--dim);font-size:13px;line-height:1.35;text-wrap:balance}
 .air-status:empty{display:none}
-.air-controls{display:grid;justify-items:center;gap:clamp(10px,2.4svh,26px);margin-top:clamp(12px,3.8svh,36px)}
-.air-links{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
-.air-links .link:disabled{opacity:.35}
+.air-controls{display:grid;justify-items:center;gap:7px;margin-top:10px}
+.air-links,.catch-tools{display:flex;justify-content:center;align-items:center;gap:clamp(10px,5vw,28px)}
+.air-links .link,.catch-tools .link{min-width:74px;min-height:44px}
+.air-links .link:disabled,.spell-options-pass button:disabled{opacity:.5}
+.air-panel.spell-options-pass .catch-options{grid-template-columns:1fr 1fr}
+.spell-options-pass .air-status{margin-top:7px}
 .air-panel .air-hold{
- display:grid;place-items:center;border-radius:50%;width:min(90%,45svh,340px);aspect-ratio:1;
- border:2px solid #ffdb93;background:radial-gradient(circle at 45% 30%,#72559d,#432862 72%,#321d50);
- color:#fff4d6;box-shadow:0 0 0 5px #130f26,0 0 0 6px #d4aa6766,0 10px 50px #674f9040;
- padding:0 12%;font:500 clamp(21px,6vw,32px)/1.1 var(--serif);text-wrap:balance;
+ display:grid;place-items:center;width:100%;min-height:clamp(76px,14svh,126px);border-radius:22px;
+ border:1px solid #dbb684;background:radial-gradient(ellipse at 50% 0,#654787,#392457 75%);
+ color:#fff4d6;box-shadow:inset 0 0 24px #bca0f323,0 5px 16px #060c1c66;
+ padding:10px 16px;font:500 clamp(20px,5.7vw,28px)/1.13 var(--serif);text-wrap:balance;
  touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none
 }
-.air-panel .air-hold.air-down{background:radial-gradient(circle at 45% 30%,#287777,#143d54);border-color:#8aefcf;box-shadow:0 0 26px #6ffdda44}
-body.air-wand-active:not(.spectator) #app .air-host>:not(.air-panel){display:none!important}
-body.air-wand-active:not(.spectator) #app .air-host{display:block}
-body.air-wand-active .air-status{font-size:clamp(15px,2svh,19px);color:var(--cream)}
+.air-panel .air-hold.air-down{background:radial-gradient(ellipse at 50% 0,#286862,#16374a);border-color:#8aefcf;box-shadow:0 0 24px #6ffdda33}
+/* Keep the local pad and ink visible even when the TV is several frames behind. */
+body.air-wand-active:not(.spectator) #app .air-host>:is(.cast-nav,:first-child){display:none}
+body.air-wand-active:not(.spectator) #app #pad{pointer-events:none;contain:layout paint;width:min(100%,43svh,360px)}
+body.air-wand-active .air-status{font-size:clamp(14px,2svh,17px);line-height:1.3;color:var(--cream);min-height:2.6em;display:grid;align-items:center}
+body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]){--banner:clamp(80px,13svh,123px)}
+body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) .brand h1{font-size:clamp(22px,5.5vw,30px)}
+body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) .kicker{display:none}
+body.remote-controls[data-page=pass] #app .has-catch{gap:9px}
+body.remote-controls[data-page=pass] #app .has-catch .giant{width:min(10svh,82px)}
+body.remote-controls[data-page=pass] #app .has-catch .note{padding:9px 12px}
+body.remote-controls[data-page=pass] #app .has-catch .help{font-size:14px;line-height:1.38}
 @media(max-height:740px) and (orientation:portrait){
  body:not(.spectator) #app .air-host #pad{width:min(100%,36svh)}
  body:not(.spectator) #app .air-host{gap:8px}
+ body.remote-controls[data-page=pass] #app .has-catch{gap:6px}
+}
+@media(max-height:630px) and (orientation:portrait){
+ body.remote-controls[data-page=pass] #app .has-catch .heading{display:none}
+ body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]){--banner:68px;--tap:46px}
+ body.remote-controls:is([data-page=cast],[data-page=hunt]) .brand{display:none}
+ body.air-wand-active:not(.spectator) #app #pad{width:min(100%,38svh)}
 }
 @media(max-height:560px) and (orientation:landscape){
  body:not(.spectator) #app .air-host{gap:5px 12px}
@@ -821,8 +873,20 @@ body.air-wand-active .air-status{font-size:clamp(15px,2svh,19px);color:var(--cre
  .air-hold{font-size:19px!important}
  .air-controls{margin-top:10px;gap:9px}
  .air-status{font-size:12px}
- .air-panel .air-hold{width:min(50svh,230px);padding:0 5%}
+ .air-panel .air-hold{min-height:clamp(68px,24svh,124px);padding:0 5%}
  .air-links .link,.air-panel .air-enable{font-size:13px}
+ body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) .page{display:block}
+ body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) .page header{display:block;position:fixed;inset:0 0 auto auto;z-index:4;width:50px;height:44px}
+ body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) header :is(.brand,.landscape){display:none}
+ body.remote-controls:is([data-page=cast],[data-page=hunt]) #quick-exit{font-size:0;right:0;top:0;min-width:44px;min-height:44px;padding:0}
+ body.remote-controls:is([data-page=cast],[data-page=hunt]) #quick-exit:before{content:'‹';font-size:28px}
+ body.remote-controls:is([data-page=pass],[data-page=cast],[data-page=hunt]) .page main{max-width:900px;padding:10px max(50px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));margin:auto}
+ body.remote-controls[data-page=pass] #app .has-catch{grid-template-columns:1fr 1fr;gap:7px 14px}
+ body.remote-controls[data-page=pass] #app .has-catch .wide{grid-column:1/-1}
+ body.remote-controls[data-page=pass] #app .has-catch .heading,body.remote-controls[data-page=pass] #app .has-catch .giant{display:none}
+ body.remote-controls[data-page=pass] #app .has-catch .note{padding:6px;grid-column:1;grid-row:2}
+ body.remote-controls[data-page=pass] #app .has-catch :is(#setupCatch,.spell-options-pass){grid-column:2;grid-row:2}
+ body.remote-controls[data-page=pass] #app .has-catch .actions{grid-column:1/-1;grid-auto-flow:column;gap:10px}
 }
 
 #tvDialog{max-height:95svh;overflow:auto}
@@ -1156,6 +1220,48 @@ body.spectator[data-scene=cup] #liveStatus{display:none}
 #syncPanel b{font:1.3em/1.18 var(--serif);color:var(--gold)}
 #syncPanel #relink{color:var(--gold);border:1px solid #cfa26f66}
 #cupSync:focus,#lostLink:focus,#syncDialog button:focus{outline:.14em solid #ffe6a8;outline-offset:.16em}
+
+#pairCard .tv-local{width:100%}
+#pairCard .tv-local b{font-size:22px;margin-bottom:5px}
+#pairCard .tv-local p{font-size:17px;line-height:1.25;margin:0;max-width:540px}
+.tv-setup{display:grid;grid-template-columns:1fr 1.14fr;gap:10px;margin-top:12px}
+#pairCard .tv-local .secondary{font-size:17px;line-height:1.12;min-height:42px;padding:8px 10px}
+#pairCard .tv-local [data-sync]{margin-top:8px;width:100%}
+.tv-local .secondary:focus-visible{outline:3px solid #ffd386;outline-offset:2px}
+
+/* Reserve fixed space in the left panel. No shifting the target when RTT changes. */
+body.spectator[data-scene=cup] #liveStatus:not([hidden]){
+ display:block;top:calc(4vh + 2.9em);left:3.5vw;
+ padding:.32em .72em;background:#091627e8;border-color:#899cb43b;
+ font-size:min(1.16vw,2.06vh);letter-spacing:.015em;
+ font-variant-numeric:tabular-nums;pointer-events:none
+}
+body.spectator[data-scene=cup] #cupSync{font-size:min(1.16vw,2.06vh)}
+.pad-welcome #pad-link{
+ display:inline-flex;font-size:clamp(13px,2.4vmin,16px);font-weight:550;
+ letter-spacing:.012em;color:#ecfffb;min-height:44px;padding:9px 15px;
+ background:#0a162cef;border:1px solid #6aabaa9c;border-radius:2em;
+ font-variant-numeric:tabular-nums;line-height:1.25
+}
+.pad-welcome #pad-link svg{width:1.1em;height:1.1em;color:#b3ced8}
+body[data-link=relay] .pad-paired:before{background:#ffcf85;box-shadow:0 0 10px #f7a65a}
+#pairDetails{width:min(405px,92vw);max-height:92svh;overflow:auto;text-align:left;
+ padding:clamp(16px,5vw,26px);border-color:#6e7e9e;
+ background:linear-gradient(167deg,#213959,#101c32 68%);box-shadow:0 20px 80px #050d20b3}
+#pairDetails h3{font-size:29px;margin:5px 0 16px}
+#pairDetails .pair-line{display:flex;justify-content:space-between;align-items:center;gap:10px;
+ padding:13px 0;border-block:1px solid #ffffff27;color:#f3dcaa}
+#pairDetails .pair-line b{font-variant-numeric:tabular-nums;color:#b7eade;white-space:nowrap}
+#pairDetails p{font-size:15px;color:#d4e1f2;line-height:1.45;margin:15px 0}
+#pairDetails .actions{display:grid;gap:3px;grid-template-columns:1fr}
+#pairDetails .actions button{min-height:46px}
+#pairDetails .link{color:#ffceba}
+@media(max-height:400px) and (orientation:landscape){
+ .pad-welcome{transform:none}
+ #pairDetails{width:min(620px,94vw)}
+ #pairDetails h3{font-size:24px}
+ #pairDetails .actions{grid-template-columns:1fr 1fr;gap:12px}
+}
 
 </style>
 </head>
@@ -2149,6 +2255,15 @@ body.spectator[data-scene=cup] #liveStatus{display:none}
 <button class="link" id="quick-exit" hidden>К испытаниям</button></header>
 <main tabindex="-1" id="app"><p class="help">Если стартовый экран не появился, откройте этот файл в браузере с поддержкой JavaScript.</p></main>
 </div>
+<dialog id="pairDetails" aria-labelledby="pairTitle">
+ <div class="eyebrow">Пульт · 18</div>
+ <h3 id="pairTitle">Связь с телевизором</h3>
+ <div class="pair-line"><strong id="pairKind"></strong><b id="pairTime"></b></div>
+ <p id="pairAdvice"></p>
+ <p id="pairReturn"></p>
+ <div class="actions"><button id="pairDismiss" class="primary">Понятно</button>
+ <button id="pairForget" class="link">Отключить пульт</button></div>
+</dialog>
 <dialog id="alertbox" aria-labelledby="askTitle">
 <h3 id="askTitle"></h3><p id="askText"></p><div class="actions"><button type="button" class="secondary" id="decline" autofocus>Отмена</button><button type="button" class="primary" id="accept"></button></div>
 </dialog>
@@ -2550,10 +2665,15 @@ const SAVING=!new URLSearchParams(location.search).has('qa');
 let players=[],round=0,startAt=0,turn=0,results=[],recipes=[],answer=[],deadline=0,stage='roster',timer=0;
 const active=()=>players[(startAt+turn)%players.length];
 const nPlayers=n=>n+' '+(n%100>=11&&n%100<=14?'игроков':n%10===1?'игрок':n%10>=2&&n%10<=4?'игрока':'игроков');
+function turnState(){
+ const timing=typeof checkpointDetails==='function'?checkpointDetails():{};
+ return {savedAt:Date.now(),players,round,startAt,turn,results,recipes,answer,doses,stirs,deadline,stage,mode,completed,spellState,flightState,format,cupStep,ledger,practiceChoice,...timing};
+}
 function stash(){
- if(!SAVING)return;
+ // The pause screen is only a cover. The last real scene remains the checkpoint.
+ if(!SAVING||stage==='suspended')return;
  try{
-  if(players.length||stage==='home')sessionStorage.setItem(key,JSON.stringify({players,round,startAt,turn,results,recipes,answer,doses,stirs,deadline,stage,mode,completed,spellState,flightState,format,cupStep,ledger,practiceChoice}));
+  if(players.length||stage==='home')sessionStorage.setItem(key,JSON.stringify(turnState()));
   else sessionStorage.removeItem(key);
   sessionStorage.removeItem(previousKey);
   if(typeof cacheGame==='function')cacheGame(sessionStorage.getItem(key));
@@ -2570,7 +2690,12 @@ function show(html,where,center=false){
  app.focus({preventScroll:true});
  window.scrollTo(0,0);
  updateChrome(where);
- queueMicrotask(()=>{if(stage===where){syncDisplay(true);appFocus()}});
+ if(!tvApp&&typeof channelSession!=='undefined'&&connected&&['hunt','study','reveal','cast'].includes(where))channelSession?.guard?.();
+ queueMicrotask(()=>{
+  if(stage!==where)return;
+  if(typeof pauseMissingScreen==='function'&&pauseMissingScreen())return;
+  syncDisplay(true);appFocus();
+ });
 }
 function ask(title,detail,go,handler){
  const box=by('alertbox');
@@ -2892,6 +3017,7 @@ function finish(){
  completeTurn({score:points,ids:answer.slice(),qty:doses.slice(),spins:blocks});
 }
 function breakdown(result){
+ if(typeof selectedReview!=='undefined')selectedReview=result.rankIndex;
  const r=recipes[result.rankIndex];
  function line(obj){
   return `<div class="sequence">${obj.ids.map((id,i)=>{
@@ -3117,12 +3243,13 @@ function cast(){
  <div class="cast-nav wide${cup?' cup-cast':''}">${cup?'':`<button class="secondary" id="clear">${icon('undo')}Стереть</button>`}
  <button class="primary" id="submit">Применить ${icon('check')}</button></div>`,'cast',true);
  const pad=by('pad'),submit=by('submit'),clear=by('clear'),line=by('trail'),tip=by('tip'),hint=by('cast-hint');
- let pointer=null,rect=null,frame=0,old=[],start=0;
- const valid=()=>traceLength(spellState.trail)>8;
+ let pointer=null,rect=null,frame=0,old=[],wasInterrupted=false,start=0;
+ const valid=()=>!spellState.inProgress&&traceLength(spellState.trail)>8;
  function render(){
   frame=0;
   const trail=spellState.trail,pt=trail[trail.length-1];
   line.setAttribute('points',svgLine(trail));
+  if(pointer!==null&&typeof checkpointPulse==='function')checkpointPulse();
   tip.setAttribute('opacity',pt?1:0);
   if(pt){tip.setAttribute('cx',pt[0]);tip.setAttribute('cy',pt[1])}
  }
@@ -3131,6 +3258,10 @@ function cast(){
   render();
   submit.disabled=!valid()||pointer!==null;
   if(clear)clear.disabled=!spellState.trail.length||pointer!==null;
+  if(spellState.inProgress){
+   line.setAttribute('opacity',.35);
+   hint.textContent='Взмах прервался. Повторите его с начала. Очки не потеряны.';
+  }else line.setAttribute('opacity',1);
   if(cup&&!submit.disabled)hint.textContent='Взмах записан. Подтвердите результат.';
   stash();
  }
@@ -3146,21 +3277,22 @@ function cast(){
   if(!frame)frame=requestAnimationFrame(render);
  }
  function input(id,kind,x,y,t=performance.now()){
-  if(stage!=='cast'||!pad.isConnected)return false;
+  if(stage!=='cast'||!spellState||!pad.isConnected)return false;
   if(kind!=='cancel'&&![x,y,t].every(Number.isFinite))return false;
   if(kind==='start'){
    if(pointer!==null||cup&&valid())return false;
-   start=t;pointer=id;old=spellState.trail;spellState.trail=[];submit.disabled=true;
+   start=t;pointer=id;old=spellState.trail;wasInterrupted=!!spellState.inProgress;
+   spellState.trail=[];spellState.inProgress=true;line.setAttribute('opacity',1);submit.disabled=true;
    if(clear)clear.disabled=true;
-   hint.textContent=hintText;append(x,y,t,false);return true;
+   hint.textContent=id==='wand'&&!tvApp?'Ведите огонёк. Отпустите кнопку, чтобы отправить взмах.':hintText;append(x,y,t,false);return true;
   }
   if(id!==pointer)return false;
   if(kind==='move'){append(x,y,t,false);return true}
-  if(kind==='cancel'){pointer=null;spellState.trail=old;sync();return true}
+  if(kind==='cancel'){pointer=null;spellState.trail=old;spellState.inProgress=wasInterrupted;sync();return true}
   if(kind!=='end')return false;
-  append(x,y,t,true);pointer=null;
+  append(x,y,t,true);pointer=null;spellState.inProgress=false;
   const accepted=valid();
-  if(!accepted){spellState.trail=old;hint.textContent=tvApp?'Проведите линию чуть длиннее.': 'Ведите пальцем, не отрывая его от экрана.'}
+  if(!accepted){spellState.trail=old;spellState.inProgress=wasInterrupted;hint.textContent=tvApp?'Проведите линию чуть длиннее.': 'Ведите пальцем, не отрывая его от экрана.'}
   sync();return accepted;
  }
  function native(e,kind){
@@ -3180,7 +3312,7 @@ function cast(){
  pad.onlostpointercapture=pad.onpointercancel=e=>input(e.pointerId,'cancel');
  window.wandInput=(kind,x,y,t)=>input('wand',kind,x,y,t);
  cleanupView=()=>{if(frame)cancelAnimationFrame(frame);delete window.wandInput};
- if(clear)clear.onclick=()=>{spellState.trail=[];hint.textContent=hintText;sync()};
+ if(clear)clear.onclick=()=>{spellState.inProgress=false;spellState.trail=[];hint.textContent=hintText;sync()};
  submit.onclick=()=>{
   if(stage!=='cast'||submit.disabled)return;
   const tr=spellState.trail,result=gradeSpell(s,l,tr,spellState.choice===s.id);
@@ -3189,6 +3321,7 @@ function cast(){
  sync();
 }
 function spellReview(entry){
+ if(typeof selectedReview!=='undefined')selectedReview=entry.rankIndex;
  const s=spellById[recipes[entry.rankIndex].id],l=level(),chosen=spellById[entry.choice],right=entry.choice===s.id;
  const [line,tempo,beat]=l.weights,points=entry.points;
  const metric=(title,value,max)=>`<span>${title}<b>${value}<small> / ${max}</small></b></span>`;
@@ -3285,7 +3418,7 @@ const flightRules=[
 ].map((l,i)=>({...l,tier:i,max:100,decoys:Math.max(0,i-1)}));
 const formatMs=n=>(n/1000).toFixed(2).replace('.',',');
 // Keep raw orientation readings local. Only the normalized hand position is mirrored.
-let catchSession=null;
+let catchSession=null,flightClock=null;
 function stopCatch(){
  const s=catchSession;catchSession=null;s?.close();
 }
@@ -3319,7 +3452,7 @@ function primeCatch(kind,onAim,automatic=false){
    reset();
    listening=true;
    window.addEventListener('deviceorientation',orient);
-   if(!calibrated)timer=setTimeout(fail,3000);
+   if(!calibrated)timer=setTimeout(fail,1800);
   }
   function visibility(){if(document.hidden)pause();else resume()}
   function close(){
@@ -3349,7 +3482,6 @@ function primeCatch(kind,onAim,automatic=false){
    if(!base||angle!==next){
     clearTimeout(timer);calibrated=true;angle=next;center();resolve(true);return;
    }
-   if(now-last<15)return;
    const point=airPosition(base,current.aim,previous,now-last);last=now;
    if(point===previous)return;
    previous=point;
@@ -3360,6 +3492,7 @@ function primeCatch(kind,onAim,automatic=false){
   const fail=()=>{if(session===catchSession)stopCatch()};
   function granted(answer){
    if(session!==catchSession)return;
+   if(typeof rememberMotion==='function')rememberMotion(answer);
    if(answer!=='granted'){fail();return}
    document.addEventListener('visibilitychange',visibility);
    window.addEventListener('pagehide',pause);
@@ -3382,7 +3515,7 @@ function catchControl(){
 function flightHint(l){
  if(tvApp&&!spectator)return 'Нажмите ОК или щёлкните по полю, когда золотой снитч окажется в полосе. Пять полётов, промах −2 очка.';
  switch(catchControl()){
-  case 'motion':return 'Направьте телефон на ТВ и нажмите «Я готов». Наведите ладонь на снитч и нажмите «ЛОВИ!».';
+  case 'motion':return 'Наведите ладонь на снитч и нажмите «ЛОВИ!». Если ТВ запаздывает, следите за полем на телефоне.';
   case 'trackpad':return 'Ведите ладонь пальцем по полю. Отпустите палец, когда снитч окажется в кольце.';
   case 'band':return 'Нажмите «ЛОВИ!», когда центр золотого снитча попадёт в полосу на ТВ. Пять полётов, промах −2 очка.';
   default:return l.hint;
@@ -3423,7 +3556,15 @@ function gradeFlight(caught,elapsed,misses,wait=0){
  const points=Math.max(0,pace-2*misses);
  return {caught,ms,misses,wait,reaction,pace,points};
 }
-function hunt(resuming=false){
+// The hit is scored on the phone. Allow a short look-back to a genuine
+// on-screen overlap for a late TV frame. Never enlarge the target or rewind
+// reaction time, and never carry a hit over to the next tap.
+function catchGrace(){
+ if(typeof usingRemote!=='function'||!usingRemote()||typeof linkStats!=='function')return 85;
+ const {rtt}=linkStats();
+ return Number.isFinite(rtt)?Math.min(155,Math.max(85,Math.round(rtt/2+16))):85;
+}
+function hunt(resuming=false,resumeClock=null){
  const l=level(),plan=recipes[turn],limit=5000;
  if(!resuming||!flightState){
   flightState={flights:[],misses:0,control:catchControl(),liveUntil:0};
@@ -3452,8 +3593,15 @@ function hunt(resuming=false){
  let phase='ready',start=0,until=0,frame=0,missUntil=0,nextTap=0,pausedAt=null,gate=null;
  let orbW,orbH;
  const hand=by('hand'),halo=by('handHalo');
+ if(motion&&typeof catchActions==='function')catchActions(field,remote);
  const reach=[10.8-.5*l.tier,14.5-.6*l.tier];
  let pointer=null,point=[50,50],gold=[50,50],claspUntil=0,lastNear=-Infinity,held=null;
+ flightClock=()=>{
+  const now=pausedAt??performance.now();
+  return {phase,remaining:Math.max(0,(phase==='live'?start+limit:until)-now),
+   cooldown:Math.max(0,nextTap-now),miss:Math.max(0,missUntil-now),
+   point:progress.control==='trackpad'?point.slice():null};
+ };
  function showHand(now){
   if(!hand)return;
   if(motion&&!catchSession){
@@ -3538,11 +3686,11 @@ function hunt(resuming=false){
   message.hidden=false;
   by('remoteCall').textContent=top;by('remoteHint').textContent=small;
  }
- function countdown(now){
-  phase='ready';until=now+1480;status();showPrice(0);targets.forEach(el=>el.hidden=true);
+ function countdown(now,delay=1480){
+  phase='ready';until=now+delay;status();showPrice(0);targets.forEach(el=>el.hidden=true);
   showMessage('Приготовьтесь',guided?'Ловите снитч в золотой полосе':motion?'Наведите ладонь и нажмите «ЛОВИ!»':aiming?'Ведите пальцем и отпустите для ловли':`Полёт ${progress.flights.length+1} из 5`);
  }
- function launch(now,elapsed=0){
+ function launch(now,elapsed=0,resumeData=null){
   phase='live';start=now-elapsed;nextTap=now;status();
   progress.liveUntil=Date.now()+limit-elapsed;
   gate=guided?flightGate(plan,progress.flights.length,l):null;
@@ -3555,14 +3703,23 @@ function hunt(resuming=false){
   }
   message.hidden=true;miss.hidden=true;remote.classList.remove('missed');
   place(elapsed);showPrice(elapsed);targets.forEach(el=>el.hidden=false);
-  clock.textContent='5,0 с';bar.style.transform='scaleX(1)';
+  clock.textContent=(Math.ceil((limit-elapsed)/100)/10).toFixed(1).replace('.',',')+' с';bar.style.transform='scaleX('+(1-elapsed/limit)+')';
+  if(resumeData){
+   nextTap=now+Math.min(270,Math.max(0,resumeData.cooldown||0));
+   if(resumeData.miss>0){missUntil=now+Math.min(425,resumeData.miss);miss.hidden=false;remote.classList.add('missed')}
+   if(!motion&&Array.isArray(resumeData.point)&&resumeData.point.length===2&&resumeData.point.every(Number.isFinite))point=resumeData.point.map(catchAxis);
+  }
   stash();
  }
  function settle(hit,now){
   if(phase!=='live')return;
   const record=gradeFlight(hit,now-start,progress.misses,gate?.wait||0);
   progress.flights.push(record);progress.misses=0;progress.liveUntil=0;
-  phase='between';until=now+(progress.flights.length===5?1100:960);
+  between(record,now,progress.flights.length===5?1100:960);
+ }
+ function between(record,now,delay){
+  phase='between';until=now+delay;
+  const hit=record.caught;
   targets.forEach(el=>el.hidden=true);
   remote.disabled=true;remote.classList.remove('missed');
   if(band)band.dataset.open='false';
@@ -3581,12 +3738,12 @@ function hunt(resuming=false){
   if(aiming&&usingRemote()){
    const near=showHand(now);
    // Allow for the last mirrored frame when the phone is used as a motion controller.
-   hit=near||(motion&&el!==field&&now-lastNear<=85);
+   hit=near||(motion&&el!==field&&now-lastNear<=catchGrace());
    held=point.slice();claspUntil=now+165;
    hand.classList.add('clenched');lastNear=-Infinity;
   }else if(guided){
    // A press can land just after the lit frame has left the phone.
-   hit=inFlightGate(gate,elapsed)||inFlightGate(gate,Math.max(0,elapsed-85));
+   hit=inFlightGate(gate,elapsed)||inFlightGate(gate,Math.max(0,elapsed-catchGrace()));
   }else hit=el.closest('#gold');
   if(hit){settle(true,now);return}
   progress.misses++;nextTap=now+(guided?270:180);missUntil=now+425;
@@ -3631,6 +3788,7 @@ function hunt(resuming=false){
    launch(now);
   }
   if(aiming)showHand(now);
+  if(phase==='live'&&typeof checkpointPulse==='function')checkpointPulse();
   frame=requestAnimationFrame(tick);
  }
  function visibility(){
@@ -3650,18 +3808,25 @@ function hunt(resuming=false){
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',visibility);
  cleanupView=()=>{
-  stopCatch();cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);
+  flightClock=null;stopCatch();cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);
   document.removeEventListener('visibilitychange',visibility);
  };
- if(progress.flights.length>=5){end();return}
  resize();
- if(resuming&&progress.liveUntil){
+ const now=performance.now();
+ const left=resuming&&Number.isFinite(resumeClock?.remaining)?Math.max(0,Math.min(limit,resumeClock.remaining)):null;
+ if(left!==null&&resumeClock.phase==='between'&&progress.flights.length){
+  between(progress.flights[progress.flights.length-1],now,Math.min(1100,left));
+ }else if(progress.flights.length>=5){end();return}
+ else if(left!==null&&resumeClock.phase==='live'){
+  launch(now,limit-left,resumeClock);
+ }else if(resuming&&progress.liveUntil){
   const elapsed=Math.max(0,Math.min(limit,limit-(progress.liveUntil-Date.now())));
   launch(performance.now(),elapsed);
- }else countdown(performance.now());
+ }else{countdown(now,left===null?1480:Math.min(1480,left));stash()}
  tick();
 }
 function flightReview(result){
+ if(typeof selectedReview!=='undefined')selectedReview=result.rankIndex;
  const faults=result.flights.reduce((total,f)=>total+f.misses,0);
  show(`<div><div class="eyebrow">Ловля снитча · Уровень ${round}</div>
  <h2 class="heading who-review">${esc(players[result.p].name)}</h2>
@@ -3674,7 +3839,9 @@ function flightReview(result){
  by('backScores').onclick=scores;
 }
 
-let catchMode='trackpad',configureSeq=0;
+// The preference belongs to this controller tab. Do not persist a synthetic
+// grant across reloads; Safari may need another physical tap on the new page.
+let catchMode=controlPreference('snitch',['motion','trackpad','band']),configureSeq=0;
 function catchSetup(){
  const host=by('setupCatch');
  if(!host)return;
@@ -3687,10 +3854,11 @@ function catchSetup(){
  app.firstElementChild.classList.toggle('has-catch',linked);
  hint.textContent=flightHint(level());
  if(!linked){host.replaceChildren();return}
- const possible=!!(window.isSecureContext&&window.DeviceOrientationEvent);
+ const possible=motionPossible();
+ if(catchMode==='motion'&&(!possible||motionPermission==='denied'))catchMode='trackpad';
  host.innerHTML=`<div class="catch-options" role="group" aria-label="Управление на телевизоре">${[['motion','Гироскоп'],['trackpad','Пальцем'],['band','Полоса']].map(([key,name])=>`<button data-control="${key}" aria-pressed="${key===catchMode}">${name}</button>`).join('')}</div>
  <div id="aimBox" hidden><div id="aimBoard"><div id="aimPreview" class="seeker-glove">${seekerHand()}</div></div><button id="centerAim" class="link">В центр</button></div>
- <p class="muted" id="aimReport" role="status">${possible?'Для управления рукой на ТВ выберите «Гироскоп».':window.isSecureContext?'Датчик не найден. Можно вести руку пальцем.':'Для гироскопа нужен HTTPS. Сейчас можно вести руку пальцем.'}</p>`;
+ <p class="muted" id="aimReport" role="status"></p>`;
  const note=by('aimReport'),area=by('aimBox');
  const selected=()=>{all('[data-control]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.control===catchMode)));hint.textContent=flightHint(level())};
  by('centerAim').onclick=()=>recenterCatch();
@@ -3699,29 +3867,55 @@ function catchSetup(){
   const click=++action;
   area.hidden=true;btn.disabled=false;stopCatch();
   if(kind!=='motion'){
-   note.textContent='';catchMode=kind;selected();return;
+   note.textContent='';catchMode=kind;selected();
+   saveControl('snitch',kind);return true;
   }
   if(!possible){
    catchMode='trackpad';selected();
-   note.textContent=window.isSecureContext?'Датчик не найден. Выберите другой способ.':'Для гироскопа откройте подключение по HTTPS.';return;
+   note.textContent='Гироскоп недоступен. Ведите руку пальцем.';return false;
   }
   btn.disabled=true;catchMode=kind;selected();
-  note.textContent='Держите телефон удобно и направьте его на экран.';
-  const result=await primeCatch(kind,(x,y)=>moveCatchHand(by('aimPreview'),x,y),automatic);
-  if(action!==click||seq!==configureSeq||stage!=='pass'||!host.isConnected)return;
+  note.textContent='Направьте телефон на экран и держите ровно.';
+  const result=await primeCatch(kind,(x,y)=>moveCatchHand(by('aimPreview'),x,y),automatic||motionGranted());
+  if(action!==click||seq!==configureSeq||stage!=='pass'||!host.isConnected)return false;
   btn.disabled=false;
   if(result){
    catchMode=kind;area.hidden=false;note.textContent='';
+   if(!automatic)saveControl('snitch',kind);
    recenterCatch();
   }else{
-   catchMode='trackpad';note.textContent='Нет данных от датчика. Ведите руку пальцем или выберите полосу.';
+   catchMode='trackpad';
+   if(motionPermission==='granted')rememberMotion('');
+   note.textContent=motionPermission==='denied'?'Нет доступа к движению. Ведите руку пальцем.':'Нет данных от датчика. Ведите руку пальцем или выберите полосу.';
   }
   selected();
+  return result;
  }
  all('[data-control]').forEach(b=>b.onclick=()=>choose(b.dataset.control));
- // The last selected method belongs to the shared phone. Only a deliberate
- // button press may trigger a permission prompt. A new player gets a fresh pose.
- if(catchMode==='motion')choose('motion',true);
+ // Ready is also a permission button on iOS. No passive prompt and no
+ // countdown or lost attempts while the permission sheet is open.
+ btn.startMotion=()=>choose('motion');
+ selected();
+ if(catchMode==='motion'){
+  if(motionGranted())choose('motion',true);
+  else note.textContent='Нажмите «Я готов» и разрешите доступ к движению.';
+ }else if(!possible||motionPermission==='denied')note.textContent='Гироскоп недоступен. Можно играть пальцем.';
+}
+function catchActions(field,remote){
+ // These buttons live on the phone. The regular field is also a live local
+ // preview, so a slow network never sits in the aiming or hit-test loop.
+ if(!usingRemote()||!remote||!field)return;
+ const tools=document.createElement('div');
+ tools.className='air-panel catch-tools wide';
+ tools.innerHTML='<button class="link" type="button">В центр</button><button class="link" type="button">Управлять пальцем</button>';
+ remote.after(tools);
+ tools.firstElementChild.onclick=()=>recenterCatch();
+ tools.lastElementChild.onclick=()=>{
+  if(stage!=='hunt'||!tools.isConnected)return;
+  catchMode='trackpad';saveControl('snitch',catchMode);
+  // showHand in flight.js switches the current round on its next tick.
+  stopCatch();tools.remove();
+ };
 }
 
 // Offline QR. Vendored QRCode for JavaScript by Kazuhiko Arase from qrcode-terminal.
@@ -5265,9 +5459,83 @@ function airPosition(base,aim,previous,elapsed){
  if(!previous)return goal;
  const travel=Math.hypot(goal[0]-previous[0],goal[1]-previous[1]);
  if(travel<.25)return previous;
- // More filtering while aiming than during rapid changes of direction.
- const blend=1-Math.exp(-Math.max(1,elapsed)/(travel>3?11:27));
+ // Keep a small dead zone when still. For deliberate movement decay the
+ // old position within the current sensor sample, even on 120 Hz panels.
+ const dt=Math.max(1,Math.min(60,elapsed));
+ const speed=travel/dt;
+ const tau=3.5+11/(1+(speed/.048)**2);
+ const blend=-Math.expm1(-dt/tau);
  return previous.map((v,j)=>v+(goal[j]-v)*blend);
+}
+
+// Shared only within a single page. Permission itself is always granted by
+// the browser, never inferred from the stored choice of input method.
+function controlPreference(name,choices){
+ try{
+  const choice=sessionStorage.getItem('cup:input:'+name);
+  if(choices.includes(choice))return choice;
+ }catch{}
+ return 'motion';
+}
+function saveControl(name,choice){
+ try{sessionStorage.setItem('cup:input:'+name,choice)}catch{}
+}
+let motionPermission='',spellControl=controlPreference('spells',['motion','touch']);
+function motionPossible(){return !!(window.isSecureContext&&window.DeviceOrientationEvent)}
+function motionGranted(){return motionPossible()&&(motionPermission==='granted'||typeof window.DeviceOrientationEvent.requestPermission!=='function')}
+function rememberMotion(answer){motionPermission=answer}
+async function primeSpell(explicit=false){
+ if(!motionPossible()||(!explicit&&(spellControl!=='motion'||motionPermission==='denied')))return false;
+ if(motionGranted())return true;
+ try{rememberMotion(await window.DeviceOrientationEvent.requestPermission())}
+ catch{rememberMotion('denied')}
+ return motionGranted();
+}
+function prepareMotionPass(){
+ if(!usingRemote()||!['snitch','spells'].includes(mode))return;
+ const button=by('ready'),start=button.onclick;
+ const live=()=>stage==='pass'&&button.isConnected&&usingRemote()&&!document.hidden;
+ if(mode==='snitch'){
+  button.onclick=async()=>{
+   if(button.disabled||!live())return;
+   if(catchMode==='motion'&&!catchSession){
+    if(!await button.startMotion()||!live()||catchMode!=='motion'||!catchSession)return;
+   }
+   start();
+  };
+  return;
+ }
+ if(!motionPossible()||motionPermission==='denied')spellControl='touch';
+ const panel=document.createElement('div');
+ panel.className='air-panel spell-options-pass wide';
+ panel.innerHTML='<div class="catch-options" role="group" aria-label="Управление взмахом"><button type="button">Гироскоп</button><button type="button">Пальцем</button></div><p role="status" class="air-status"></p>';
+ app.firstElementChild.classList.add('has-catch');
+ button.parentElement.before(panel);
+ const motion=panel.firstElementChild.firstElementChild,touch=panel.firstElementChild.lastElementChild;
+ const note=panel.lastElementChild;
+ motion.disabled=!motionPossible();
+ function select(kind,save=false){
+  spellControl=kind;
+  if(save)saveControl('spells',kind);
+  motion.setAttribute('aria-pressed',String(kind==='motion'));
+  touch.setAttribute('aria-pressed',String(kind==='touch'));
+  note.textContent=kind==='motion'?(motionGranted()?'Держите телефон удобно. Для взмаха зажмите кнопку.':'Нажмите «Я готов» и разрешите доступ к движению.')
+    :!motionPossible()||motionPermission==='denied'?'Гироскоп недоступен. Рисуйте пальцем.':'Нарисуйте взмах одним движением.';
+ }
+ select(spellControl);
+ motion.onclick=()=>select('motion',true);
+ touch.onclick=()=>select('touch',true);
+ button.onclick=async()=>{
+  if(button.disabled||!live())return;
+  if(spellControl==='motion'&&!motionGranted()){
+   button.disabled=true;
+   const ready=await primeSpell(true);
+   button.disabled=false;
+   if(!live())return;
+   if(!ready&&spellControl==='motion'){select('touch');return}
+  }
+  start();
+ };
 }
 let airSession=null;
 function disconnectWand(){
@@ -5283,7 +5551,7 @@ function connectWand(){
  const host=pad.parentElement,api=window.DeviceOrientationEvent;
  const panel=document.createElement('div');
  panel.className='air-panel';
- panel.innerHTML='<button type="button" class="link air-enable">Взмах телефоном</button>'+
+ panel.innerHTML='<button type="button" class="link air-enable">Включить гироскоп</button>'+
   '<p class="air-status" aria-live="polite"></p>'+
   '<div class="air-controls" hidden><button type="button" class="air-hold">Зажмите для взмаха</button>'+
   '<div class="air-links"><button type="button" class="link air-reset">В центр</button><button type="button" class="link air-touch">Рисовать пальцем</button></div></div>';
@@ -5295,7 +5563,7 @@ function connectWand(){
  let timer=0,request=0,current=null,base=null,point=[50,50],angle=null,last=0,yaw=false,pressed=null;
  const live=()=>airSession?.pad===pad&&pad.isConnected&&stage==='cast'&&usingRemote();
  const locked=()=>isCup()&&!submit.disabled;
- const label='Наведите огонёк на экране ТВ. Зажмите кнопку, выполните взмах и отпустите, чтобы отправить.';
+ const label='Наведите огонёк. Зажмите кнопку, проведите линию и отпустите.';
  const angleOf=()=>window.screen?.orientation?.angle??window.orientation??0;
  function mark(){
   cursor.style.left=point[0].toFixed(2)+'%';
@@ -5311,7 +5579,7 @@ function connectWand(){
  }
  function cancel(){
   if(pressed===null)return;
-  release();input('cancel');
+  release();if(stage==='cast'&&(typeof spellState==='undefined'||spellState))input('cancel');
  }
  function centre(){
   if(!current)return;
@@ -5320,7 +5588,6 @@ function connectWand(){
  function stop(){
   request++;clearTimeout(timer);
   window.removeEventListener('deviceorientation',orient);
-  document.removeEventListener('visibilitychange',hide);
   cancel();cursor.remove();document.body.classList.remove('air-wand-active');
   ui.hidden=true;current=base=null;last=0;
  }
@@ -5330,18 +5597,20 @@ function connectWand(){
  }
  function hide(){
   if(document.hidden)fallback();
+  else if(!base&&live()&&spellControl==='motion'&&motionGranted()&&submit.disabled)enableAir(true);
  }
  function orient(event){
   if(!live()){stop();return}
   if(!Number.isFinite(event.beta)||!Number.isFinite(event.gamma))return;
-  if(!current)yaw=Number.isFinite(event.alpha);
-  if(yaw&&!Number.isFinite(event.alpha))return;
+  const heading=Number.isFinite(event.alpha);
+  if(heading!==yaw){yaw=heading;angle=null}
   const next=angleOf(),now=performance.now();
   current=airPosture(yaw?event.alpha:0,event.beta,event.gamma,next);
   if(!base||angle!==next){
    clearTimeout(timer);angle=next;last=now;
    if(locked()){fallback();return}
    if(!base){
+    spellControl='motion';saveControl('spells','motion');
     pad.append(cursor);
     enable.hidden=true;ui.hidden=false;
     document.body.classList.add('air-wand-active');
@@ -5353,19 +5622,22 @@ function connectWand(){
   point=nextPoint;mark();
   if(pressed!==null)input('move');
  }
- async function enableAir(){
-  if(!live()||locked()||!window.wandInput||enable.disabled)return;
+ async function enableAir(automatic=false){
+  if(!live()||locked()||!window.wandInput||enable.disabled||base||document.hidden)return;
   const ticket=++request;
   enable.disabled=true;status.textContent='Направьте верхний край телефона на телевизор.';
   try{
    // Safari requires the permission call in the actual user gesture.
-   const allowed=typeof api.requestPermission!=='function'||(await api.requestPermission())==='granted';
+   const allowed=motionGranted()||(!automatic&&await primeSpell(true));
    if(request!==ticket||!live())return;
-   if(!allowed||locked()){fallback('Нет доступа к движению. Рисуйте пальцем.',false);return}
+   if(!allowed||locked()){spellControl='touch';fallback('Нет доступа к движению. Рисуйте пальцем.');return}
    enable.hidden=true;
    window.addEventListener('deviceorientation',orient);
-   document.addEventListener('visibilitychange',hide);
-   timer=setTimeout(()=>fallback('Нет данных о движении. Рисуйте пальцем.'),3000);
+   timer=setTimeout(()=>{
+    if(ticket!==request||!live())return;
+    spellControl='touch';rememberMotion('');
+    fallback('Нет данных о движении. Рисуйте пальцем.');
+   },1800);
   }catch{
    if(ticket===request&&live())fallback('Датчик недоступен. Рисуйте пальцем.',false);
   }
@@ -5402,54 +5674,77 @@ function connectWand(){
  };
  hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();end(e.key)}};
  hold.onblur=()=>{if(typeof pressed==='string')cancel()};
- reset.onclick=centre;touch.onclick=()=>fallback();enable.onclick=enableAir;
+ reset.onclick=centre;
+ touch.onclick=()=>{spellControl='touch';saveControl('spells','touch');fallback()};
+ enable.onclick=()=>enableAir(false);
  const observer=new MutationObserver(()=>{panel.hidden=locked()});
  observer.observe(submit,{attributes:true,attributeFilter:['disabled']});panel.hidden=locked();
- airSession={pad,destroy(){observer.disconnect();stop();panel.remove();host.classList.remove('air-host')}};
+ // Choosing to draw before a slow sensor wakes up must not steal a stroke.
+ function preferTouch(){
+  if(base||!enable.disabled)return;
+  spellControl='touch';saveControl('spells','touch');fallback();
+ }
+ pad.addEventListener?.('pointerdown',preferTouch,true);
+ document.addEventListener('visibilitychange',hide);
+ airSession={pad,destroy(){
+  observer.disconnect();document.removeEventListener('visibilitychange',hide);
+  pad.removeEventListener?.('pointerdown',preferTouch,true);
+  stop();panel.remove();host.classList.remove('air-host');
+ }};
  if(!window.isSecureContext)fallback('Для взмаха телефоном нужен HTTPS. Рисуйте пальцем.',false);
  else if(!api)fallback('Датчик недоступен. Рисуйте пальцем.',false);
+ else if(spellControl==='motion'&&motionGranted()&&submit.disabled)enableAir(true);
 }
 
 // One outstanding HTTPS exchange per client. Device identities never appear in URLs.
+// Reliable messages retain order. A newer pose replaces the unsent one, including
+// while the last request is in flight; replaying a queue of hand positions adds lag.
 function mailbox(info,pin,hooks){
  const role=tvApp?'tv':'phone';
  const endpoint=new URL('sync',companion).href;
  let next=null,independent=null,running=false,failures=0,dead=false,force=false;
- let batch=[],busy=0,seen=Number(info.since)||0,ready=!!info.saved,present=null;
- let traffic=Date.now(),lastOk=0,ever=false;
+ let batch=[],seen=Number(info.since)||0,ready=!!info.saved,present=null;
+ let traffic=Date.now(),lastOk=0,ever=false,began=-1e10,retryAfter=0;
  const base=()=>({room:info.room,role,auth:info.secret});
  function soon(ms=0){
   if(dead)return;
-  if(running){if(ms<20)force=true;return}
-  clearTimeout(next);next=setTimeout(exchange,ms);
+  if(running){force=true;return}
+  clearTimeout(next);
+  // Server budget: at most 50 exchanges/s. Backoff also applies when the user
+  // moves the phone continuously during an outage.
+  next=setTimeout(exchange,Math.max(ms,retryAfter-performance.now(),22+began-performance.now()));
  }
- function send(data){
-  if(dead)return;
-  if(data.length>203000)return;
-  batch.push(data);
-  traffic=Date.now();
-  if(batch.length===1)soon(6);
+ function discard(...slots){batch=batch.filter(b=>!slots.includes(b.slot))}
+ function send(data,slot=''){
+  if(dead||data.length>203000)return;
+  const waiting=batch.length>0;
+  if(slot==='full')discard('full','patch','motion');
+  else if(slot==='motion'||slot==='probe')discard(slot);
+  else if(slot==='move'&&batch[batch.length-1]?.slot==='move')batch.pop();
+  batch.push({data,slot});
+  if(slot!=='probe')traffic=Date.now();
+  if(!waiting)soon(2);
  }
  function close(revoke=false){
   dead=true;clearTimeout(next);independent?.abort();batch.length=0;
   window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake);
   if(revoke&&ready)fetch(endpoint,{method:'POST',credentials:'omit',keepalive:true,body:JSON.stringify({...base(),op:'close',since:seen,messages:[]})}).catch(()=>{});
  }
- const wake=()=>soon(1);
+ const wake=()=>{retryAfter=0;soon(1)};
  window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
  async function exchange(){
   if(dead||running)return;
-  running=true;force=false;
-  let wait=0,selected=[],ac=new AbortController();
+  running=true;force=false;began=performance.now();
+  let wait=0,selected=[],busy=0,ac=new AbortController();
   independent=ac;
   const timer=setTimeout(()=>ac.abort(),5300);
   try{
-   while(batch.length&&selected.length<16&&busy+batch[0].length<255000){
-    const b=batch.shift();selected.push(b);busy+=b.length;
+   while(batch.length&&selected.length<16&&busy+batch[0].data.length<255000){
+    const b=batch.shift();selected.push(b);busy+=b.data.length;
    }
    const op=ready?'sync':tvApp?'create':'join';
    const resp=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal,
-    body:JSON.stringify({...base(),op,...(!ready?{pin}:{}),since:seen,messages:selected})});
+    body:JSON.stringify({...base(),op,...(!ready?{pin}:{}),since:seen,messages:selected.map(b=>b.data)})});
    if(!resp.ok)throw Error('connection');
    const msg=await resp.json();
    if(dead)return;
@@ -5458,39 +5753,51 @@ function mailbox(info,pin,hooks){
     dead=true;hooks.invalid(msg.error);return;
    }
    if(!Array.isArray(msg.messages)||typeof msg.peer!=='boolean')throw Error('response');
-   if(msg.messages.length)traffic=Date.now();
-   lastOk=Date.now();ever=true;failures=0;
-   if(!ready){ready=true;info.saved=true;hooks.save()}
+   lastOk=Date.now();ever=true;failures=0;retryAfter=0;
+   if(!ready){ready=true;info.saved=true;if(!tvApp)info.joined=true;hooks.save()}
    if(present!==msg.peer){present=msg.peer;hooks.presence(present)}
+   // The relay can return several snapshots in one page after a slow poll.
+   // Process controls/screen changes in order, with only the newest pose.
+   let pose=null;
    for(const [id,raw] of msg.messages){
     if(id<=seen)continue;
-    if(present)hooks.receive(raw);
+    if(present&&typeof raw==='string'){
+     if(!raw.startsWith('{"op":"control","kind":"beat"'))traffic=lastOk;
+     if(raw.startsWith('{"op":"frame","kind":"motion"'))pose=raw;
+     else hooks.receive(raw);
+    }
     seen=id;
    }
+   if(pose)hooks.receive(pose);
    if(info.since!==seen){info.since=seen;hooks.save()}
-   const hot=Date.now()-traffic<2000;
-   wait=!present?550:hooks.direct()?3200:hot?38:tvApp?115:290;
+   const hot=Date.now()-traffic<1300;
+   wait=!present?480:hooks.direct()?2900:hot?8:tvApp?105:260;
   }catch(e){
    if(dead)return;
    failures++;
-   if(busy&&failures<=1)batch=selected.concat(batch);
-   else if(failures>1)batch=[];
+   // Retry commands and signaling. Never resend an obsolete motion sample.
+   const superseded=batch.some(b=>b.slot==='full');
+   if(failures<=2)batch=selected.filter(b=>!['motion','probe'].includes(b.slot)&&
+     !(superseded&&['full','patch'].includes(b.slot))).concat(batch);
    if((!ever||Date.now()-lastOk>4800)&&!hooks.direct()){
-    present=null;hooks.lost();
+    batch=[];present=null;hooks.lost();
    }
-   wait=Math.min(6000,(e.message==='rate'?1000:400)*Math.pow(2,Math.min(4,failures-1)));
+   wait=Math.min(6000,(e.message==='rate'?1000:350)*Math.pow(2,Math.min(4,failures-1)));
+   retryAfter=performance.now()+wait;
   }finally{
-   clearTimeout(timer);busy=0;running=false;
-   if(!dead)soon(!failures&&(force||batch.length)?14:wait);
+   clearTimeout(timer);running=false;
+   if(!dead)soon(!failures&&(force||batch.length)?1:wait);
   }
  }
  soon();
- return {close,send,get bufferedAmount(){return batch.reduce((n,b)=>n+b.length,0)},get readyState(){return dead?3:1}};
+ return {close,send,wake,discard,get bufferedAmount(){return batch.reduce((n,b)=>n+b.data.length,0)},
+  get readyState(){return dead?3:1},get present(){return present}};
 }
 
 // One controller, one display. The QR fragment is never sent in the host HTTP request.
 // The service receives a derived credential, not the AES key used to seal frames and SDP.
 const tvApp=false,viewQuery=new URLSearchParams(location.search);
+const offlineTV=tvApp&&false;
 const pages='https://maximmikhasev-art.github.io/hogwarts-ru/';
 const devPair=['127.0.0.1','localhost'].includes(location.hostname);
 const companion=devPair?location.origin+'/phone.html':'https://castle-remote-ru.animatedbasil32.chatgpt.site/';
@@ -5502,14 +5809,29 @@ let currentScene='menu', pairedTV=false, commandOut=null;
 const usingRemote=()=>connected&&!spectator&&currentScene==='cup'&&stage!=='controller';
 const getLocal=k=>{try{return sessionStorage.getItem(k)}catch{return null}};
 const saveLocal=(k,v)=>{try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch{}};
+// Public status is end-to-end echo time, not a bandwidth or input-to-pixel estimate.
+let netHealth={path:'',rtt:null,via:'',motion:'legacy',retries:0};
+function linkStats(){return {...netHealth}}
+function motionReady(){return !!channelSession?.motionReady()}
+function motionDirect(){return !!channelSession?.direct()}
+function sendMotion(frame){return !!channelSession?.sendMotion(frame)}
 function stateOfLink(path){
+ if(netHealth.path!==path){netHealth.rtt=null;netHealth.via=''}
+ netHealth.path=path;
+ if(!path){netHealth.motion='legacy';netHealth.retries=0}
  document.body.dataset.link=path;
+ if(!tvApp)window.updatePairBadge?.(path,linkStats());
  const el=by('liveStatus');
- if(el){el.hidden=!['direct','relay'].includes(path);el.textContent=path==='direct'?'Связь напрямую':'Через сервер'}
+ if(el){
+  el.hidden=!['direct','relay'].includes(path);
+  el.textContent=(path==='direct'?'Напрямую':'Сервер')+
+    (netHealth.rtt===null?'':' · '+netHealth.rtt+' мс');
+ }
 }
 function peerState(ok){
  if(spectator)return;
  const changed=connected!==ok;
+ if(changed&&!ok&&currentScene==='cup'&&typeof pauseTournament==='function')pauseTournament();
  connected=ok;
  document.body.classList.toggle('remote-controls',ok);
  if(!ok)disconnectWand();
@@ -5528,10 +5850,13 @@ function decode64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 function stopPair(forget=false){
  ++loadingTicket;
  channelSession?.close(forget);commandOut=null;pairedTV=false;channelSession=null;sendView=null;liveSocket=null;
- if(forget)saveLocal(sessionKey,null);
+ if(forget)clearPair();
  peerState(false);stateOfLink('');
 }
-async function pairStart(info=null){
+async function pairStart(info=null,requested=false){
+ // The installed app only opens the relay in response to a phone request.
+ // This guard covers scene changes, browser history and session restore.
+ if(offlineTV&&!requested)return;
  stopPair();
  const ticket=loadingTicket;
 
@@ -5540,40 +5865,167 @@ async function pairStart(info=null){
 
   if(ticket!==loadingTicket)return;
   if(!info)info={room:rnd(16),secret:rnd(32),seed:rnd(32)};
-  info.secret??=rnd(32);
+  info.secret??=rnd(32);info.born??=Date.now();
   const keyData=binary(info.seed),encoder=new TextEncoder(),decoder=new TextDecoder();
   const pin=hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256',keyData)));
   const aes=await crypto.subtle.importKey('raw',keyData,'AES-GCM',false,['encrypt','decrypt']);
   if(ticket!==loadingTicket)return;
   const active=()=>ticket===loadingTicket;
   const auth=(op,sender)=>encoder.encode(info.room+'|'+op+'|'+(sender?'tv':'phone'));
-  let ws,pc,dc,other=false,paired=false,done=false,retry=0,backoff=0,connectTimer=0,recovery=0;
+  let ws,pc,dc,fast,other=false,paired=false,done=false,retry=0,backoff=0,connectTimer=0,recovery=0;
   let receiving=Promise.resolve(),sending=Promise.resolve(),counter=0,lastSeen=0,part=null,epoch=0,stream=rnd(8),incomingStream='';
   let wsReady=false,queueDepth=0,fullDue=false;
   const events=[];
-  const direct=()=>dc&&dc.readyState==='open';
-  const report=()=>stateOfLink(direct()?'direct':other?'relay':'waiting');
-  function save(){saveLocal(sessionKey,JSON.stringify(info))}
+  let iceId='',lastCmd=0,lastSender='',outNo=0,modern=false,sceneReady=false;
+  let pingTimer=0,pingId=0,lastEcho=0,watchStage='',lastMotion=0,motionNo=0;
+  const probes=new Map();
+  let pending=null,encoding=false,drainTimer=0;
+  const direct=()=>dc?.readyState==='open';
+  const ready=()=>other&&active()&&!done;
+  const motionOK=()=>ready()&&!tvApp&&modern&&sceneReady;
+  function report(){
+   netHealth.motion=modern?(direct()?'direct':'relay'):'legacy';
+   stateOfLink(direct()?'direct':other?'relay':'waiting');
+  }
+  function save(){
+   if(info.joined)durablePair(info);
+   saveLocal(sessionKey,JSON.stringify(info));
+  }
   function resetRTC(){
-   const prev=pc;pc=null;dc=null;events.length=0;part=null;
+   clearTimeout(connectTimer);
+   const prev=pc;pc=null;dc=fast=null;events.length=0;part=null;iceId='';
    if(prev)prev.close();
   }
   function close(revoke=false){
-   done=true;clearTimeout(retry);clearTimeout(connectTimer);clearTimeout(recovery);resetRTC();
+   done=true;clearTimeout(retry);clearTimeout(pingTimer);clearTimeout(connectTimer);
+   clearTimeout(recovery);clearTimeout(drainTimer);pending=null;resetRTC();
    ws?.close(revoke)
   }
-  channelSession={close};
-  let lastCmd=0,lastSender='',outNo=0;
-  commandOut=cmd=>packet('control',{stream,n:++outNo,cmd});
+  // On wake use the existing channel immediately; only renegotiate when needed.
+  function wake(){
+   if(done||!active())return;
+   ws?.wake();
+   if(!other)return;
+   if(tvApp){sendScene();if(!pc)initRTC()}
+   else commandOut({action:'hello',sleep:!!document.hidden});
+   lastEcho=performance.now();scheduleProbe(70);
+  }
+  function suspend(){
+   if(!ready())return;
+   if(tvApp)sendScene();
+   else commandOut({action:'sleep',value:true});
+  }
+  channelSession={close,wake,suspend,guard,direct,motionReady:motionOK,sendMotion:pose};
+  commandOut=cmd=>packet('control',{stream,n:++outNo,cmd,rev:18,to:cmd.action==='hello'?'':lastSender});
   let refreshGuard=0;
   function readyForFrames(){
-   if(!active()||done||!other)return;
+   if(!ready())return;
    report();
    if(tvApp){pairedTV=true;pairConnected();sendScene()}
-   else{sendView=publish;peerState(true);commandOut({action:'hello'})}
+   else{sendView=publish;peerState(true);commandOut({action:'hello',sleep:!!document.hidden})}
+   lastEcho=performance.now();scheduleProbe(800);
+  }
+  // If Android kills a TV process without sending a visibility event, its
+  // /sync presence remains true for 15 s. A short timed turn cannot wait that
+  // long. Require a live peer echo and request a fresh scene after silence.
+  const timed=()=>!tvApp&&currentScene==='cup'&&['hunt','study','reveal','cast'].includes(stage);
+  function guard(requestScene=false){
+   if(!ready()||tvApp||!modern)return;
+   const next=timed()?stage:'';
+   if(requestScene){sceneReady=false;wakeGreeting()}
+   if(next===watchStage&&!requestScene)return;
+   watchStage=next;
+   if(next)lastEcho=performance.now();
+   if(next||requestScene)scheduleProbe(5);
+  }
+  function scheduleProbe(delay){
+   clearTimeout(pingTimer);
+   pingTimer=setTimeout(()=>{
+    if(!ready())return;
+    const watching=timed();
+    if(!document.hidden){
+     if(!lastSender||(!tvApp&&!sceneReady))wakeGreeting();
+     else if(modern){
+      const silence=performance.now()-lastEcho;
+      if(watching&&silence>(direct()?1400:Math.max(2200,3*(netHealth.rtt||0)))){
+       sceneReady=false;watchStage='';
+       if(typeof pauseTournament==='function')pauseTournament();
+       if(direct())rtcDown(dc);
+       if(!ready())return;
+       wakeGreeting();
+      }else{
+       if(direct()&&silence>7200){rtcDown(dc);return}
+       probes.set(++pingId,{at:performance.now(),path:direct()?'direct':'relay'});
+       probes.delete(pingId-12);
+       packet('beat',{stream,to:lastSender,id:pingId});
+      }
+     }
+    }
+    const fastPoll=direct()?355:Math.min(1400,Math.max(650,1.5*(netHealth.rtt||0)));
+    scheduleProbe(!lastSender||(!tvApp&&!sceneReady)?1250:watching?fastPoll:direct()?2200:3200);
+   },delay);
+  }
+  function wakeGreeting(){
+   if(tvApp)sendScene();
+   else commandOut({action:'hello',sleep:!!document.hidden});
+  }
+  function beat(msg,viaRTC){
+   if(!modern||msg.to!==stream||msg.stream!==lastSender||!Number.isSafeInteger(msg.id))return;
+   if(!msg.reply){packet('beat',{stream,to:lastSender,id:msg.id,reply:true});return}
+   const route=viaRTC?'direct':'relay',probe=probes.get(msg.id);
+   if(!probe||probe.path!==route||route!==netHealth.path)return;
+   probes.delete(msg.id);
+   lastEcho=performance.now();netHealth.rtt=Math.max(1,Math.round(lastEcho-probe.at));netHealth.via='peer';report();
+  }
+  // Poses are self-contained and independent of the ordered command/screen
+  // sequence. Keep one pending sample while crypto or the data channel is busy.
+  function pose(frame){
+   if(!motionOK())return false;
+   pending={stream,n:++motionNo,frame};
+   flushPose();return true;
+  }
+  async function flushPose(){
+   if(encoding||!pending||!motionOK())return;
+   const ch=fast?.readyState==='open'?fast:dc;
+   if(direct()&&ch.bufferedAmount>2200){
+    clearTimeout(drainTimer);drainTimer=setTimeout(flushPose,12);return;
+   }
+   const msg=pending,owner=epoch;
+   pending=null;encoding=true;
+   try{
+    const body=encoder.encode(JSON.stringify(msg));
+    if(body.length>8192)return;
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const box=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:auth('motion',false)},aes,body));
+    if(!motionOK()||owner!==epoch)return;
+    if(direct()&&fast?.readyState==='open'){
+     const wire=new Uint8Array(12+box.length);wire.set(iv);wire.set(box,12);
+     try{fast.send(wire);return}catch{fast=null}
+    }
+    const data=JSON.stringify({op:'frame',kind:'motion',iv:hexOf(iv),box:encode64(box)});
+    if(direct())try{dc.send('!'+data);return}catch{rtcDown(dc)}
+    if(wsReady)ws.send(data,'motion');
+   }catch{ /* A lost sample is superseded by the next pose. */ }
+   finally{encoding=false;if(pending)flushPose()}
+  }
+  function takePose(msg){
+   if(!tvApp||!spectator||currentScene!=='cup'||!modern||!ready())return;
+   if(msg.stream!==lastSender||msg.stream!==incomingStream||!Number.isSafeInteger(msg.n)||msg.n<=lastMotion)return;
+   lastMotion=msg.n;drawMotion(msg.frame);
+  }
+  async function binaryPose(data,ch){
+   if(ch!==fast||!tvApp||!ready()||!data?.byteLength||data.byteLength<29||data.byteLength>8220)return;
+   try{
+    const bytes=new Uint8Array(data);
+    const body=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:auth('motion',false)},aes,bytes.subarray(12));
+    if(ch===fast)takePose(JSON.parse(decoder.decode(body)));
+   }catch{}
   }
   function packet(op,payload){
    const isFrame=op==='frame';
+   if(op==='signal')payload={...payload,stream,to:lastSender};
+   const slot=isFrame?(payload.frame.full?'full':'patch'):op==='beat'?(payload.reply?'':'probe'):
+    ['move','cursor'].includes(payload.cmd?.action)?'move':'';
    if(!active()||!other||done)return;
    const owner=epoch;
    const body=encoder.encode(JSON.stringify(payload));
@@ -5583,14 +6035,14 @@ async function pairStart(info=null){
     if(!active()||!other||owner!==epoch||done)return;
     const raw=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:auth(op,tvApp)},aes,body);
     if(!active()||owner!==epoch||!other||done)return;
-    const data=JSON.stringify({op,iv:hexOf(iv),box:encode64(new Uint8Array(raw))});
-    if((isFrame||op==='control')&&direct()){
+    const data=JSON.stringify({op:op==='beat'?'control':op,kind:op==='beat'?'beat':undefined,iv:hexOf(iv),box:encode64(new Uint8Array(raw))});
+    if(op!=='signal'&&direct()){
      try{
       for(let pos=0;pos<data.length;pos+=14000)dc.send((pos+14000>=data.length?'!':'+')+data.slice(pos,pos+14000));
       return;
-     }catch{resetRTC();report();fullDue=true}
+     }catch{rtcDown(dc);fullDue=true}
     }
-    if(wsReady&&ws.readyState===1&&data.length<200*1024)ws.send(data);
+    if(wsReady&&ws.readyState===1&&data.length<200*1024)ws.send(data,slot);
     else if(isFrame&&!direct())fullDue=true;
    }).catch(()=>{if(isFrame)fullDue=true}).finally(()=>{
     queueDepth--;
@@ -5608,70 +6060,123 @@ async function pairStart(info=null){
     return;
    }
    if(fullDue){fullDue=false;if(!frame.full){syncDisplay(true);return}}
+   if(frame.full){pending=null;guard()}
    packet('frame',{stream,n:++counter,frame});
   }
+  function retryRTC(){
+   if(!tvApp||!ready()||pc||!window.RTCPeerConnection||viewQuery.has('relay'))return;
+   clearTimeout(retry);
+   retry=setTimeout(()=>{
+    if(!ready()||pc)return;
+    if(!document.hidden&&wsReady){netHealth.retries++;initRTC()}
+    else retryRTC();
+   },Math.min(30000,600*2**Math.min(backoff++,6)));
+  }
   function rtcDown(ch){
-   if(!active()||dc!==ch||done)return;
-   resetRTC();
-   if(wsReady&&other){report();if(!tvApp)syncDisplay(true);else packet('signal',{refresh:1})}
-   else setPeer(false);
+   if(!ready()||dc!==ch)return;
+   resetRTC();ws.wake();
+   if(wsReady&&ws.present!==false){
+    report();scheduleProbe(400);retryRTC();
+    if(!tvApp)syncDisplay(true);else packet('signal',{refresh:1});
+   }else setPeer(false);
   }
   function bind(ch){
+   if(ch.label==='castle-motion-18'){
+    fast=ch;ch.binaryType='arraybuffer';
+    ch.onclose=ch.onerror=()=>{if(ch===fast)fast=null};
+    ch.onmessage=e=>binaryPose(e.data,ch);
+    return;
+   }
+   if(ch.label!=='castle-v7')return;
    dc=ch;
-   ch.onopen=()=>{if(ch===dc&&active()){report();if(!tvApp)syncDisplay(true);else sendScene()}};
+   ch.onopen=()=>{
+    if(ch!==dc||!ready())return;
+    clearTimeout(connectTimer);backoff=0;
+    ws.discard('motion','full','patch','move','probe');
+    lastEcho=performance.now();report();scheduleProbe(75);
+    if(!tvApp)syncDisplay(true);else sendScene();
+   };
    ch.onclose=ch.onerror=()=>rtcDown(ch);
    ch.onmessage=e=>{
-    if(ch!==dc||!active()||typeof e.data!=='string')return;
+    if(ch!==dc||!ready()||typeof e.data!=='string')return;
     part=(part||'')+e.data.slice(1);
     if(part.length>390000){part=null;return}
     if(e.data[0]==='!'){const line=part;part=null;readPacket(line,true)}
    };
   }
   const diagnose=msg=>{if(devPair&&viewQuery.has('qa'))document.body.dataset.rtc=msg};
-  async function initRTC(){
+  // Send the SDP first, even if the browser raises the first ICE candidate
+  // synchronously before setLocalDescription resolves.
+  let sendDescription=null;
+  async function initRTC(id=''){
    diagnose(typeof window.RTCPeerConnection);
-   if(viewQuery.has('relay')||!window.RTCPeerConnection||!active()||pc||done)return;
+   if(viewQuery.has('relay')||!window.RTCPeerConnection||!ready()||pc)return;
+   clearTimeout(retry);
+   let link;
    try{
-    const link=pc=new RTCPeerConnection({iceServers:devPair?[]:[{urls:'stun:stun.cloudflare.com:3478'}]});
+    link=pc=new RTCPeerConnection({iceServers:devPair?[]:[{urls:'stun:stun.cloudflare.com:3478'}]});
+    iceId=tvApp?rnd(6):id;
+    const queued=[];let announced=false;
+    const announce=sendDescription=()=>{
+     if(pc!==link)return;
+     packet('signal',{iceId,description:link.localDescription.toJSON()});
+     announced=true;
+     for(const candidate of queued)packet('signal',{iceId,candidate});
+     queued.length=0;
+    };
+    connectTimer=setTimeout(()=>{if(pc===link&&!direct())rtcDown(dc)},9000);
     link.oniceconnectionstatechange=()=>{
      diagnose(link.iceConnectionState);
-     if(pc===link&&['disconnected','failed'].includes(link.iceConnectionState)){
-      if(dc)rtcDown(dc);else resetRTC();
-     }
+     if(pc===link&&['disconnected','failed'].includes(link.iceConnectionState))rtcDown(dc);
     };
     link.onicegatheringstatechange=()=>diagnose(link.iceGatheringState+' '+link.signalingState);
     link.onicecandidate=e=>{if(e.candidate&&pc===link){
      if(devPair&&viewQuery.has('qa'))document.body.dataset.candidates='yes';
-     packet('signal',{candidate:e.candidate.toJSON()});
+     const candidate=e.candidate.toJSON();
+     if(announced)packet('signal',{iceId,candidate});
+     else queued.push(candidate);
     }};
-    link.onconnectionstatechange=()=>{if(link===pc&&['failed','closed'].includes(link.connectionState)){if(dc)rtcDown(dc);else resetRTC()}};
+    link.onconnectionstatechange=()=>{if(link===pc&&['failed','closed'].includes(link.connectionState))rtcDown(dc)};
     if(tvApp){
      bind(link.createDataChannel('castle-v7',{ordered:true}));
+     // Controls and full screens remain reliable. A lost pose never blocks the
+     // next one. Older clients simply ignore this extra in-band channel.
+     try{bind(link.createDataChannel('castle-motion-18',{ordered:false,maxRetransmits:0}))}catch{}
      const offer=await link.createOffer();
      if(pc!==link)return;
      await link.setLocalDescription(offer);
-     if(pc===link)packet('signal',{description:link.localDescription.toJSON()});
-    }else link.ondatachannel=e=>{if(pc===link&&e.channel.label==='castle-v7')bind(e.channel)};
-   }catch(e){diagnose('init '+e.name);resetRTC();report()}
+     announce();
+    }else link.ondatachannel=e=>{if(pc===link)bind(e.channel)};
+   }catch(e){
+    if(link&&pc!==link)return;
+    diagnose('init '+e.name);resetRTC();report();retryRTC();
+   }
   }
   async function signal(msg){
+   if(msg.to&&msg.to!==stream||msg.stream&&lastSender&&msg.stream!==lastSender)return;
    if(msg.refresh&&!tvApp){syncDisplay(true);return}
-   if(!pc&&!tvApp&&msg.description?.type==='offer')await initRTC();
-   if(!pc)return;
+   const desc=msg.description;
+   if(!tvApp&&desc?.type==='offer'){
+    if(pc&&msg.iceId&&msg.iceId===iceId)return;
+    if(pc){resetRTC();report()}
+    await initRTC(msg.iceId||'');
+   }
+   if(!pc||msg.iceId&&msg.iceId!==iceId)return;
    const link=pc;
    if(msg.candidate){
     if(link.remoteDescription)await link.addIceCandidate(msg.candidate);
     else if(events.length<40)events.push(msg.candidate);
    }
-   const desc=msg.description;
    if(!desc||desc.type!==(tvApp?'answer':'offer'))return;
+   if(tvApp&&link.remoteDescription)return;
    await link.setRemoteDescription(desc);
    if(pc!==link)return;
-   while(events.length)await link.addIceCandidate(events.shift());
-   if(!tvApp){
+   while(events.length&&pc===link)await link.addIceCandidate(events.shift());
+   if(!tvApp&&pc===link){
     const answer=await link.createAnswer();
+    if(pc!==link)return;
     await link.setLocalDescription(answer);
-    if(pc===link)packet('signal',{description:link.localDescription.toJSON()});
+    if(pc===link)sendDescription();
    }
   }
   function readPacket(raw,fromRTC){
@@ -5680,27 +6185,52 @@ async function pairStart(info=null){
     if(!active()||current!==epoch||done)return;
     const m=JSON.parse(raw);
     if(!/^[0-9a-f]{24}$/.test(m.iv)||!['frame','signal','control'].includes(m.op)||fromRTC&&m.op==='signal')return;
+    // The existing worker accepts only frame/control/signal. Authenticated
+    // subtypes fit those envelopes. Stripping or changing kind fails AES-GCM.
+    if(m.kind!==undefined){
+     if(m.op==='frame'&&m.kind==='motion'||m.op==='control'&&m.kind==='beat')m.op=m.kind;
+     else return;
+    }
     const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:binary(m.iv),additionalData:auth(m.op,!tvApp)},aes,decode64(m.box));
     if(!active()||current!==epoch||done)return;
     const msg=JSON.parse(decoder.decode(bytes));
     if(m.op==='signal'){try{await signal(msg);diagnose(pc?.signalingState+' '+pc?.iceConnectionState)}catch(e){diagnose('signal '+e.name)}return}
+    if(m.op==='beat'){beat(msg,fromRTC);return}
+    if(m.op==='motion'){takePose(msg);return}
     if(m.op==='control'){
      if(!Number.isSafeInteger(msg.n)||!msg.cmd||typeof msg.cmd!=='object')return;
+     if(msg.to&&msg.to!==stream)return;
+     const hello=tvApp&&msg.cmd.action==='hello', scene=!tvApp&&msg.cmd.action==='scene';
      if(lastSender!==msg.stream){
-      // A reload in the same Safari tab retains its room but creates a new peer.
-      if(tvApp&&lastSender&&msg.cmd.action==='hello'&&!fromRTC){resetRTC();initRTC();report()}
-      lastSender=msg.stream;lastCmd=0;
+      if(!hello&&!scene)return;
+      // A newly loaded peer may join while the relay still reports the old
+      // process as present. Never target the defunct data channel for its reply.
+      const replacing=!!lastSender;
+      lastSender=msg.stream;lastCmd=0;lastMotion=0;modern=msg.rev===18;sceneReady=false;
+      if(replacing){
+       resetRTC();incomingStream='';pending=null;netHealth.rtt=null;netHealth.via='';
+       if(tvApp)initRTC();
+      }
+      report();scheduleProbe(100);
      }
      if(msg.n<=lastCmd)return;
      lastCmd=msg.n;
-     if(tvApp)fromPhone(msg.cmd);
-     else if(msg.cmd.action==='scene'){
-      const valid=()=>active()&&!done&&other&&current===epoch;
+     if(tvApp){
+      fromPhone(msg.cmd);
+     }else if(scene){
+      // A fresh addressed response prevents stale, unacknowledged scene
+      // events from overwriting a restored tournament on a cold launch.
+      if(modern&&!msg.to){wakeGreeting();return}
+      const valid=()=>ready()&&current===epoch;
       await resumePhone(msg.cmd.resume,valid);
-      if(valid())phoneScene(msg.cmd.scene,msg.cmd.overlay===true);
+      if(valid()){
+       sceneReady=true;lastEcho=performance.now();
+       phoneScene(msg.cmd.scene,msg.cmd.overlay===true,msg.cmd.sleep===true);
+      }
      }
      return;
     }
+    if(modern&&msg.stream!==lastSender)return;
     if(!tvApp||currentScene!=='cup'||!spectator||!msg.frame||!Number.isSafeInteger(msg.n))return;
     if(incomingStream!==msg.stream){if(!msg.frame.full)return;lastSeen=0;incomingStream=msg.stream}
     if(msg.n<=lastSeen)return;
@@ -5718,7 +6248,9 @@ async function pairStart(info=null){
     if(!other){other=true;epoch++;initRTC()}
     paired=true;readyForFrames();
    }else{
-    other=false;epoch++;resetRTC();report();
+    other=false;epoch++;resetRTC();clearTimeout(retry);clearTimeout(pingTimer);
+    pending=null;modern=false;sceneReady=false;lastSender='';incomingStream='';watchStage='';probes.clear();
+    ws.discard('full','patch','motion','move','probe');report();
     if(tvApp){
      pairedTV=false;
      if(info.joined||paired)pairInterrupted();
@@ -5732,18 +6264,23 @@ async function pairStart(info=null){
   }
   function invalid(reason){
    if(!active())return;
-   if(!tvApp)forgetWriter();
+   if(!tvApp){peerState(false);forgetWriter()}
    close();channelSession=null;commandOut=null;liveSocket=null;sendView=null;qrInfo=null;
-   saveLocal(sessionKey,null);peerState(false);stateOfLink('');
+   clearPair();stateOfLink('');
    if(tvApp){
     pairedTV=false;
-    if(currentScene==='menu'){pairOffline();setTimeout(()=>{if(active()&&currentScene==='menu')pairStart()},750)}
+    if(offlineTV){
+     if(syncDialog)pairOffline();
+     else if(currentScene==='menu')localControls();
+     else pairInterrupted(true);
+    }
+    else if(currentScene==='menu'){pairOffline();setTimeout(()=>{if(active()&&currentScene==='menu')pairStart()},750)}
     else pairInterrupted(true);
    }else if(currentScene!=='cup')phoneWait(reason==='busy'?'У этого ТВ уже есть пульт. Обновите QR-код на телевизоре.':'Срок действия кода истёк. Отсканируйте новый код на ТВ.');
-   else phoneNotice('Пульт отключён. Откройте новый QR-код в меню ТВ.');
+   else phoneNotice('Сеанс завершён. Откройте новый QR-код на ТВ.');
   }
   ws=liveSocket=mailbox(info,pin,{save,direct,receive:raw=>readPacket(raw,false),invalid,
-   presence:yes=>{if(active()&&!done){wsReady=true;setPeer(yes)}},
+   presence:yes=>{if(active()&&!done){wsReady=true;if(!direct()||!other)setPeer(yes)}},
    lost:()=>{if(!active()||done)return;wsReady=false;if(!direct())setPeer(false)}
   });
  }catch(e){
@@ -5754,25 +6291,90 @@ async function pairStart(info=null){
 }
 function readSession(){
  try{
+  const known=durableSession();
+  if(known)return known;
   const s=JSON.parse(getLocal(sessionKey));
+  // A previously paired v17 phone may still have its original active tab.
+  // Migrate only that tab. The relay independently rejects expired credentials.
+  if(!tvApp&&s?.saved&&s.joined&&s.born===undefined)s.born=Date.now();
+  if(s?.joined&&!validPair(s))return null;
   if(s&&/^[a-f0-9]{32}$/.test(s.room)&&/^[a-f0-9]{64}$/.test(s.seed)&&(!tvApp||/^[a-f0-9]{64}$/.test(s.secret)))return s;
  }catch{}
  return null;
 }
 
-// A new QR creates a fresh transport room. The same TV tab can unlock a short-lived
-// backup on the same phone. Never send game snapshots or this key to the relay in clear.
+// Only a completed QR pairing permits a cold reconnect. Keep the two devices'
+// credentials local, distinct and short-lived. The relay is the final expiry authority.
+const pairSlot=sessionKey+':remember:18',displaySlot='hogwarts:display:resume:18';
+const pairTTL=4*60*60*1000,checkpointTTL=24*60*60*1000;
+let durableRoom='',lastPairWrite=0;
+function validPair(s){
+ const token=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ return !!(s&&s.joined===true&&s.saved===true&&typeof s.room==='string'&&/^[a-f0-9]{32}$/.test(s.room)
+  &&token(s.secret)&&token(s.seed)&&Number.isSafeInteger(s.born)
+  &&s.born<=Date.now()+10000&&Date.now()<s.born+pairTTL
+  &&(s.since===undefined||Number.isSafeInteger(s.since)&&s.since>=0));
+}
+function durableSession(){
+ try{
+  const raw=localStorage.getItem(pairSlot);
+  if(!raw)return null;
+  const s=JSON.parse(raw);
+  if(validPair(s))return s;
+ }catch{}
+ try{localStorage.removeItem(pairSlot)}catch{}
+ return null;
+}
+function clearPair(){
+ lastPairWrite=0;durableRoom='';
+ try{localStorage.removeItem(pairSlot)}catch{}
+ saveLocal(sessionKey,null);
+}
+function durablePair(info,force=false){
+ if(!validPair(info)||(!tvApp&&!isCurrentController()))return;
+ // A relay cursor is already acknowledged by /sync. Throttle synchronous storage
+ // during motion, flushing immediately on scene changes and before backgrounding.
+ const now=Date.now();
+ if(!force&&durableRoom===info.room&&now-lastPairWrite<1000)return;
+ const {room,secret,seed,born,since=0}=info;
+ const rec={room,secret,seed,born,since,saved:true,joined:true};
+ if(tvApp)rec.scene=currentScene;
+ try{
+  localStorage.setItem(pairSlot,JSON.stringify(rec));
+  durableRoom=room;lastPairWrite=now;
+ }catch{} // Private browsing still works within a single tab.
+}
+function flushPair(){
+ let current=null;
+ try{current=JSON.parse(getLocal(sessionKey))}catch{}
+ if(validPair(current))durablePair(current,true);
+ else if(tvApp)durablePair(durableSession(),true);
+}
+// A fresh QR can unlock the encrypted tournament on the same phone and TV
+// for up to a day. Never write the display unlock key to phone localStorage.
 let resumeSecret='',phoneVault=null,vaultVersion=0;
 const recoverySlot='hogwarts:controller:checkpoint:8';
 function tvResumeKey(){
  if(!tvApp)return '';
  if(!resumeSecret){
-  const name='hogwarts:display:resume:8';
-  const old=getLocal(name);
+  let old=getLocal('hogwarts:display:resume:8');
+  try{
+   const rec=JSON.parse(localStorage.getItem(displaySlot));
+   if(rec?.until>Date.now()&&rec.until<=Date.now()+checkpointTTL+pairTTL+10000)old=rec.seed;
+   else if(rec){old=null;localStorage.removeItem(displaySlot)}
+  }catch{}
   resumeSecret=/^[a-f0-9]{64}$/.test(old||'')?old:rnd(32);
-  saveLocal(name,resumeSecret);
+  saveLocal('hogwarts:display:resume:8',resumeSecret);
  }
+ // A checkpoint can be written near the end of a four-hour pairing.
+ // Its own 24-hour expiry is still enforced independently by the phone.
+ try{localStorage.setItem(displaySlot,JSON.stringify({seed:resumeSecret,until:Date.now()+checkpointTTL+pairTTL}))}catch{}
  return resumeSecret;
+}
+function forgetDisplay(){
+ resumeSecret='';
+ try{localStorage.removeItem(displaySlot)}catch{}
+ saveLocal('hogwarts:display:resume:8',null);
 }
 function forgetWriter(){
  vaultVersion++;phoneVault=null;
@@ -5782,21 +6384,21 @@ function readVault(){
   const raw=localStorage.getItem(recoverySlot);
   if(!raw)return null;
   const v=JSON.parse(raw);
-  if(v&&v.until>Date.now()&&v.until<Date.now()+14410000&&typeof v.box==='string'&&v.box.length<3200000&&/^[a-f0-9]{24}$/.test(v.iv))return v;
+  if(v&&v.until>Date.now()&&v.until<Date.now()+checkpointTTL+10000&&typeof v.box==='string'&&v.box.length<3200000&&/^[a-f0-9]{24}$/.test(v.iv))return v;
   localStorage.removeItem(recoverySlot);
  }catch{}
  return null;
 }
 async function cacheGame(raw){
  const vault=phoneVault;
- if(!vault||tvApp||!SAVING||!connected||currentScene!=='cup')return;
+ if(!vault||tvApp||!SAVING||currentScene!=='cup'||!isCurrentController())return;
  const n=++vaultVersion;
  try{
   if(!raw||!players.length){localStorage.removeItem(recoverySlot);return}
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv},vault.cipher,new TextEncoder().encode(raw));
-  if(n!==vaultVersion||vault!==phoneVault)return;
-  localStorage.setItem(recoverySlot,JSON.stringify({iv:hexOf(iv),box:encode64(new Uint8Array(sealed)),until:Date.now()+14400000}));
+  if(n!==vaultVersion||vault!==phoneVault||!isCurrentController())return;
+  localStorage.setItem(recoverySlot,JSON.stringify({iv:hexOf(iv),box:encode64(new Uint8Array(sealed)),until:Date.now()+checkpointTTL}));
  }catch{} // Private browsing and full storage still allow normal play in the current tab.
 }
 async function resumePhone(seed,valid){
@@ -5818,17 +6420,58 @@ async function resumePhone(seed,valid){
    // Don't transfer a roster between different televisions, even in a reused Safari tab.
    players=[];format='practice';profilesChanged();cupStep=-1;mode='potions';ledger=[];
    saveLocal(key,restored);saveLocal(previousKey,null);saveLocal('wand-pass-play-v1',null);
-  }else if(!getLocal(key)&&restored)saveLocal(key,restored);
+  }else{
+   // Safari can resurrect an older sessionStorage when it discards a tab.
+   // Prefer a newer sealed game by the same display, but keep a final in-tab
+   // checkpoint if the asynchronous WebCrypto write had not yet completed.
+   const savedAt=raw=>{
+    try{
+     const snap=JSON.parse(raw);
+     if(!Array.isArray(snap?.players))return -1;
+     if(snap.savedAt===undefined)return 0;
+     const t=Number(snap.savedAt),now=Date.now();
+     return Number.isSafeInteger(t)&&t<=now+10000&&t+checkpointTTL>now?t:-1;
+    }catch{return -1}
+   };
+   const localTime=savedAt(getLocal(key));
+   if(localTime<0||savedAt(restored)>localTime)saveLocal(key,restored);
+  }
   saveLocal(owner,id);
   phoneVault={seed,cipher};
  }catch{}
 }
 function beforeControllerJoin(){
  if(stage!=='controller'&&currentScene==='cup'){
+  if(typeof pauseTournament==='function')pauseTournament();
   clearTimeout(timer);if(cleanupView){cleanupView();cleanupView=null}
   disconnectWand();stopCatch();by('quick-exit').hidden=true;
  }
  forgetWriter();
+}
+// Two tabs sharing one phone credential must not alternate control frames or
+// overwrite one another's tournament. A newly opened remote claims the role.
+const controllerOwnerSlot='hogwarts:controller:tab:18';
+let controllerOwner='',controllerRetired=false;
+function claimController(){
+ controllerRetired=false;
+ try{
+  controllerOwner=rnd(12);
+  localStorage.setItem(controllerOwnerSlot,controllerOwner);
+ }catch{controllerOwner=''}
+}
+function isCurrentController(){
+ if(tvApp||standaloneGame||!controllerOwner)return !controllerRetired;
+ try{return localStorage.getItem(controllerOwnerSlot)===controllerOwner}
+ catch{return true}
+}
+function checkControllerOwner(){
+ if(isCurrentController())return true;
+ if(controllerRetired)return false;
+ controllerOwner='';controllerRetired=true;
+ forgetWriter();beforeControllerJoin();stopPair();
+ saveLocal(sessionKey,null);saveLocal(key,null);
+ phoneWait('Пульт открыт в другой вкладке. Чтобы вернуться сюда, обновите эту страницу.');
+ return false;
 }
 
 // Never interpret markup or handlers supplied by the remote. Only render the game's display primitives.
@@ -5836,6 +6479,24 @@ const mirrorTags=new Set('button div h2 h3 p span section b strong small i ol li
 const mirrorAttrs=new Set('id class disabled hidden aria-pressed data-open data-delta data-dose-row data-value data-score data-review data-stir data-qty data-step data-mode data-level data-house-total data-player-total viewBox fill stroke opacity d cx cy rx ry x y width height r x1 x2 y1 y2 offset clip-path points preserveAspectRatio font-size font-weight pathLength text-anchor fill-rule stroke-linecap stroke-width stroke-linejoin stroke-dasharray stroke-dashoffset transform stop-color stop-opacity color style'.split(' '));
 const displayStyles=/^(?:--bg|--edgecolor|--tint|--(?:band|progress|fill|angle)|transform|width|height|left|top|opacity|visibility|display|background-color|color)$/;
 let nodes=[],indices=new WeakMap(),viewSender=0,viewForce=false,dirty=new Map();
+// A v18 receiver already has the deterministic SVG factories. Use small references
+// rather than repeatedly serializing hundreds of inert paths when a round changes.
+// References consume no patch index on either end. Only local markup is parsed.
+let mirrorCompact=false,mirrorArtBudget=0;
+function localArtRef(el){
+ const host=el.parentElement;
+ if(host?.id==='field')return 1;
+ if(host?.classList.contains('seeker-glove'))return 2;
+ if(host?.classList.contains('orb'))return host.classList.contains('decoy')?4:3;
+ if(host?.parentElement?.classList.contains('flight-foot'))return 3;
+ return 0;
+}
+function localArt(ref){
+ if(--mirrorArtBudget<0||!Number.isInteger(ref)||ref<1||ref>4)throw Error('Invalid illustration');
+ const host=document.createElement('div');
+ host.innerHTML=ref===1?flightSky():ref===2?seekerHand():flier(ref===4?'silver':'gold','tv');
+ return host.firstElementChild;
+}
 function setVisual(el,k,v){
  if(!mirrorAttrs.has(k)||!el)return;
  if(v===null){el.removeAttribute(k);return}
@@ -5855,7 +6516,12 @@ function setVisual(el,k,v){
 }
 function packTree(el){
  if(el.nodeType===3)return el.data;
+ if(el.id==='continueTurn')return 'Продолжите на телефоне.';
  if(!mirrorTags.has(el.localName)||el.classList.contains('air-panel')||el.id==='remoteCatch')return '';
+ if(mirrorCompact&&el.localName==='svg'){
+  const ref=localArtRef(el);
+  if(ref)return ref;
+ }
  indices.set(el,viewSender++);
  const attrs=[];
  for(const a of el.attributes)if(mirrorAttrs.has(a.name))attrs.push([a.name,a.value]);
@@ -5866,6 +6532,7 @@ function packTree(el){
 }
 function unpackTree(tree,svg=false,depth=0){
  if(typeof tree==='string')return document.createTextNode(tree);
+ if(typeof tree==='number'&&!svg)return localArt(tree);
  if(!Array.isArray(tree)||depth>45||nodes.length>12000)throw Error('Invalid tree');
  const [tag,attrs,kids]=tree;
  if(!mirrorTags.has(tag))throw Error('Unknown element');
@@ -5877,25 +6544,187 @@ function unpackTree(tree,svg=false,depth=0){
  return el;
 }
 function audienceMeta(){
- const play=['pass','cabinet','study','choose','cast','reveal','recall','mix','hunt'].includes(stage);
+ const play=['pass','cabinet','suspended','study','choose','cast','reveal','recall','mix','hunt'].includes(stage);
  const person=play?active():null;
  const totalsNow=totals();
  return {cup:isCup(),step:cupStep,round:Math.min(5,round),mode:play?mode:'',person,
   count:players.length,teams:totalsNow.teams.map(e=>[e.h,e.sum,e.count]),
   standing:person?totalsNow.individuals.find(e=>e.p===person)?.sum:0};
 }
+// Separate lossy, replaceable poses from reliable screen changes and results.
+// Only normalized display coordinates are sent. The phone keeps the original
+// timed points for grading and never waits for the TV before accepting input.
+const inkDigits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function inkPath(pts){
+ // One coordinate fits in 12 bits at 1/40 of the 100-unit canvas. Keep both
+ // endpoints and turns, elide near-straight intermediate points. A very long
+ // gesture is sampled down for display only, with a hard 512 character cap.
+ const n=pts.length;
+ if(!n)return '';
+ const put=x=>inkDigits[x>>6]+inkDigits[x&63];
+ const xy=([x,y])=>put(Math.round(x*40))+put(Math.round(y*40));
+ const step=Math.max(1,(n-1)/127);
+ let out=xy(pts[0]),a=pts[0];
+ for(let i=1;i<127&&Math.round(i*step)<n-1;i++){
+  const b=pts[Math.round(i*step)],c=pts[Math.min(n-1,Math.round((i+1)*step))];
+  const dx=c[0]-a[0],dy=c[1]-a[1],x=b[0]-a[0],y=b[1]-a[1];
+  const d=dx*dx+dy*dy,along=x*dx+y*dy;
+  if(d>0&&along>=0&&along<=d&&(x*dy-y*dx)**2<.009*d)continue;
+  out+=xy(b);a=b;
+ }
+ return n===1?out:out+xy(pts[n-1]);
+}
+function unpackInk(raw){
+ if(typeof raw!=='string'||raw.length>512||raw.length%4||/[^A-Za-z0-9_-]/.test(raw))return null;
+ const axis=i=>((inkDigits.indexOf(raw[i])<<6)|inkDigits.indexOf(raw[i+1]))/40;
+ let out='',x,y;
+ for(let i=0;i<raw.length;i+=4){
+  x=axis(i);y=axis(i+2);
+  if(x>100||y>100)return null;
+  out+=(i?' ':'')+x+','+y;
+ }
+ return {out,x,y};
+}
+function isMotionAttr(el,k){
+ if(stage==='hunt'){
+  if(k==='data-open'&&el.id==='catchBand')return true;
+  if(k==='style')return el.id==='hand'||el.id==='handHalo'||el.id==='bar'||el.classList.contains('orb');
+  if(k==='class')return el.id==='hand'||el.id==='handHalo';
+  return el.id==='flight-time'&&k==='#';
+ }
+ if(stage==='cast')return el.id==='trail'&&k==='points'||el.id==='tip'||
+  el.classList.contains('air-pointer')&&(k==='style'||k==='class');
+ if(stage==='study'||stage==='spellReview')return el.id==='spell-star'||el.id==='tip'||
+  el.id==='spell-sweep'&&k==='stroke-dashoffset'||el.id==='bar'&&k==='style';
+ return stage==='pass'&&el.id==='aimPreview'&&k==='style';
+}
+function motionPose(){
+ const point=el=>el?[Math.round(parseFloat(el.style.left)*100),Math.round(parseFloat(el.style.top)*100)]:[0,0];
+ const bar=()=>Math.round(10000*(by('bar')?.style.transform.match(/scaleX\(([^)]+)\)/i)?.[1]??1));
+ if(stage==='pass'&&by('aimPreview'))return [0,...point(by('aimPreview'))];
+ if(stage==='hunt'){
+  const h=by('hand'),gate=by('catchBand');
+  const flags=(h?.classList.contains('ready')?1:0)|(h?.classList.contains('clenched')?2:0)|(gate?.dataset.open==='true'?4:0);
+  const m=[1,...point(h),flags,bar()];
+  for(const orb of app.querySelectorAll('#field .orb')){
+   // Match both WebKit/Chromium's normalized CSS and the initial inline transform.
+   const xy=orb.style.transform.match(/translate3d\(\s*([^,%]+)%\s*,\s*([^,%]+)%/i);
+   if(!xy)break;
+   m.push(Math.round(100*xy[1]),Math.round(100*xy[2]));
+  }
+  return m;
+ }
+ if(stage==='cast'&&spellState){
+  const cursor=app.querySelector('#pad .air-pointer');
+  return [2,...point(cursor),cursor?cursor.classList.contains('air-ink')?2:1:0,inkPath(spellState.trail)];
+ }
+ if(stage==='study'||stage==='spellReview'){
+  const dot=id=>{
+   const el=by(id);
+   return ['cx','cy','opacity'].map(k=>Math.round(100*el.getAttribute(k)));
+  };
+  return [3,...dot('spell-star'),...dot('tip'),Math.round(100*by('spell-sweep').getAttribute('stroke-dashoffset')),bar()];
+ }
+ return null;
+}
+let poseTimer=0,poseTail=0,poseStamp=-Infinity,aimStamp=-Infinity,poseNumber=0,receivedPose=0,lastPoseFields=null;
+function clearMotion(){
+ clearTimeout(poseTimer);clearTimeout(poseTail);poseTimer=poseTail=poseNumber=0;poseStamp=aimStamp=-Infinity;lastPoseFields=null;
+}
+function scheduleMotion(aim){
+ const direct=motionDirect();
+ // A new hand sample takes priority over a timer for a moving target or ink
+ // refresh. Keep a single pending timer and cap even 120 Hz sensors at ~60 Hz.
+ if(poseTimer){
+  if(!aim||!direct)return;
+  clearTimeout(poseTimer);poseTimer=0;
+ }
+ const v=viewVersion,page=stage;
+ const flush=()=>{
+  poseTimer=0;
+  if(!usingRemote()||!motionReady()||v!==viewVersion||page!==stage||viewForce)return;
+  const m=motionPose();
+  if(!m)return;
+  // One orientation event can mutate the pointer immediately, then the same
+  // point is written to the SVG path by requestAnimationFrame a moment later.
+  if(lastPoseFields?.length===m.length&&m.every((v,i)=>v===lastPoseFields[i]))return;
+  lastPoseFields=m;
+  poseStamp=performance.now();
+  if(aim)aimStamp=poseStamp;
+  const pose={v,n:++poseNumber,m};
+  sendMotion(pose);
+  // A lost final datagram must not leave the pointer stranded or stale ink on
+  // screen. Send only the last pose once after the finger/sensor has gone idle.
+  clearTimeout(poseTail);
+  poseTail=setTimeout(()=>{
+   if(v===viewVersion&&page===stage&&usingRemote()&&motionReady()&&sendView&&pose.n===poseNumber)
+    sendView({ver:v,pose});
+  },motionDirect()?150:300);
+ };
+ const now=performance.now();
+ const wait=!direct?32+poseStamp-now:aim?16+aimStamp-now:Math.max(16+poseStamp,20+aimStamp)-now;
+ if(wait<=0)flush();
+ else poseTimer=setTimeout(flush,Math.ceil(wait));
+}
+function drawMotion(pose){
+ if(!tvApp||!spectator||currentScene!=='cup'||pose?.v!==viewVersion||
+    !Number.isSafeInteger(pose.n)||pose.n<=receivedPose||!Array.isArray(pose.m))return;
+ const m=pose.m,page=document.body.dataset.page;
+ if(m.length>13||!m.every((n,i)=>m[0]===2&&i===4||Number.isSafeInteger(n)&&Math.abs(n)<=150000))return;
+ const point=el=>{
+  if(!el||m[1]<0||m[1]>10000||m[2]<0||m[2]>10000)return;
+  el.style.left=m[1]/100+'%';el.style.top=m[2]/100+'%';
+ };
+ const bar=n=>{const el=by('bar');if(el)el.style.transform='scaleX('+Math.max(0,Math.min(1,n/10000))+')'};
+ if(m[0]===0&&m.length===3&&page==='pass')point(by('aimPreview'));
+ else if(m[0]===1&&m.length>=5&&m.length%2&&page==='hunt'){
+  const flags=m[3],gate=by('catchBand'),clock=by('flight-time');
+  for(const el of [by('hand'),by('handHalo')])if(el){
+   point(el);el.classList.toggle('ready',!!(flags&1));
+  }
+  by('hand')?.classList.toggle('clenched',!!(flags&2));
+  if(gate)gate.dataset.open=String(!!(flags&4));
+  bar(m[4]);
+  const text=(Math.ceil(m[4]/200)/10).toFixed(1).replace('.',',')+' с';
+  if(clock&&clock.textContent!==text)clock.textContent=text;
+  let i=5;
+  for(const orb of app.querySelectorAll('#field .orb')){
+   if(i>=m.length)break;
+   orb.style.transform='translate3d('+m[i++]/100+'%,'+m[i++]/100+'%,0)';
+  }
+ }else if(m[0]===2&&m.length===5&&page==='cast'){
+  const ink=unpackInk(m[4]),line=by('trail'),tip=by('tip'),cursor=app.querySelector('#pad .air-pointer');
+  if(!ink||!line||!tip)return;
+  if(cursor){point(cursor);cursor.classList.toggle('air-ink',m[3]===2)}
+  if(line.getAttribute('points')!==ink.out)line.setAttribute('points',ink.out);
+  tip.setAttribute('opacity',ink.out?'1':'0');
+  if(ink.out){tip.setAttribute('cx',ink.x);tip.setAttribute('cy',ink.y)}
+ }else if(m[0]===3&&m.length===9&&['study','spellReview'].includes(page)){
+  const dot=(el,i)=>{if(el)for(const k of ['cx','cy','opacity'])el.setAttribute(k,m[i++]/100)};
+  dot(by('spell-star'),1);dot(by('tip'),4);
+  by('spell-sweep')?.setAttribute('stroke-dashoffset',m[7]/100);bar(m[8]);
+ }else return;
+ receivedPose=pose.n;
+}
 function broadcast(force=false){
  if(!usingRemote()||!sendView)return;
- if(liveSocket?.bufferedAmount>115000){viewForce=true;scheduleDelta();return}
+ if(liveSocket?.bufferedAmount>115000&&!(typeof motionDirect==='function'&&motionDirect())){viewForce=true;scheduleDelta();return}
  if(force||viewForce){
+  clearMotion();
   viewForce=false;dirty.clear();indices=new WeakMap();viewSender=0;
+  mirrorCompact=typeof motionReady==='function'&&motionReady()&&['pass','hunt'].includes(stage);
   // Keep registration private until confirmed. Only send game screens, never setup or codes.
   const wait=['form','home','roster'].includes(stage);
   const tree=wait?null:packTree(app.firstElementChild);
-  sendView({full:true,ver:++viewVersion,page:wait?'staging':stage==='cabinet'?'pass':stage,tree,meta:audienceMeta()});
+  sendView({full:true,ver:++viewVersion,page:wait?'staging':['cabinet','suspended'].includes(stage)?'pass':stage,tree,meta:audienceMeta()});
  }else if(dirty.size){
   const patch=[];
-  dirty.forEach((props,el)=>{for(const attr of props)patch.push([indices.get(el),attr,attr==='#'?el.textContent:el.getAttribute(attr)])});
+  dirty.forEach((props,el)=>{
+   for(const attr of props){
+    const value=attr==='#'?el.textContent:attr==='@'?Array.from(el.children,c=>el.id==='pips'?c.className:c.textContent):el.getAttribute(attr);
+    patch.push([indices.get(el),attr,value]);
+   }
+  });
   dirty.clear();sendView({ver:viewVersion,patch});
  }
 }
@@ -5919,17 +6748,31 @@ let observerTV=null;
 function watchPhone(){
  observerTV=new MutationObserver(changes=>{
   if(!usingRemote()||['home','form','roster'].includes(stage))return;
+  const fast=typeof motionReady==='function'&&motionReady();
+  let motion=false,aim=false;
   for(const ch of changes){
    const el=ch.target.nodeType===3?ch.target.parentElement:ch.target;
-   if(!el||el.closest('.air-panel,#remoteCatch'))continue;
+   // show() already queues a forced frame after it has mounted the entire page.
+   if(!el||el===app||el.closest('.air-panel,#remoteCatch'))continue;
    if(!indices.has(el)){viewForce=true;break}
-   const key=ch.type==='attributes'?ch.attributeName:'#';
-   if(key==='#'&&el.childElementCount){viewForce=true;break}
-   if(key!=='#'&&!mirrorAttrs.has(key))continue;
+   let key=ch.type==='attributes'?ch.attributeName:'#';
+   if(fast&&isMotionAttr(el,key)){
+    motion=true;
+    if(key==='style'&&(el.id==='hand'||el.id==='aimPreview'||el.classList.contains('air-pointer')))aim=true;
+    continue;
+   }
+   if(key==='#'&&el.childElementCount){
+    // These are the only dynamic child lists inside a flight. Reconstruct
+    // the fixed structure locally, never send an entire arena for a score.
+    if(fast&&stage==='hunt'&&(el.id==='pips'||el.id==='flight-message'))key='@';
+    else{viewForce=true;break}
+   }
+   if(key!=='#'&&key!=='@'&&!mirrorAttrs.has(key))continue;
    if(!dirty.has(el))dirty.set(el,new Set());
    dirty.get(el).add(key);
   }
-  scheduleDelta();
+  if(motion&&!viewForce)scheduleMotion(aim);
+  if(dirty.size||viewForce)scheduleDelta();
  });
  observerTV.observe(app,{subtree:true,childList:true,attributes:true,characterData:true});
  app.addEventListener('scroll',e=>{
@@ -5956,7 +6799,7 @@ function drawView(data){
   if(data?.end){waitForPlayer('Игра отключена','Закройте это окно.');return}
   if(data?.full===true){
    if(!/^(staging|hub|pass|study|choose|cast|spellReview|reveal|recall|mix|review|hunt|flightReview|scores|standings|final)$/.test(data.page))return;
-   nodes=[];viewVersion=data.ver;
+   nodes=[];viewVersion=data.ver;receivedPose=0;mirrorArtBudget=8;
    document.body.dataset.page=data.page;
    if(data.page==='staging'){
     app.innerHTML=`<div class="flow centre"><div class="waiting-icon">${cupIcon()}</div><h2>${data.meta.count?'Участников в списке · '+Number(data.meta.count):'Собираем команду'}</h2><p class="help">Выберите режим и добавьте игроков на телефоне.</p></div>`;
@@ -5969,10 +6812,17 @@ function drawView(data){
    if(app.querySelector('.air-pointer')&&by('cast-hint'))by('cast-hint').textContent='Наведите огонёк и зажмите кнопку на телефоне.';
    app.inert=true;app.scrollTop=0;
   }else if(data?.ver===viewVersion){
+   if(data.pose){drawMotion(data.pose);return}
    if(Number.isFinite(data.scroll)){const box=app.querySelector('.rows,.board-scroll');if(box)box.scrollTop=data.scroll*(box.scrollHeight-box.clientHeight);return}
    for(const [idx,k,v] of data.patch){
     const el=nodes[idx];if(!Number.isInteger(idx)||!el)continue;
     if(k==='#'&&typeof v==='string')el.textContent=v;
+    else if(k==='@'&&document.body.dataset.page==='hunt'&&Array.isArray(v)){
+     if(el.id==='pips'&&v.length===5&&v.every(c=>['','caught','lost','current'].includes(c)))
+      el.replaceChildren(...v.map(c=>{const dot=document.createElement('i');dot.className=c;return dot}));
+     if(el.id==='flight-message'&&v.length===2&&v.every(t=>typeof t==='string'&&t.length<160))
+      el.replaceChildren(...v.map((t,i)=>{const label=document.createElement(i?'span':'strong');label.textContent=t;return label}));
+    }
     else setVisual(el,k,v);
    }
   }
@@ -5981,6 +6831,41 @@ function drawView(data){
 
 // One controller per paired phone. Display commands contain no raw motion data.
 let activePad=null;
+// The badge belongs to the phone menu. Nothing is observed by the mirrored game tree.
+function pairBadge(path,stats={}){
+ if(tvApp)return;
+ const el=by('pad-route');
+ const direct=path==='direct',relay=path==='relay';
+ const route=direct?'Напрямую':relay?'Через сервер':'Подключаемся…';
+ const measured=(direct||relay)&&Number.isFinite(stats.rtt)&&stats.rtt>=0;
+ const ms=measured?Math.round(stats.rtt)+' мс':'';
+ if(el)el.textContent='ТВ · '+route+(ms?' · '+ms:'');
+ if(!by('pairDetails')?.open)return;
+ by('pairKind').textContent=route;
+ by('pairTime').textContent=ms||'';
+ const tips=direct?'Телефон передаёт движения прямо на ТВ.':
+    relay?'Для прямой связи подключите оба устройства к одной домашней сети. Если ТВ отстаёт, смотрите на руку и след взмаха на телефоне.':
+    'Оставьте игру на ТВ открытой. Пульт повторит попытку автоматически.';
+ const rtt=measured?(stats.via==='server'?' Показано время запроса к серверу.':' Показано время обмена с ТВ туда и обратно без отрисовки кадра.'):'';
+ by('pairAdvice').textContent=tips+rtt;
+ const saved=typeof durableSession==='function'&&durableSession();
+ by('pairReturn').textContent=saved?
+  'Сохраните эту страницу в закладках. В течение 4 часов с момента создания кода достаточно открыть её в том же браузере. Позже понадобится новый код.':
+  'Для возврата без нового кода разрешите хранение данных сайта и используйте обычную вкладку.';
+}
+window.updatePairBadge=pairBadge;
+function installBadge(){
+ const link=by('pad-link'),panel=by('pairDetails');
+ if(!link||!panel)return;
+ const refresh=()=>{
+  const stats=typeof linkStats==='function'?linkStats():{};
+  pairBadge(stats.path||document.body.dataset.link,stats);
+ };
+ link.onclick=()=>{if(!panel.open)panel.showModal();refresh()};
+ by('pairDismiss').onclick=()=>panel.close();
+ by('pairForget').onclick=()=>{panel.close();disconnectController()};
+ refresh();
+}
 function cleanupPad(){
  const old=activePad;activePad=null;
  old?.destroy();
@@ -6015,11 +6900,16 @@ function renderPad(scene){
    ['atlas','Атлас 2D','Иллюстрации и истории',symbol('atlas')],
    ['map','Карта Мародёров','Этажи и переходы',symbol('map')]
   ];
-  node.innerHTML=`<div class="pad-welcome"><div class="pad-paired">Пульт подключён к ТВ</div><h2>Хогвартс</h2></div>
+  node.innerHTML=`<div class="pad-welcome"><button type="button" class="pad-paired" id="pad-link" aria-haspopup="dialog"><span id="pad-route">Связь с ТВ</span>${symbol('next')}</button><h2>Хогвартс</h2></div>
    <div class="pad-choices">${cards.map(([id,title,caption,art])=>`<button type="button" id="pad-open-${id}" data-open="${id}">
    <span class="pad-pic">${art}</span><span><strong>${title}</strong><small>${caption}</small></span>${symbol('next')}</button>`).join('')}</div>`;
   node.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>send('open',{scene:el.dataset.open}));
-  activePad={node,scene,destroy(){dead=true;node.remove()}};
+  installBadge();
+  activePad={node,scene,destroy(){
+   dead=true;
+   if(by('pairDetails')?.open)by('pairDetails').close();
+   node.remove();
+  }};
   return;
  }
  const text={walk:'Прогулка',map:'Карта',atlas:'Атлас 2D',back:'Назад',home:'Меню',cursor:'Курсор',up:'Выше',down:'Ниже',prev:'Назад',next:'Далее'};
@@ -6295,12 +7185,13 @@ function appFocus(){
  });
 }
 function tvBack(popped=false){
+ if(!popped&&castleFrame&&(walkOverlay||watchingStory)&&currentScene==='walk'){deliverToCastle({action:'back'});return}
  if(!spectator&&stage!=='home'){
   if(popped)try{history.pushState({scene:'cup'},'','#tournament')}catch{}
   if(stage==='cabinet'){pass();return}
   if(by('alertbox').open){by('alertbox').close('cancel');return}
   if(inRace()){
-   ask('Вернуться в главное меню?','Турнир останется на текущем этапе до закрытия приложения. Таймеры продолжают идти.','Выйти',()=>{stash();launcher();pairStart()});
+   ask('Вернуться в главное меню?','Этап и очки сохранятся. Таймер остановится.','Выйти',()=>{pauseTournament();launcher();pairStart()});
    return;
   }
   if(stage==='form'&&by('cancel'))by('cancel').click();
@@ -6343,8 +7234,9 @@ function installKeys(){
    }
    if(e.key.startsWith('Arrow')){
     e.preventDefault();
-    const primary=syncDialog.querySelector('#syncConfirm,#relink');
-    (primary&&document.activeElement!==primary?primary:by('syncClose')).focus();
+    const options=[by('syncClose'),syncDialog.querySelector('#syncConfirm,#relink'),by('syncForget')].filter(Boolean);
+    const dir=['ArrowUp','ArrowLeft'].includes(e.key)?-1:1;
+    options[(options.indexOf(document.activeElement)+options.length+dir)%options.length].focus();
    }else if(held(e)){
     e.preventDefault();
     if(!e.repeat&&syncDialog.contains(document.activeElement))document.activeElement.click();
@@ -6357,7 +7249,7 @@ function installKeys(){
    else (by('lostLink')||by('cupSync'))?.focus({preventScroll:true});
    return;
   }
-  if(spectator&&held(e)&&e.target.matches?.('#relink,#lostLink')){
+  if(spectator&&held(e)&&e.target.matches?.('#relink,#lostLink,#tvMode,#tvMeter,#walk,#playCup,#atlas,#mapTV')){
    e.preventDefault();if(!e.repeat)e.target.click();return;
   }
   if(by('alertbox').open){
@@ -6393,8 +7285,11 @@ function installKeys(){
   e.preventDefault();
   const origin=e.target;
   const routes={walk:{ArrowDown:'playCup'},playCup:{ArrowUp:'walk',ArrowDown:'atlas'},
-    atlas:{ArrowRight:'mapTV',ArrowUp:'playCup',ArrowDown:'relink'},
-    mapTV:{ArrowLeft:'atlas',ArrowUp:'playCup',ArrowDown:'relink'},relink:{ArrowUp:'mapTV'}};
+    atlas:{ArrowRight:'mapTV',ArrowUp:'playCup',ArrowDown:by('tvMode')?'tvMode':'relink'},
+    mapTV:{ArrowLeft:'atlas',ArrowUp:'playCup',ArrowDown:by('tvMeter')?'tvMeter':'relink'},
+    tvMode:{ArrowUp:'atlas',ArrowRight:'tvMeter',ArrowDown:'relink'},
+    tvMeter:{ArrowUp:'mapTV',ArrowLeft:'tvMode',ArrowDown:'relink'},
+    relink:{ArrowUp:by('tvMode')?'tvMode':'mapTV'}};
   const next=routes[origin.id]?.[e.key];
   if(next&&by(next)){by(next).focus();return}
   if(!allButtons.includes(origin)){allButtons[0].focus();return}
@@ -6413,21 +7308,26 @@ function installKeys(){
 }
 
 const sceneStorage='tv-scene-7';
-let walkOverlay=false,castleFrame=null,castleTimeout=0,qrInfo=null,loadTicket=0;
+let watchingStory=false,walkOverlay=false,castleFrame=null,castleTimeout=0,qrInfo=null,loadTicket=0;
 // Keep the QR dialog outside the castle iframe and the read-only tournament mirror.
 // Native Back must dismiss it without unloading the current game.
-let syncDialog=null,syncPopping=false;
+let syncDialog=null,syncPopping=false,leaveAfterSync=false;
 function closeSync(popped=false){
  const d=syncDialog;
  if(!d)return;
  syncDialog=null;
  const panel=d.querySelector('#syncPanel');
- if(panel&&by('pairCard'))by('pairCard').replaceChildren(...panel.childNodes);
+ if(offlineTV&&!pairedTV&&!readSession()?.joined){
+  // Abort pending enrollment as well as the mailbox's retry timer.
+  qrInfo=null;stopPair(true);by('lostLink')?.remove();
+  localControls();
+ }else if(panel&&by('pairCard'))by('pairCard').replaceChildren(...panel.childNodes);
  d.close();d.remove();
+ if(!panel&&pairedTV&&currentScene==='cup')sendScene();
  if(!popped&&history.state?.phoneSync){
   syncPopping=true;history.back();
  }
- const focus=by('lostLink')||castleFrame||by('cupSync')||by('relink')||by('walk');
+ const focus=castleFrame||by('cupSync')||by('lostLink')||by('relink')||by('walk');
  focus?.focus({preventScroll:true});
 }
 function openSync(){
@@ -6441,6 +7341,7 @@ function openSync(){
  const close=by('syncClose');
  d.oncancel=e=>{e.preventDefault();closeSync()};
  close.onclick=()=>closeSync();
+ const remembered=pairedTV||readSession()?.joined;
  function requestCode(){
   by('pairCard')?.replaceChildren();
   by('syncBody').innerHTML='<div id="syncPanel" aria-live="polite"></div>';
@@ -6449,17 +7350,31 @@ function openSync(){
   if(!pairedTV&&qrInfo)displayPairCode(qrInfo);
   else restartPair();
  }
- if(pairedTV){
-  by('syncBody').innerHTML=`<p>Текущий пульт отключится. Чтобы продолжить, отсканируйте новый код тем же телефоном.</p>
-   <button type="button" id="syncConfirm" class="primary">Показать QR-код</button>`;
+ if(remembered){
+  by('syncTitle').textContent='Подключение телефона';
+  by('syncBody').innerHTML=`<p>Откройте пульт в том же браузере. Автоподключение действует до 4 часов с момента создания кода.</p>
+   <p>Новый код отключит прежний пульт. Игра сохранится на этом телефоне до 24 часов.</p>
+   <button type="button" id="syncConfirm" class="primary">Новый QR-код</button>
+   <button type="button" id="syncForget" class="secondary">Забыть телефон</button>`;
   by('syncConfirm').onclick=requestCode;
+  const forget=by('syncForget');
+  forget.onclick=()=>{
+   forget.textContent='Забыть и удалить доступ к игре?';
+   forget.onclick=()=>{
+    stopPair(true);forgetDisplay();qrInfo=null;by('lostLink')?.remove();
+    leaveAfterSync=currentScene==='cup'&&history.state?.phoneSync;
+    closeSync();if(currentScene==='cup'&&!leaveAfterSync)returnHome();
+    else if(currentScene==='menu'&&offlineTV)localControls();
+   };
+  };
  }
  // Embedded TV panels share the parent history with sibling frames. Only
  // a standalone tab or Android WebView should claim a native Back entry.
  if(window.top===window)try{history.pushState({phoneSync:true},'','#sync')}catch{}
  d.showModal();
  close.focus({preventScroll:true});
- if(!pairedTV)requestCode();
+ if(!remembered)requestCode();
+ else if(pairedTV&&currentScene==='cup')sendScene();
 }
 function setPairCard(html){
  const el=syncDialog?.querySelector('#syncPanel')||by('pairCard');if(!el)return;
@@ -6469,55 +7384,97 @@ function setPairCard(html){
  if(b){b.onclick=b.hasAttribute('data-sync')?openSync:restartPair;
  if(restoreFocus)b.focus({preventScroll:true})}
 }
+const mailKey='tv.mail.v12';
+const mailIDs=['antechamber','fatlady','owlery','post','mcgonagall'];
+const foundMail=new Set();
+const localValue=(key,otherwise='')=>{try{return localStorage.getItem(key)||otherwise}catch{return otherwise}};
+function readMail(ids){
+ if(Array.isArray(ids))for(const id of mailIDs)if(ids.slice(0,16).includes(id))foundMail.add(id);
+}
+try{readMail(JSON.parse(localValue(mailKey,'[]')))}catch{}
+const extraKeys=['gryffindor1','gryffindor2','slytherin1','slytherin2','ravenclaw1','ravenclaw2','hufflepuff1','hufflepuff2','meal','echo','track'];
+const extraFound=new Set(localValue('tv.extra.v17').split(',').filter(k=>extraKeys.includes(k)));
+let soundOn=localValue('tv.ambient.v17','1')==='1';
+const tvProfiles=['auto','smooth','fhd','detail'],profileNames=['Авто','Плавность','Full HD','Детали'];
+let tvMode=Math.max(0,tvProfiles.indexOf(localValue('tv.mode.v12'))),tvMeter=localValue('tv.meter.v12')==='1';
+function localControls(){
+ stateOfLink('offline');screenControls();
+}
+function screenControls(title='',help=''){
+ setPairCard(`<div class="tv-local"><b>${title||'Пульт телевизора'}</b><p ${title?'':'id="tvRenderHint"'}>${help}</p>
+ <div class="tv-setup"><button class="secondary" id="tvMode"></button><button class="secondary" id="tvMeter"></button></div>
+ <button id="relink" class="secondary" data-sync>${title?'Подключение телефона':'Подключить телефон'}</button></div>`);
+ const profile=by('tvMode'),meter=by('tvMeter');
+ if(!profile||!meter)return;
+ const paint=()=>{
+  const note=by('tvRenderHint');
+  if(note)note.textContent=[
+   'До 1080p. При нагрузке сначала упрощаются эффекты, затем меняется разрешение.',
+   'До 720p. Для слабых приставок и быстрого поворота камеры.',
+   'Цель 1080p без снижения разрешения. В тяжёлых сценах частота кадров может падать.',
+   'До 4K. Рельеф, блики и свет свечей. Для мощных устройств.'
+  ][tvMode];
+  profile.textContent='Графика · '+profileNames[tvMode];
+  meter.textContent='Счётчик кадров · '+(tvMeter?'вкл':'выкл');
+ };
+ profile.onclick=()=>{tvMode=(tvMode+1)%tvProfiles.length;paint();try{localStorage.setItem('tv.mode.v12',tvProfiles[tvMode])}catch{}};
+ meter.onclick=()=>{tvMeter=!tvMeter;paint();try{localStorage.setItem('tv.meter.v12',tvMeter?'1':'0')}catch{}};
+ paint();
+}
 function restartPair(){
  qrInfo=null;stopPair(true);setPairCard('<p>Готовим новый код…</p>');
  if(syncDialog)by('syncClose').focus({preventScroll:true});
- pairStart();
+ pairStart(null,true);
 }
 function displayPairCode(info){
  qrInfo=info;
- const target=controllerPage+'?v=9.1#play='+info.room+'.'+info.seed;
+ const target=controllerPage+'?v=18#play='+info.room+'.'+info.seed;
  setPairCard(`<a id="phoneLink" class="pair-qr" tabindex="-1" href="${esc(target)}" aria-label="Подключить пульт" referrerpolicy="no-referrer">${pairingQR(target)}</a>
-  <div><b>Телефон как пульт</b><p>Наведите камеру на код, чтобы управлять прогулкой и турниром.</p><button id="relink" class="link">Обновить код</button></div>`);
+  <div><b>Телефон как пульт</b><p>Сканируйте код. После подключения пульт запомнится на срок до 4 часов.</p><button id="relink" class="link">Обновить код</button></div>`);
  const link=by('phoneLink');if(link)link.onclick=e=>e.preventDefault();
 }
 function pairOffline(){
  qrInfo=null;
+ if(offlineTV){
+  stopPair();saveLocal(sessionKey,null);stateOfLink('offline');
+  setPairCard('<div><b>Не удалось подключить телефон</b><p>Проверьте интернет или закройте окно и играйте с пультом ТВ.</p><button class="link" id="relink">Повторить</button></div>');
+  return;
+ }
  setPairCard('<div><b>Подключаем пульт…</b><p>Проверьте интернет. На ТВ уже можно играть.</p><button class="link" id="relink">Повторить</button></div>');
 }
 function pairConnected(){
  qrInfo=null;
  by('lostLink')?.remove();
  if(syncDialog)closeSync();
- setPairCard('<div><b>Телефон подключён</b><p>Если вы закрыли пульт на телефоне, получите новый QR-код.</p><button class="secondary" data-sync id="relink">Синхронизировать пульт</button></div>');
+ screenControls('Телефон подключён','Открывайте пульт в том же браузере. Автоподключение действует до 4 часов.');
 }
-function pairInterrupted(expired=false){
+function pairInterrupted(expired=false,sleep=false){
  qrInfo=null;
  if(syncDialog?.querySelector('#syncPanel')){
   if(expired)restartPair();
   return;
  }
  if(currentScene==='menu'){
-  if(expired)return restartPair();
-  setPairCard('<div><b>Ждём пульт</b><p>Вернитесь в Safari или отсканируйте новый код.</p><button id="relink" data-sync class="secondary">Синхронизировать пульт</button></div>');
+  if(expired)return offlineTV?localControls():restartPair();
+  screenControls('Ждём пульт','Откройте пульт в том же браузере. Подключение восстановится автоматически.');
   return;
  }
  if(castleFrame)deliverToCastle({action:'stop'});
  if(!by('lostLink')){
   const b=document.createElement('button');b.id='lostLink';
-  b.textContent='Связь прервалась · ОК — подключить телефон';
   b.onclick=openSync;document.body.append(b);b.focus({preventScroll:true});
  }
+ by('lostLink').textContent=expired?'ОК · Новый QR-код для продолжения':sleep?'Пауза · Откройте пульт на телефоне':'Ждём пульт · ОК — подключение · Назад — меню';
 }
 function launcher(){
  by('cupSync')?.remove();
  if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  if(!spectator)stash();
- spectator=true;currentScene='menu';saveLocal(sceneStorage,'menu');closeCastle();by('lostLink')?.remove();
+ spectator=true;currentScene='menu';saveLocal(sceneStorage,'menu');flushPair();closeCastle();by('lostLink')?.remove();
  clearTimeout(timer);if(cleanupView){cleanupView();cleanupView=null}
  disconnectWand();stopCatch();stage='tv-menu';
  renderTV(viewTitle('Хогвартс','Выберите занятие')+
- tvAction('walk',doorArt,'Прогулка по замку','Залы, переходы и окрестности')+
+ tvAction('walk',doorArt,'Прогулка по замку',foundMail.size?'Печати в письмах · '+foundMail.size+' из 5':'Залы, переходы и окрестности')+
  tvAction('playCup',cupIcon(),'Турнир волшебников','Тренировка и кубок факультетов','amber')+
  `<div class="tv-tabs"><button class="secondary" id="atlas">Атлас 2D</button><button class="secondary" id="mapTV">Карта Мародёров</button></div>
  <div id="pairCard"><p>Готовим QR-код для телефона…</p></div>`,'walk');
@@ -6525,14 +7482,15 @@ function launcher(){
  if(pairedTV){pairConnected();sendScene()}
  else if(qrInfo)displayPairCode(qrInfo);
  else if(readSession()?.joined)pairInterrupted();
+ else if(offlineTV)localControls();
 }
 function rememberScene(scene){
- currentScene=scene;saveLocal(sceneStorage,scene);
+ currentScene=scene;saveLocal(sceneStorage,scene);flushPair();
  if(!location.hash)try{history.pushState({scene},'','#remote')}catch{}
  document.body.dataset.scene=scene;
 }
 function sendScene(){
- if(pairedTV)commandOut?.({action:'scene',scene:currentScene,overlay:walkOverlay,resume:tvResumeKey()});
+ if(pairedTV)commandOut?.({action:'scene',scene:currentScene,overlay:walkOverlay,resume:tvResumeKey(),sleep:pageAsleep||!!syncDialog});
 }
 function openScene(scene,resume=false){
  if(!['walk','atlas','map','cup'].includes(scene))return;
@@ -6540,9 +7498,10 @@ function openScene(scene,resume=false){
  if(scene==='cup'){
   if(pairedTV||resume){
    stage='cinema';spectator=true;
-   renderTV(viewTitle('Турнир волшебников','Выберите режим на телефоне')+'<p class="tv-copy">Здесь будут видны испытания и очки всех участников.</p>','');
+   renderTV(viewTitle('Турнир волшебников',resume?'Возвращаемся в игру':'Выберите режим на телефоне')+
+    '<p class="tv-copy">'+(resume?'Откройте пульт в прежнем браузере. Кнопка «Назад» вернёт вас в меню.':'Здесь будут видны испытания и очки всех участников.')+'</p>','');
    const sync=document.createElement('button');
-   sync.id='cupSync';sync.textContent='ОК · Синхронизировать пульт';sync.onclick=openSync;
+   sync.id='cupSync';sync.textContent='ОК · Подключение телефона';sync.onclick=openSync;
    document.body.append(sync);
    sendScene();
   }else{
@@ -6556,6 +7515,7 @@ function deliverToCastle(cmd){
  castleFrame?.contentWindow?.postMessage({...cmd,kind:'castle-input'},'*');
 }
 function closeCastle(){
+ watchingStory=false;
  walkOverlay=false;
  clearTimeout(castleTimeout);loadTicket++;
  deliverToCastle({action:'stop'});
@@ -6566,23 +7526,34 @@ function beginCastle(scene){
  stage='explore';
  const host=document.createElement('div');
  host.id='castleShell';
- host.innerHTML='<iframe id="castlePanel" title="Хогвартс" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe><div id="castleMsg">Открываем Хогвартс…</div><div id="tvPointer" hidden></div>';
+ host.innerHTML='<iframe id="castlePanel" title="Хогвартс" sandbox="allow-scripts allow-pointer-lock" allow="autoplay" referrerpolicy="no-referrer"></iframe><div id="castleMsg">Открываем Хогвартс…</div><div id="tvPointer" hidden></div>';
  document.body.classList.add('in-castle');document.body.append(host);
  const snap=++loadTicket,frame=castleFrame=by('castlePanel');
  const fallback=()=>{
   if(loadTicket!==snap||!by('castleMsg'))return;
-  by('castleMsg').innerHTML='<div><p>Не удалось загрузить замок. Проверьте интернет.</p><button class="secondary" id="retryCastle">Повторить</button><button class="secondary" id="homeCastle">Главное меню</button></div>';
+  by('castleMsg').innerHTML='<div><p>Не удалось загрузить замок.'+(offlineTV?'':' Проверьте интернет.')+'</p><button class="secondary" id="retryCastle">Повторить</button><button class="secondary" id="homeCastle">Главное меню</button></div>';
   by('retryCastle').onclick=()=>{closeCastle();beginCastle(scene)};
   by('homeCastle').onclick=returnHome;by('retryCastle').focus();
  };
  castleTimeout=setTimeout(fallback,24000);
  const source=devPair&&viewQuery.has('fixture')?castleHTML.replaceAll(pages,location.origin+'/castle-fixture/'):castleHTML;
- frame.srcdoc=source.replace('data-castle-start="walk"','data-castle-start="'+scene+'"');
+ frame.srcdoc=source.replace('data-castle-start="walk"','data-castle-start="'+scene+'" data-tv-profile="'+tvProfiles[tvMode]+'" data-tv-meter="'+Number(tvMeter)+'" data-tv-audio="'+Number(soundOn)+'" data-tv-extras="'+[...extraFound].join(',')+'"');
 }
 function fromPhone(cmd){
- if(!tvApp||!pairedTV||!spectator||syncDialog)return;
+ if(!tvApp||!pairedTV||!spectator)return;
  const a=cmd.action;
- if(a==='hello'){sendScene();return}
+ if(syncDialog){if(a==='hello')sendScene();return}
+ if(a==='sleep'){
+  if(cmd.value===true)pairInterrupted(false,true);
+  else{by('lostLink')?.remove();if(currentScene==='menu')pairConnected()}
+  return;
+ }
+ if(a==='hello'){
+  if(cmd.sleep===true)pairInterrupted(false,true);
+  else{by('lostLink')?.remove();if(currentScene==='menu')pairConnected()}
+  sendScene();return;
+ }
+ if(pageAsleep)return;
  if(a==='home'){returnHome();return}
  if(a==='open'&&currentScene==='menu'){openScene(cmd.scene);return}
  if(!castleFrame)return;
@@ -6603,31 +7574,112 @@ function returnHome(){
 function padSend(obj){
  if(connected&&commandOut)commandOut(obj);
 }
+function disconnectController(){
+ if(tvApp||standaloneGame||by('alertbox').open||!checkControllerOwner())return;
+ const room=readSession()?.room;
+ ask('Забыть телевизор?','Подключение и сохранённая на этом телефоне игра будут удалены. Для следующего подключения понадобится новый QR-код.','Забыть',()=>{
+  if(!checkControllerOwner()||room!==readSession()?.room)return;
+  beforeControllerJoin();stopPair(true);
+  controllerOwner='';controllerRetired=false;
+  try{localStorage.removeItem(recoverySlot);localStorage.removeItem(controllerOwnerSlot)}catch{}
+  saveLocal('hogwarts:controller:owner:8',null);
+  for(const k of [key,previousKey,'wand-pass-play-v1'])saveLocal(k,null);
+  players=[];format='practice';profilesChanged();cupStep=-1;mode='potions';ledger=[];
+  currentScene='menu';phoneWait('Телевизор отключён. Для подключения откройте новый QR-код на ТВ.');
+ });
+}
 function phoneWait(msg){
  if(tvApp)return;
  cleanupPad();stage='controller';document.body.classList.add('pad-mode');document.body.dataset.page='controller';
- app.innerHTML=`<div class="pair-intro">${doorArt}<h2>Пульт для Хогвартса</h2><p>${esc(msg)}</p></div>`;
+ const saved=!controllerRetired&&readSession();
+ app.innerHTML=`<div class="pair-intro">${doorArt}<h2>Пульт для Хогвартса</h2><p>${esc(msg)}</p>
+ ${saved?`<p>Откройте приложение на том же ТВ. Если связь не восстановится, выберите новый QR-код.</p>
+ <button class="secondary" id="phoneRetry">Повторить</button>
+ <button class="link" id="phoneForget">Забыть телевизор</button>`:''}</div>`;
+ if(saved){
+  by('phoneRetry').onclick=()=>{
+   if(!checkControllerOwner())return;
+   const valid=readSession();
+   if(!valid)return phoneWait('Срок действия кода истёк. Откройте новый QR-код на ТВ.');
+   phoneWait('Подключаемся к телевизору…');pairStart(valid);
+  };
+  by('phoneForget').onclick=disconnectController;
+ }
 }
-function phoneScene(scene,overlay=false){
- if(!['menu','walk','atlas','map','cup'].includes(scene))return;
+let pageAsleep=!!document.hidden;
+function phoneScene(scene,overlay=false,sleep=false){
+ if(!['menu','walk','atlas','map','cup'].includes(scene)||controllerRetired)return;
  const same=scene===currentScene;
+ if(currentScene==='cup'&&!same&&stage!=='controller')pauseTournament();
  currentScene=scene;
  if(scene==='cup'){
-  if(same&&stage!=='controller'){syncDisplay(true);return}
+  const paused=sleep||pageAsleep||document.hidden;
+  if(same&&stage!=='controller'){
+   if(paused)pauseTournament();
+   else if(!resumeTournament())syncDisplay(true);
+   return;
+  }
   cleanupPad();document.body.classList.remove('pad-mode');
   document.body.classList.toggle('remote-controls',connected);
   document.querySelector('h1').textContent='Турнир волшебников';
-  restore();
+  restore(paused);
   return;
  }
  if(stage!=='controller'){
   stash();clearTimeout(timer);if(cleanupView){cleanupView();cleanupView=null}
   disconnectWand();stopCatch();by('quick-exit').hidden=true;
  }
+ if(sleep)return phoneWait('ТВ на паузе. Вернитесь в приложение на телевизоре.');
  stage='controller';document.body.dataset.page='controller';
  document.body.classList.add('pad-mode');
  renderPad(scene);
  if(scene==='walk')activePad?.menuFocus?.(overlay);
+}
+function installPairLifecycle(){
+ let nativeHidden=false;
+ function change(hidden){
+  if(!checkControllerOwner()||pageAsleep===hidden)return;
+  pageAsleep=hidden;
+  if(hidden){
+   if(currentScene==='cup'&&!spectator&&stage!=='controller')pauseTournament();
+   if(castleFrame)deliverToCastle({action:'stop'});
+   flushPair();channelSession?.suspend?.();
+  }else{
+   if(tvApp&&!spectator&&currentScene==='cup'){resumeTournament();if(stage==='suspended')by('continueTurn')?.focus({preventScroll:true})}
+   channelSession?.wake?.();
+  }
+ }
+ // A confirmed browser outage should immediately stop a timed relay round.
+ // Devices connected directly on the LAN may still be playing normally.
+ if(!tvApp){
+  let offlinePause=false;
+  window.addEventListener('offline',()=>{
+   if(!connected||currentScene!=='cup'||!['hunt','study','reveal'].includes(stage)||channelSession?.direct?.())return;
+   offlinePause=pauseTournament();
+   if(offlinePause)channelSession?.guard?.(true);
+  });
+  window.addEventListener('online',()=>{
+   if(offlinePause&&stage==='suspended')channelSession?.wake?.();
+   offlinePause=false;
+  });
+ }
+ // Android Home does not always evict the Activity. Native and DOM signals
+ // can arrive in either order, and repeated signals must not reset the timer.
+ if(tvApp)window.tvLifecycle=hidden=>{nativeHidden=!!hidden;change(nativeHidden||!!document.hidden)};
+ document.addEventListener('visibilitychange',()=>change(nativeHidden||!!document.hidden));
+ window.addEventListener('pagehide',()=>{
+  change(true);
+  if(channelSession)stopPair();
+ });
+ window.addEventListener('pageshow',e=>{
+  if(!e.persisted||!checkControllerOwner())return;
+  change(nativeHidden||!!document.hidden);
+  if(channelSession)return;
+  const saved=readSession();
+  if(saved&&(!offlineTV||validPair(saved)))pairStart(saved,true);
+  else if(tvApp&&spectator&&currentScene==='cup')pairInterrupted(true);
+  else if(!tvApp&&stage==='controller')phoneWait('Для подключения откройте QR-код на ТВ.');
+ });
 }
 function launchSix(){
  if(tvApp){
@@ -6635,6 +7687,27 @@ function launchSix(){
   window.addEventListener('message',e=>{
    if(!castleFrame||e.source!==castleFrame.contentWindow)return;
    const m=e.data;
+   if(m?.kind==='castle-observation'){watchingStory=m.active===true;return}
+   if(m?.kind==='castle-extra'){
+    if(extraKeys.includes(m.key)){
+     extraFound.add(m.key);
+     try{localStorage.setItem('tv.extra.v17',[...extraFound].join(','))}catch{}
+    }
+    return
+   }
+   if(m?.kind==='castle-ambient'&&typeof m.on==='boolean'){
+    soundOn=m.on;
+    try{localStorage.setItem('tv.ambient.v17',String(Number(soundOn)))}catch{}
+    return
+   }
+   if(m?.kind==='castle-letters-read'){
+    castleFrame.contentWindow.postMessage({kind:'castle-letters',ids:[...foundMail]},'*');return;
+   }
+   if(m?.kind==='castle-letters'){
+    readMail(m.ids);
+    try{localStorage.setItem(mailKey,JSON.stringify([...foundMail]))}catch{}
+    return;
+   }
    if(m?.kind==='castle-home')returnHome();
    if(m?.kind==='castle-sync')openSync();
    if(m?.kind==='castle-ready'){
@@ -6649,15 +7722,23 @@ function launchSix(){
    }
   });
   window.addEventListener('popstate',()=>{
-   if(syncPopping){syncPopping=false;return}
+   if(syncPopping){syncPopping=false;if(leaveAfterSync){leaveAfterSync=false;returnHome()}return}
    if(syncDialog){closeSync(true);return}
    if(history.state?.phoneSync){history.back();return}
+   if(castleFrame&&(walkOverlay||watchingStory)&&currentScene==='walk'){
+    try{history.pushState({scene:'walk'},'','#remote')}catch{}
+    deliverToCastle({action:'back'});return;
+   }
    tvBack(true);if(currentScene==='menu'&&!channelSession)pairStart();
   });
-  const known=readSession(),before=getLocal(sceneStorage);
+  const saved=readSession(),known=offlineTV&&!validPair(saved)?null:saved;
+  if(!known&&offlineTV)saveLocal(sessionKey,null);
+  const before=known?.scene||getLocal(sceneStorage);
   launcher();
-  if(known?.joined&&['cup','walk','atlas','map'].includes(before))openScene(before,true);
-  pairStart(known);
+  if(known?.joined&&['cup','walk','atlas','map'].includes(before)){
+   openScene(before,true);pairInterrupted();
+  }
+  if(known||!offlineTV)pairStart(known,!!known);
  }else{
   if(standaloneGame){
    currentScene='cup';document.title='Хогвартс · Турнир волшебников';restore();return;
@@ -6666,8 +7747,10 @@ function launchSix(){
   function join(){
    const m=location.hash.match(/^#play=([a-f0-9]{32})\.([a-f0-9]{64})$/);
    const saved=readSession();
+   if(m||saved)claimController();
    if(m){
     beforeControllerJoin();
+    if(saved&&(saved.room!==m[1]||saved.seed!==m[2]))clearPair();
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     phoneWait('Подключаемся к телевизору…');
     pairStart(saved?.room===m[1]&&saved.seed===m[2]?saved:{room:m[1],seed:m[2]});
@@ -6676,10 +7759,122 @@ function launchSix(){
    else phoneWait('Откройте «Хогвартс» на телевизоре. Наведите камеру телефона на QR-код в главном меню и откройте ссылку.');
   }
   join();window.addEventListener('hashchange',join);
+  window.addEventListener('storage',e=>{if(e.key===controllerOwnerSlot)checkControllerOwner()});
  }
- window.addEventListener('pagehide',()=>{if(channelSession)stopPair()});
- window.addEventListener('pageshow',e=>{if(e.persisted&&readSession())pairStart(readSession())});
+ installPairLifecycle();
 }
+
+// Pause gameplay at the source (the phone for a paired cup). Keep the ordinary
+// checkpoint format, storing *remaining* time instead of trusting a wall clock
+// after iOS has discarded the tab. No sensor history or raw angles are saved.
+let pauseActivation=0,activationPending=false,pausedTurn=null,displayAsleep=false,controllerDormant=false,selectedReview=-1,lastProgressSave=-Infinity;
+const playableStages=['pass','cabinet','reveal','recall','mix','study','choose','cast','hunt'];
+function checkpointDetails(){
+ const extra={};
+ if(stage==='study'||stage==='reveal')extra.studyLeft=Math.max(0,Math.min(studyDurationMs(),deadline-Date.now()));
+ if(stage==='hunt'&&typeof flightClock==='function')extra.flightClock=flightClock();
+ if(['review','spellReview','flightReview'].includes(stage))extra.reviewIndex=selectedReview;
+ return extra;
+}
+// A final async seal on pagehide is not guaranteed to finish in Safari.
+// Bound rollback after an abrupt process kill without writes at sensor rate.
+function checkpointPulse(){
+ if(!SAVING||tvApp||standaloneGame||!connected)return;
+ const now=performance.now();
+ if(now-lastProgressSave<600)return;
+ lastProgressSave=now;
+ stash();
+}
+function resetTournamentPause(asleep){
+ pausedTurn=null;displayAsleep=!!asleep;pauseActivation++;activationPending=false;
+}
+function canPlayTurn(){
+ return !displayAsleep&&!controllerDormant&&!document.hidden&&
+  (tvApp||standaloneGame||connected||!SAVING);
+}
+function requiresReady(snap){
+ return ['study','reveal','hunt'].includes(snap.stage)||
+  (snap.stage==='cast'&&(spellState?.inProgress||!spellState?.trail?.length));
+}
+function restorePaused(snap){
+ if(!playableStages.includes(stage)||!active()||(!requiresReady(snap)&&canPlayTurn()))return false;
+ holdTournament(snap);return true;
+}
+function pauseMissingScreen(){
+ return currentScene==='cup'&&!spectator&&playableStages.includes(stage)&&!canPlayTurn()&&pauseTournament(false);
+}
+function pauseTournament(waitForDisplay=true){
+ if(currentScene!=='cup'||spectator)return false;
+ if(waitForDisplay)displayAsleep=true;
+ if(stage==='suspended'&&pausedTurn){pauseActivation++;activationPending=false;stopCatch();refreshPause();return true}
+ if(!playableStages.includes(stage)||!active())return false;
+ stash();
+ holdTournament(turnState());
+ return true;
+}
+function holdTournament(snap){
+ // Change the stage before detaching the wand. A pending cancel must not
+ // erase a partial gesture or overwrite the saved stage with this cover.
+ const ticket=pausedTurn=snap;pauseActivation++;activationPending=false;
+ stage='suspended';stopCatch();
+ const person=active(),flight=snap.stage==='hunt',spell=snap.stage==='cast';
+ const control=flight&&flightState?.control==='motion';
+ const note=flight?'Полёт '+Math.min(5,1+flightState.flights.length)+' из 5':
+  spell&&spellState?.inProgress?'Взмах прервался. Его можно повторить.':
+  Number.isFinite(snap.studyLeft)?'Осталось '+(snap.studyLeft/1000).toFixed(1).replace('.',',')+' с':modes[mode].name;
+ const caption=flight?'Продолжить полёт':spell?'Продолжить взмах':'Продолжить';
+ show(head('Пауза')+'<div class="note wide"><b>'+esc(person.name)+'</b><p class="help">'+note+
+  '</p></div><p class="help" role="status" id="pauseReason"></p><button type="button" class="primary" id="continueTurn">'+caption+'</button>','suspended',true);
+ const button=by('continueTurn');
+ button.onclick=async()=>{
+  if(stage!=='suspended'||pausedTurn!==ticket||button.disabled||!canPlayTurn())return;
+  const sequence=++pauseActivation;activationPending=true;button.disabled=true;
+  if(!tvApp&&connected){
+   if(control&&flightState.control==='motion'){
+    by('pauseReason').textContent='Направьте телефон на ТВ.';
+    const ready=await primeCatch('motion',null,typeof motionGranted==='function'&&motionGranted());
+    if(sequence!==pauseActivation||stage!=='suspended'||pausedTurn!==ticket||!canPlayTurn())return;
+    if(!ready){
+     activationPending=false;flightState.control='trackpad';
+     by('pauseReason').textContent='Датчик недоступен. Ведите ладонь пальцем и отпустите для ловли.';
+     button.textContent='Продолжить пальцем';button.disabled=false;return;
+    }
+   }else if(spell&&requiresReady(ticket)&&typeof primeSpell==='function')await primeSpell();
+  }
+  if(sequence===pauseActivation){activationPending=false;continueTurn(ticket)}
+ };
+ refreshPause();
+}
+function continueTurn(ticket){
+ if(stage!=='suspended'||pausedTurn!==ticket||!canPlayTurn())return;
+ pausedTurn=null;stage=ticket.stage;
+ if(Number.isFinite(ticket.studyLeft))deadline=Date.now()+Math.max(0,Math.min(studyDurationMs(),ticket.studyLeft));
+ renderSavedTurn(ticket);
+}
+function refreshPause(){
+ const button=by('continueTurn'),reason=by('pauseReason');
+ if(!button||!reason||activationPending)return;
+ const blocked=!canPlayTurn();
+ button.disabled=blocked;
+ if(tvApp&&!blocked&&button.isConnected)button.focus({preventScroll:true});
+ reason.textContent=blocked?(!tvApp&&!standaloneGame&&!connected?'Восстанавливаем связь с ТВ…':'Вернитесь в игру на обоих экранах.'):
+  pausedTurn?.stage==='hunt'&&flightState?.control==='motion'?'Направьте телефон на ТВ и продолжите, когда будете готовы.':
+  'Продолжите, когда будете готовы.';
+}
+function resumeTournament(displayReady=true){
+ if(displayReady)displayAsleep=false;
+ if(currentScene!=='cup'||spectator||stage!=='suspended'||!pausedTurn)return false;
+ if(canPlayTurn()&&!requiresReady(pausedTurn)){continueTurn(pausedTurn);return true}
+ refreshPause();syncDisplay(true);return true;
+}
+function dormancy(hidden){
+ controllerDormant=hidden;
+ if(hidden)pauseTournament(false);
+ else resumeTournament(false);
+}
+document.addEventListener('visibilitychange',()=>dormancy(!!document.hidden));
+window.addEventListener('pagehide',()=>dormancy(true));
+window.addEventListener('pageshow',()=>dormancy(!!document.hidden));
 
 const modes={
  potions:{name:'Зельеварение',intro:'Соберите рецепт по памяти',rules},
@@ -6808,6 +8003,7 @@ function pass(){
   deadline=Date.now()+studyDurationMs();
   if(mode==='spells'){spellState={choice:null,trail:[]};studySpell()}else reveal();
  };
+ if(typeof prepareMotionPass==='function')prepareMotionPass();
 }
 
 function studyDurationMs(){
@@ -6819,6 +8015,7 @@ function startStudyClock(screen,next){
   if(stage!==screen)return;
   const left=deadline-Date.now();
   if(left<=0){next();return}
+  if(typeof checkpointPulse==='function')checkpointPulse();
   const label=Math.ceil(left/1000)+' с';
   if(by('count').textContent!==label)by('count').textContent=label;
   by('bar').style.transform='scaleX('+Math.min(1,left/duration)+')';
@@ -6826,12 +8023,6 @@ function startStudyClock(screen,next){
  }
  tickClock();
 }
-document.addEventListener('visibilitychange',()=>{
- if(deadline&&Date.now()>=deadline){
-  if(stage==='reveal')recall();
-  else if(stage==='study')chooseSpell();
- }
-});
 function completeTurn(data){
  if(turn>=players.length||results.length!==turn)return;
  const earned=Math.max(0,Math.min(100,Math.round(100*data.score/level().max)));
@@ -6899,7 +8090,32 @@ function finalResults(final=true){
  <button class="${final?'primary':'secondary'}" id="endBoard">${final?'К выбору режима':icon('back')+'К итогам этапа'}</button>`,final?'final':'standings',true);
  by('endBoard').onclick=final?home:scores;
 }
-function restore(){
+function renderSavedTurn(snap){
+ if(stage==='home')return home();
+ if(stage==='hub')return hub();
+ if(stage==='pass')return pass();
+ if(stage==='cabinet'&&mode==='potions'&&!isCup())return ingredientCabinet();
+ if(stage==='reveal')return reveal();
+ if(stage==='recall')return recall();
+ if(stage==='mix')return mix();
+ if(stage==='study')return studySpell();
+ if(stage==='choose')return chooseSpell();
+ if(stage==='cast')return cast();
+ if(stage==='hunt')return hunt(true,snap.flightClock);
+ if(stage==='final'||stage==='standings')return finalResults(stage==='final');
+ if(['scores','review','spellReview','flightReview'].includes(stage)){
+  const record=results[snap.reviewIndex];
+  if(record){
+   if(stage==='review'&&mode==='potions')return breakdown(record);
+   if(stage==='spellReview'&&mode==='spells')return spellReview(record);
+   if(stage==='flightReview'&&mode==='snitch')return flightReview(record);
+  }
+  return scores();
+ }
+ return roster();
+}
+function restore(asleep=false){
+ if(typeof resetTournamentPause==='function')resetTournamentPause(asleep);
  try{
   const stored=SAVING&&sessionStorage.getItem(key);
   const snap=SAVING&&JSON.parse(stored||(standaloneGame?null:sessionStorage.getItem(previousKey)||sessionStorage.getItem('wand-pass-play-v1')));
@@ -6907,20 +8123,8 @@ function restore(){
    players=snap.players;
    if(!stored)return home();
    ({round,startAt,turn,results,recipes,answer,doses,stirs,deadline,stage,mode='potions',completed={},spellState=null,flightState=null,format='practice',cupStep=-1,ledger=[],practiceChoice=0}=snap);
-   if(stage==='home')return home();
-   if(stage==='hub')return hub();
-   if(stage==='pass')return pass();
-   if(stage==='cabinet'&&mode==='potions'&&!isCup())return ingredientCabinet();
-   if(stage==='reveal')return reveal();
-   if(stage==='recall')return recall();
-   if(stage==='mix')return mix();
-   if(stage==='study')return studySpell();
-   if(stage==='choose')return chooseSpell();
-   if(stage==='cast')return cast();
-   if(stage==='hunt')return hunt(true);
-   if(stage==='final'||stage==='standings')return finalResults(stage==='final');
-   if(['scores','review','spellReview','flightReview'].includes(stage))return scores();
-   return roster();
+   if(typeof restorePaused==='function'&&restorePaused(snap))return;
+   return renderSavedTurn(snap);
   }
  }catch(e){profilesChanged();mode='potions';format='practice'}
  home();
