@@ -115,9 +115,9 @@ function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
  case 'prev':prev();return;
  case 'close':closePanel();return;
  case 'clean':world.classList.toggle('clean');return;
- case 'tournamentHere':location.assign('./remote/?v=9&solo=1'+location.hash);return;
- case 'tournamentTV':location.assign('./tv/?v=9');return;
- case 'tournamentAPK':location.assign('./tv/Hogwarts-TV-v9.apk');return;
+ case 'tournamentHere':location.assign('./remote/?v=9.1&solo=1'+location.hash);return;
+ case 'tournamentTV':location.assign('./tv/?v=9.1');return;
+ case 'tournamentAPK':location.assign('./tv/Hogwarts-TV-v9.1.apk');return;
  case 'audio':toggleAudio();if(panel.open)render();return;
  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Полноэкранный режим недоступен'));return;
  case 'marauders':closePanel();if(walkController)walkController.map();else enterWalk(at,true);return;
