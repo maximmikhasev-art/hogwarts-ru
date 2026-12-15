@@ -60,6 +60,7 @@ function sections(){
  const items=[
   ['map','Все места','Поиск по замку и окрестностям','door'],
   ['forestGuide','Тропы леса','Поляны, логово и одичавший «Форд»','forest'],
+  ['tournament','Турнир волшебников','Тренировка и кубок факультетов','star'],
   ['lessons','Занятия','Упражнения с палочкой и зельеварение','lessons'],
   ['journal','Дневник','Заметки и история прогулок','journal'],
   ['about','Как гулять','Управление и книжные главы','info'],
@@ -114,6 +115,9 @@ function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
  case 'prev':prev();return;
  case 'close':closePanel();return;
  case 'clean':world.classList.toggle('clean');return;
+ case 'tournamentHere':location.assign('./remote/?v=9&solo=1'+location.hash);return;
+ case 'tournamentTV':location.assign('./tv/?v=9');return;
+ case 'tournamentAPK':location.assign('./tv/Hogwarts-TV-v9.apk');return;
  case 'audio':toggleAudio();if(panel.open)render();return;
  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Полноэкранный режим недоступен'));return;
  case 'marauders':closePanel();if(walkController)walkController.map();else enterWalk(at,true);return;
@@ -184,6 +188,12 @@ function render(){
  }else if(key==='potions'){
   wide=true;title='Зельеварение';kicker='Подземелья';html='<div id="brew"></div><div class="actions">'+small('go:potions','В класс зельеварения','door')+'</div>';
   after=()=>{dispose=window.startPotions($('brew'),n=>record('brews',n),()=>{if(stack.at(-2)?.id==='lessons')prev();else{stack.pop();show('lessons')}})}
+ }else if(key==='tournament'){
+  title='Турнир волшебников';
+  html='<div class="sectionList">'+
+    entry('tournamentHere','На этом устройстве','Тренировка или турнир по очереди','wand')+
+    entry('tournamentTV','Телевизор и телефон','Откройте на большом экране и отсканируйте QR-код','map')+
+    entry('tournamentAPK','Скачать для Google TV','APK для Android TV и Mi Box','door')+'</div>';
  }else if(key==='sections'){
   title='Меню';kicker='Хогвартс';html=sections();
  }else if(key==='journal'){
@@ -292,7 +302,7 @@ async function enterWalk(start,openMap=false){
    controller.resume()
   }else{
    $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
-   const w=await import('./castle/walk.js?v=32f04f4ded12');if(token!==walkGeneration)return;
+   const w=await import('./castle/walk.js?v=9a');if(token!==walkGeneration)return;
    walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,icon,tone,busy:()=>panel.open||$('walk').hidden,
      toggleAudio,sound:()=>sound,full:()=>action('full'),setPlace});
   }

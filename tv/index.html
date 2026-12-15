@@ -386,6 +386,21 @@ body[data-page=recall] .flow{gap:clamp(8px,1.55svh,16px)}
  body[data-page=recall] .kicker{display:none}
  body[data-page=recall] h1{font-size:24px;margin-top:0}
 }
+/* Keep the five recipe labels on a single line, including landscape on small phones. */
+.ingredient-name{white-space:nowrap;font-variant-ligatures:none}
+@media (orientation:landscape) and (max-height:360px){
+ body:is([data-page=reveal],[data-page=mix],[data-page=review],[data-page=recall]) main{padding-block:3px}
+ body:is([data-page=reveal],[data-page=mix],[data-page=recall]) .flow{gap:3px 8px}
+ body[data-page=reveal] .heading{margin-top:1px;font-size:22px}
+ body[data-page=recall] .pick{min-height:43px;padding:1px 0}
+ body[data-page=recall] .items{gap:3px 7px}
+ #chosen.with-qty{--chip:121px;--pic:27px}
+ #chosen.with-qty .filled{grid-template-rows:44px minmax(0,1fr) 44px}
+ #chosen.with-qty .dose-center{display:flex;gap:3px;align-items:center;justify-content:center}
+ #chosen.with-qty .dose-center output{font-size:14px}
+ body[data-page=review] .review-slot{padding:1px 2px}
+ body[data-page=mix] #pot{width:136px}
+}
 
 /* Challenge chooser */
 .challenge-list{display:grid;gap:13px}
@@ -613,6 +628,45 @@ body[data-page=scores] .medal{width:42px}
 @media(max-width:649px) and (max-height:685px) and (orientation:portrait){
  body:has(#quick-exit:not([hidden])) .kicker{visibility:hidden}
  #quick-exit{min-height:38px;top:max(env(safe-area-inset-top),2px);right:6px}
+}
+
+/* The two optional links share the space previously occupied by "К испытаниям". */
+.potion-actions{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
+.potion-actions #ready{grid-column:1/-1}
+.potion-actions .link{font-size:clamp(13px,3.8vw,15px);line-height:1.2;border-radius:10px}
+.potion-actions #leave{color:var(--dim)}
+.cabinet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.35svh,14px)}
+.cabinet-card{
+ display:grid;min-width:0;justify-items:center;align-items:center;gap:5px;
+ border:1px solid #42526e;border-radius:15px;padding:clamp(6px,1.4svh,15px) 2px;
+ font-size:clamp(14px,2svh,18px);font-weight:550;
+ background:radial-gradient(ellipse at 50% 37%,var(--glow),transparent 73%),linear-gradient(150deg,#1b304d,#0f1e36);
+ box-shadow:inset 0 1px #eeffff0f
+}
+.cabinet-card:nth-child(1){--glow:#ac64ff26}
+.cabinet-card:nth-child(2){--glow:#f49d4126}
+.cabinet-card:nth-child(3){--glow:#29b8f126}
+.cabinet-card:nth-child(4){--glow:#47cf7226}
+.cabinet-card:nth-child(5){--glow:#ffd95b26}
+.cabinet-card:nth-child(6){--glow:#fb476926}
+.cabinet-card .ingredient{width:clamp(40px,9.7svh,96px)}
+.cabinet-card[aria-pressed=true]{color:#ffdb99;border-color:#ffda94;box-shadow:inset 0 0 0 2px #ffde9f30,0 0 18px #ffcb7210}
+.cabinet-source{display:grid;gap:5px;justify-items:center}
+#cabinetName{font-size:clamp(19px,4.85vw,26px);line-height:1.15;color:var(--gold)}
+#cabinetBook{font-size:clamp(13px,1.8svh,16px);line-height:1.3;color:#c1d1ea}
+.spectator #app .cabinet-card,.spectator #cabinetBook{font-size:22px}
+.spectator #cabinetName{font-size:32px}
+@media(hover:hover){.cabinet-card:hover{border-color:#e7c78d;filter:brightness(1.16)}}
+@media(max-height:530px) and (orientation:landscape){
+ body[data-page=cabinet] .flow{gap:7px}
+ .cabinet-card{gap:4px;padding:6px 1px}
+ .cabinet-card .ingredient{width:39px}
+ #cabinetName{font-size:18px}
+}
+@media(max-height:400px) and (orientation:landscape){
+ body[data-page=cabinet] main{padding-block:7px}
+ .cabinet-card{display:flex;justify-content:center;min-height:48px;font-size:13px}
+ .cabinet-card .ingredient{margin:0;width:33px}
 }
 
 .chart.draw{background:radial-gradient(circle,#372960 0%,#211c3c 64%,#111a33 65%);box-shadow:inset 0 0 0 1px #4c456b}
@@ -2248,16 +2302,55 @@ const icons={
 };
 function icon(name){return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[name]}"/></svg>`}
 const tick=`<span class="tick">${icon('check')}</span>`;
+// Preserve each slot's hue and numeric ID, including turns already in progress.
+// Shapes use only display primitives that survive the phone → TV mirror.
 const ingredients=[
- ['Кристалл',`<path fill="#8c7eed" stroke="#ecd6ff" d="m16 20 18-16 13 17-7 29-17 8-10-13Z"/><path fill="#bca6ff" d="m16 20 18-16-6 20-4 32Z"/><path fill="#483eb3" d="m28 24 19-3-7 29-16 6Z"/><path fill="#f4e4ff" d="M34 4 28 24l13-6Z"/><path fill="#8a62e2" d="m24 56 4-32 12 26Z"/>`],
- ['Перо',`<path fill="#d76652" d="M14 49C5 30 28 9 55 4l-4 14-11 4 9-1-8 11-11 2 7 2Q24 52 14 49Z"/><path fill="#ffae5a" d="M14 49C5 30 28 9 55 4Q26 26 14 49Z"/><path d="M6 58Q26 27 51 9" stroke="#ffe4a1" stroke-width="2.6" fill="none"/>`],
- ['Роса',`<path fill="#509ced" stroke="#88e4ff" stroke-width="1.6" d="M32 4C29 15 13 27 13 39a19 19 0 0 0 38 0C51 27 35 15 32 4Z"/><path d="M15 39Q23 58 41 43Q53 34 36 15C63 44 43 56 34 57Q18 59 15 39Z" fill="#395dc0"/><path d="M22 39q0-8 9-19" stroke="#d2fbff" stroke-width="5" fill="none" stroke-linecap="round"/><circle fill="#e0fcff" cx="25" cy="47" r="2.5"/>`],
- ['Лист',`<path d="M13 53C-2 10 45 16 55 6Q61 52 13 53Z" fill="#70cd8b"/><path d="M13 53Q36 32 55 6Q61 52 13 53Z" fill="#248a64"/><path d="M6 60 46 18M18 47l1-16m8 7 16-3M30 35l1-12" stroke="#cdf795" stroke-width="2" fill="none"/>`],
- ['Звезда',`<path fill="#ffc057" stroke="#ffdc8a" d="M31 5 39 23 59 25 44 38 48 57 31 47 14 57 18 38 4 25 24 23Z"/><path fill="#f48c37" d="M31 33 59 25 44 38 48 57ZM31 33 31 47 14 57Z"/><path fill="#fff3a9" d="M31 5 31 33 4 25 24 23Z"/>`],
- ['Ягоды',`<path d="M15 35Q32 23 36 10Q49 16 48 38M35 11 32 44" stroke="#e1cf73" fill="none" stroke-width="2.5"/><path fill="#5dd095" d="M35 11Q22 0 10 12Q20 27 35 11Z"/>`+[[18,34],[45,32],[33,46]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="#a22a58"/><circle cx="${x-1}" cy="${y-2}" r="10" fill="#f34a77"/><circle cx="${x-4}" cy="${y-5}" r="3.1" fill="#ffd4d5"/>`).join('')]
+ ['Жук',`<g transform="rotate(23 32 32)">
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M20 28 12 21 15 12M18 34 8 33 4 40M21 42 13 46 12 56M44 28 52 21 49 12M46 34 56 33 60 40M43 42 51 46 52 56" stroke="#daa0ff" stroke-width="3"/>
+ <path d="M29 13 24 7 26 4M35 13 40 7 38 4" stroke="#ffe5a8" stroke-width="2.2"/></g>
+ <ellipse cx="32" cy="15" rx="8.5" ry="6.5" fill="#422480" stroke="#e5bdff" stroke-width="1.5"/>
+ <path d="M32 19C9 15 12 54 32 59 52 54 55 15 32 19" fill="url(#t)" stroke="#f2c6ff" stroke-width="1.3"/>
+ <path d="M32 59V25M17 30Q32 24 47 30" fill="none" stroke="#281449" stroke-width="2.8"/>
+ <path d="M18 27Q18 12 32 15 46 12 46 27L32 22Z" fill="#8149c3" stroke="#ffdaa0" stroke-width="1.5"/>
+ <path d="M27 26 32 22 37 26 32 32Z" fill="#ffda88"/>
+ <path d="M20 33Q18 42 27 51 23 42 26 30ZM23 21Q25 16 33 17L28 19Z" fill="#fbf0ff" opacity=".87"/>
+ <path d="M36 51Q43 45 44 34" fill="none" stroke="#dc99ff" stroke-width="1.8"/>
+ </g>`,'Сушёный скарабей','Кубок огня',27,['#f3b4ff','#ac64ff','#502290']],
+ ['Имбирь',`<path d="M16 55C3 54 3 43 9 40L21 32Q21 28 15 24C5 23 6 12 13 10Q21 7 29 22L34 22Q32 4 43 5Q52 6 49 16L45 25Q59 19 60 31C61 39 54 42 48 39L39 40Q38 44 44 48C51 55 43 62 35 58L26 47Z" fill="url(#t)" stroke="#ffdc9d" stroke-width="1.6" stroke-linejoin="round"/>
+ <path d="M21 34Q29 34 28 44M21 30Q26 29 30 23M27 47Q27 42 39 41M34 22Q40 24 45 21M45 25Q41 29 42 32M53 25Q46 29 48 38M35 14Q40 17 47 16M22 16Q17 15 15 24M32 53Q35 47 41 47" fill="none" stroke="#a44624" stroke-width="2" stroke-linecap="round"/>
+ <path d="M24 36Q30 34 33 27M37 9Q40 5 45 8M50 27Q56 23 58 30M31 48Q34 43 38 44" stroke="#ffefae" fill="none" stroke-width="2" stroke-linecap="round"/>
+ <ellipse cx="13" cy="47" rx="8" ry="8.5" fill="#ffed99" stroke="#de772c" stroke-width="2"/><ellipse cx="13" cy="47" rx="5.6" ry="6" fill="#ffca5c"/><path d="M9 46Q11 41 15 43" fill="none" stroke="#fff9c1" stroke-width="2"/>`,'Корень имбиря','Кубок огня',27,['#ffe998','#f49d41','#bc5321']],
+ ['Боб',`<g transform="rotate(-32 32 32)">
+ <path d="M43 9C27 1 6 12 6 33 6 56 33 66 47 54 62 41 38 39 40 31 42 25 54 30 54 20Q54 12 43 9Z" fill="url(#t)" stroke="#a5f5ff" stroke-width="1.6"/>
+ <path d="M49 24C38 22 26 25 28 36 30 46 44 43 45 52 50 46 35 41 36 33Q37 28 49 24Z" fill="#174785"/>
+ <path d="M42 26Q28 30 35 39" stroke="#edfffc" fill="none" stroke-linecap="round" stroke-width="3"/>
+ <path d="M11 32Q11 12 33 10C37 10 39 14 32 15Q20 16 14 32Z" fill="#ddfeff"/>
+ <path d="M15 38Q19 50 37 52M11 28 21 29M11 32 20 33M19 17 24 23M21 43 26 40M43 12 40 18" stroke="#95edff" stroke-width="1.6" opacity=".7" fill="none" stroke-linecap="round"/>
+ <circle cx="45" cy="17" r="2.6" fill="#e7ffff"/></g>`,'Дремоносный боб','Принц-полукровка',9,['#87ffff','#29b8f1','#1644a6']],
+ ['Мята',`<path d="M16 59 31 32M25 43 19 29M24 46 42 43" stroke="#c9ef83" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+ <path d="M30 34Q22 24 31 13L34 15 37 9 40 11 45 6 47 8 57 4 55 16 57 18 52 23 54 25 48 28 49 31Q42 36 30 34Z
+ M22 40Q11 40 6 30L9 29 4 23 7 22 6 13 15 17 17 15 20 21 23 20Q29 33 22 40Z
+ M27 46Q34 35 46 38L46 40 52 40 52 43 60 47 52 52 52 55 46 54 46 57Q33 59 27 46Z" fill="url(#t)" stroke="#9afbb5" stroke-width="1.4" stroke-linejoin="round"/>
+ <path d="M30 34 51 11M36 27 36 20M41 22 48 21M36 28 44 27M23 41 11 20M18 32 13 30M17 29 18 24M27 46 53 47M38 46 43 42M35 46 42 52" stroke="#e1fba6" stroke-linecap="round" stroke-width="1.55" fill="none"/>`,'Побег перечной мяты','Принц-полукровка',22,['#abf75e','#47cf72','#118461']],
+ ['Рог',`<path d="M7 39C26 36 47 26 54 5Q55 25 48 34L49 36 42 43 42 46 33 50 33 53 20 59Z" fill="url(#t)" stroke="#fff1b1" stroke-width="1.5" stroke-linejoin="round"/>
+ <path d="M18 44Q48 32 53 12 43 36 14 40Z" fill="#fff9cd"/>
+ <path d="M21 36Q31 36 33 51M32 31Q40 30 42 44M40 25Q47 25 48 34M47 18Q51 18 51 25" fill="none" stroke="#ad661c" stroke-width="2" stroke-linecap="round"/>
+ <path d="M23 35Q33 36 34 49M33 30Q42 31 43 41M42 24Q48 24 49 32" stroke="#fff7bc" stroke-width="1.4" fill="none"/>
+ <ellipse transform="rotate(-36 14 49)" cx="14" cy="49" rx="8.7" ry="13" fill="#945130" stroke="#ffe18a" stroke-width="3.5"/>
+ <path d="M8 49Q10 35 21 50Q13 43 8 49Z" fill="#4d2931"/>`,'Растёртый рог двурога','Тайная комната',10,['#ffffd2','#ffd95b','#d87b21']],
+ ['Пиявка',`<path d="M51 12C35 0 8 13 14 27 19 40 48 26 49 41 50 52 27 60 13 48" stroke="#ff94a1" fill="none" stroke-width="13" stroke-linecap="round"/>
+ <path d="M51 12C35 0 8 13 14 27 19 40 48 26 49 41 50 52 27 60 13 48" stroke="url(#t)" fill="none" stroke-width="11" stroke-linecap="round"/>
+ <path d="M51 12C35 0 8 13 14 27 19 40 48 26 49 41 50 52 27 60 13 48" stroke="#82254e" fill="none" opacity=".74" stroke-dasharray="1.6 5.5" stroke-width="9"/>
+ <path d="M47 9Q34 1 19 12M17 24C21 34 47 21 51 39M44 47Q31 56 19 47" fill="none" stroke="#ffd1c4" stroke-linecap="round" stroke-width="2.1"/>
+ <ellipse cx="51" cy="13" rx="5.5" ry="8" transform="rotate(32 51 13)" fill="#952346" stroke="#ff9394" stroke-width="3"/>
+ <ellipse cx="12" cy="47" rx="5.5" ry="7" transform="rotate(32 12 47)" fill="#ed526d" stroke="#ffac9c" stroke-width="1.6"/>`,'Пиявка','Тайная комната',10,['#ffada4','#fb4769','#a61749']]
 ];
-function item(i){return `<svg class="ingredient" aria-hidden="true" viewBox="0 0 64 64">${ingredients[i][1]}</svg>`}
-
+// One copy per ingredient per row. Keep the same paint reference after Back.
+function item(i,scope="display"){
+ const [,art,,,,palette]=ingredients[i], token='pigment-'+scope+'-'+i;
+ return `<svg class="ingredient" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="${token}" x1="0" y1="0" x2=".45" y2="1">${palette.map((c,j)=>`<stop offset="${j/2}" stop-color="${c}"/>`).join('')}</linearGradient></defs>${art.replace(/#t\)/g,'#'+token+')')}</svg>`
+}
 
 function cauldron(){
   const handle = '<path d="M41 112H26Q7 112 7 138V162Q7 188 26 188H41" fill="none" stroke-linejoin="round"/>';
@@ -2438,7 +2531,9 @@ const all=sel=>Array.from(document.querySelectorAll(sel));
 const app=by('app');
 const esc=x=>String(x).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const normalize=x=>x.normalize('NFC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,'').trim().replace(/\s+/gu,' ');
-const key='wand-pass-play-tv7',previousKey='wand-pass-play-v3';
+// A tournament started from the atlas must never restore or overwrite the paired controller.
+const standaloneGame=new URLSearchParams(location.search).get('solo')==='1'&&!location.hash?.startsWith('#play=');
+const key=standaloneGame?'hogwarts-solo-9':'wand-pass-play-tv7',previousKey=standaloneGame?'hogwarts-solo-previous':'wand-pass-play-v3';
 let format='practice',cupStep=-1,ledger=[],practiceChoice=0;
 const isCup=()=>format==='cup';
 const minGroup=()=>isCup()?2:1;
@@ -2633,7 +2728,7 @@ function recall(){
  show(`${head('Повторите рецепт')}
  <div class="bar recipe-bar wide"><span id="stepsCount"></span><button class="link" id="undo">${icon('undo')}Отменить</button></div>
  <div class="sequence${withQty?' with-qty':''}" id="chosen"></div>
- <div class="items wide">${ingredients.map(([n],i)=>`<button type="button" class="pick" data-pick="${i}">${item(i)}${n}</button>`).join('')}</div>
+ <div class="items wide">${ingredients.map(([n],i)=>`<button type="button" class="pick" data-pick="${i}">${item(i,'choice')}${n}</button>`).join('')}</div>
  ${nav('',round>=3?'Перемешать':'')}`,'recall',true);
  const picks=all('[data-pick]'),slots=by('chosen'),proceed=by('submit'),finalAction=proceed.innerHTML;
  function slot(id,j){
@@ -2797,7 +2892,7 @@ function breakdown(result){
  function line(obj){
   return `<div class="sequence">${obj.ids.map((id,i)=>{
    const valid=id===r.ids[i]&&(round===1||r.qty[i]===obj.qty[i]);
-   return `<div class="review-slot ${obj!==r&&!valid?'wrong':''}">${item(id)}<span class="sr">${ingredients[id][0]}</span>${round>1?'×'+obj.qty[i]:''}</div>`;
+   return `<div class="review-slot ${obj!==r&&!valid?'wrong':''}">${item(id,obj===r?'solution':'reply')}<span class="sr">${ingredients[id][0]}</span>${round>1?'×'+obj.qty[i]:''}</div>`;
   }).join('')}</div>${r.spins.length?`<div class="spin-list">${spinList(obj.spins)}</div>`:''}`
  }
  show(`<div><div class="eyebrow">Уровень ${Math.min(round,5)} · ${result.score} из ${level().max}${isCup()?' · '+result.earned+' очк.':''}</div><h2 class="heading who-review">${esc(players[result.p].name)}</h2></div>
@@ -5775,7 +5870,7 @@ function unpackTree(tree,svg=false,depth=0){
  return el;
 }
 function audienceMeta(){
- const play=['pass','study','choose','cast','reveal','recall','mix','hunt'].includes(stage);
+ const play=['pass','cabinet','study','choose','cast','reveal','recall','mix','hunt'].includes(stage);
  const person=play?active():null;
  const totalsNow=totals();
  return {cup:isCup(),step:cupStep,round:Math.min(5,round),mode:play?mode:'',person,
@@ -5790,7 +5885,7 @@ function broadcast(force=false){
   // Keep registration private until confirmed. Only send game screens, never setup or codes.
   const wait=['form','home','roster'].includes(stage);
   const tree=wait?null:packTree(app.firstElementChild);
-  sendView({full:true,ver:++viewVersion,page:wait?'staging':stage,tree,meta:audienceMeta()});
+  sendView({full:true,ver:++viewVersion,page:wait?'staging':stage==='cabinet'?'pass':stage,tree,meta:audienceMeta()});
  }else if(dirty.size){
   const patch=[];
   dirty.forEach((props,el)=>{for(const attr of props)patch.push([indices.get(el),attr,attr==='#'?el.textContent:el.getAttribute(attr)])});
@@ -6141,6 +6236,10 @@ function phoneNotice(message){
  b.textContent=message+'  ✕';
 }
 function tvControls(){
+ if(!tvApp&&standaloneGame){
+  const anchor=/^#[a-zA-Z0-9_-]{1,70}$/.test(location.hash)?location.hash:'';
+  location.assign(new URL('../'+anchor,location.href));return;
+ }
  if(tvApp){returnHome();return}
  if(connected){padSend({action:'home'});return}
  phoneNotice('Отсканируйте код в главном меню телевизора.');
@@ -6191,6 +6290,7 @@ function appFocus(){
 function tvBack(popped=false){
  if(!spectator&&stage!=='home'){
   if(popped)try{history.pushState({scene:'cup'},'','#tournament')}catch{}
+  if(stage==='cabinet'){pass();return}
   if(by('alertbox').open){by('alertbox').close('cancel');return}
   if(inRace()){
    ask('Вернуться в главное меню?','Турнир останется на текущем этапе до закрытия приложения. Таймеры продолжают идти.','Выйти',()=>{stash();launcher();pairStart()});
@@ -6369,7 +6469,7 @@ function restartPair(){
 }
 function displayPairCode(info){
  qrInfo=info;
- const target=controllerPage+'#play='+info.room+'.'+info.seed;
+ const target=controllerPage+'?v=9#play='+info.room+'.'+info.seed;
  setPairCard(`<a id="phoneLink" class="pair-qr" tabindex="-1" href="${esc(target)}" aria-label="Подключить пульт" referrerpolicy="no-referrer">${pairingQR(target)}</a>
   <div><b>Телефон как пульт</b><p>Наведите камеру на код, чтобы управлять прогулкой и турниром.</p><button id="relink" class="link">Обновить код</button></div>`);
  const link=by('phoneLink');if(link)link.onclick=e=>e.preventDefault();
@@ -6552,6 +6652,9 @@ function launchSix(){
   if(known?.joined&&['cup','walk','atlas','map'].includes(before))openScene(before,true);
   pairStart(known);
  }else{
+  if(standaloneGame){
+   currentScene='cup';document.title='Хогвартс · Турнир волшебников';restore();return;
+  }
   watchPhone();
   function join(){
    const m=location.hash.match(/^#play=([a-f0-9]{32})\.([a-f0-9]{64})$/);
@@ -6612,7 +6715,7 @@ function home(){
  <button id="practice" class="mode-card spells"><span class="mode-art">${wandEmblem()}</span><span class="mode-copy"><span class="mode-label">От 1 игрока</span><strong>Тренировка</strong><span>Любое испытание и уровень. Можно повторять.</span></span>${icon('next')}</button>
  <button id="cup" class="mode-card snitch"><span class="mode-art">${cupIcon()}</span><span class="mode-copy"><span class="mode-label">От 2 игроков · 5 кругов</span><strong>Турнир</strong><span>15 этапов без повторов. Личный зачёт и кубок факультетов.</span></span>${icon('next')}</button>
  </div>
- <button id="tvTools" class="secondary">${monitorMark}<span id="tvLinkLabel">${tvApp?'Главное меню':connected?'К главному меню ТВ':'Подключение к ТВ'}</span></button>
+ <button id="tvTools" class="secondary">${monitorMark}<span id="tvLinkLabel">${tvApp?'Главное меню':standaloneGame?'К прогулке':connected?'К главному меню ТВ':'Подключение к ТВ'}</span></button>
  ${players.length?`<div class="bar saved-roster wide"><span>${nPlayers(players.length)} в списке</span><button id="clearTeam" class="link">Новая компания</button></div>`:''}`,'home',true);
  for(const id of ['practice','cup'])by(id).onclick=()=>{format=id;practiceChoice=0;roster()};
  if(by('clearTeam'))by('clearTeam').onclick=()=>ask('Новая компания?','Имена и прогресс тренировок будут удалены.','Очистить',()=>{players=[];profilesChanged();home()});
@@ -6634,6 +6737,36 @@ function hub(){
  all('[data-level]').forEach(btn=>btn.onclick=()=>{practiceChoice=Number(btn.dataset.level);hub()});
  all('[data-mode]').forEach(btn=>btn.onclick=()=>{mode=btn.dataset.mode;begin(practiceChoice||Math.min(5,(completed[mode]||0)+1))});
 }
+// Looking up a card never deals a new recipe or starts the study clock.
+function ingredientCabinet(){
+ if(mode!=='potions'||isCup()||!['pass','cabinet'].includes(stage))return;
+ show(`<h2>Шкаф ингредиентов</h2>
+ <div class="wide cabinet-grid">${ingredients.map(([name],i)=>
+  `<button type="button" class="cabinet-card" aria-pressed="false">${item(i,'cabinet')}<span>${name}</span></button>`).join('')}</div>
+ <div class="wide cabinet-source" aria-live="polite" aria-atomic="true"><h3 id="cabinetName"></h3><p id="cabinetBook"></p></div>
+ <div class="actions"><button type="button" id="closeCabinet" class="secondary">${icon('back')} К заданию</button></div>`,'cabinet',true);
+ const cards=all('.cabinet-card');
+ function select(i){
+  if(cards[i].getAttribute('aria-pressed')==='true')return;
+  const [,,full,book,chapter]=ingredients[i];
+  cards.forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  by('cabinetName').textContent=full==='Пиявка'?'Пиявка для Оборотного зелья':full;
+  by('cabinetBook').textContent='«'+book+'» · глава '+chapter;
+ }
+ cards.forEach((button,i)=>{button.onclick=button.onfocus=()=>select(i)});
+ select(tvApp?0:4);
+ function close(){
+  if(stage!=='cabinet')return;
+  pass();
+  by('ready').focus({preventScroll:true});
+ }
+ by('closeCabinet').onclick=close;
+ if(!tvApp){
+  const back=e=>{if(e.key==='Escape'&&!e.repeat){e.preventDefault();close()}};
+  document.addEventListener('keydown',back);
+  cleanupView=()=>document.removeEventListener('keydown',back);
+ }
+}
 function begin(r=1,replay=false){
  if(players.length<minGroup())return;
  if(isCup()){
@@ -6652,12 +6785,14 @@ function begin(r=1,replay=false){
 }
 function pass(){
  const p=active(),hint=mode==='snitch'?flightHint(level()):level().hint;
+ const cabinet=mode==='potions'&&!isCup();
  show(`${head(players.length>1?(tvApp?'Передайте пульт':'Передайте телефон'):'Всё готово?')}
  <div class="medal giant" ${color(p.h)}>${portrait(p.a)}${shield(p.h)}</div>
  <div ${color(p.h)} class="wide"><h2 class="who">${esc(p.name)}</h2><span>${houses[p.h][0]}</span></div>
  <div class="note wide"><b>${modes[mode].name} · ${level().title}</b><p class="help">${hint}</p></div>
  ${mode==='snitch'?'<div id="setupCatch" class="wide" hidden></div>':''}
- <div class="actions"><button class="primary" id="ready">Я готов ${icon('next')}</button>${!isCup()?`<button class="link" id="leave">К испытаниям</button>`:''}</div>`,'pass',true);
+ <div class="actions${cabinet?' potion-actions':''}"><button class="primary" id="ready">Я готов ${icon('next')}</button>${cabinet?'<button class="link" id="openCabinet">Шкаф ингредиентов</button>':''}${!isCup()?`<button class="link" id="leave">К испытаниям</button>`:''}</div>`,'pass',true);
+ if(cabinet)by('openCabinet').onclick=ingredientCabinet;
  if(mode==='snitch')catchSetup();
  if(by('leave'))by('leave').onclick=()=>turn?ask('Прервать раунд?','Результаты текущего раунда будут сброшены. Пройденные раунды сохранятся.','К испытаниям',hub):hub();
  by('ready').onclick=()=>{
@@ -6760,7 +6895,7 @@ function finalResults(final=true){
 function restore(){
  try{
   const stored=SAVING&&sessionStorage.getItem(key);
-  const snap=SAVING&&JSON.parse(stored||sessionStorage.getItem(previousKey)||sessionStorage.getItem('wand-pass-play-v1'));
+  const snap=SAVING&&JSON.parse(stored||(standaloneGame?null:sessionStorage.getItem(previousKey)||sessionStorage.getItem('wand-pass-play-v1')));
   if(snap&&Array.isArray(snap.players)&&snap.players.length&&snap.players.every(p=>typeof p.name==='string'&&Number.isInteger(p.a)&&portraitNames[p.a]&&Number.isInteger(p.h)&&houses[p.h])){
    players=snap.players;
    if(!stored)return home();
@@ -6768,6 +6903,7 @@ function restore(){
    if(stage==='home')return home();
    if(stage==='hub')return hub();
    if(stage==='pass')return pass();
+   if(stage==='cabinet'&&mode==='potions'&&!isCup())return ingredientCabinet();
    if(stage==='reveal')return reveal();
    if(stage==='recall')return recall();
    if(stage==='mix')return mix();
