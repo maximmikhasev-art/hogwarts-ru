@@ -13,7 +13,7 @@ import {H,labelFloor,tunnels} from './plan.js?v=32f04f4ded12';
 import {furnish} from './furnish.js?v=32f04f4ded12';
 import {artifacts,magic} from './magic.js?v=32f04f4ded12';
 import {meadow,tendrils,burrow} from './willow.js?v=32f04f4ded12';
-import {outside,outsideDynamic} from './outside.js?v=32f04f4ded12';
+import {outside,outsideDynamic} from './outside.js?v=10';
 const sides=[-1,1],gold=0xf3bd64,cream=0xf9dec1,ink=0x383548,rock=0x928783,walnut=0x78442a;
 const {cos,sin,abs}=Math;
 // Keep wayfinding on the map. No illuminated labels for concealed thresholds.

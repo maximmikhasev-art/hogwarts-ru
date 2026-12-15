@@ -1,3 +1,4 @@
+import {giantTexture} from './grawp.js?v=10';
 import {scholarlyMaterials} from './scholar.js?v=32f04f4ded12';
 import {hallMosaic} from './mosaic.js?v=32f04f4ded12';
 import {naturalMaterials} from './organic.js?v=32f04f4ded12';
@@ -136,7 +137,7 @@ export function palette(engine,R){
  let stopped=false;
  // Only known solid maps can skip the cutout pass. In particular do
  // not include the needles, leaf sprays, glyphs or grass billboards.
- const opaqueNames=new Set(['snow','bark','leaves','grass','oak','marble','gold','ribStone','stone','slate','metal','hallMosaic','floor','glass','cloth']);
+ const opaqueNames=new Set(['giantSkin','giantHide','giantHair','giantTwine','snow','bark','leaves','grass','oak','marble','gold','ribStone','stone','slate','metal','hallMosaic','floor','glass','cloth']);
  const finishes=['oak','marble','gold','ribStone'],polished=[-1,-1,-1,-1];
  function tex(name){
    if(!name)return 0;
@@ -146,6 +147,7 @@ export function palette(engine,R){
    const finish=finishes.indexOf(name);
    if(finish>=0)polished[finish]=i;
    if(name.startsWith('sign:'))engine.texture(i,sign(name.slice(5)));
+   else if(name.startsWith('giant'))engine.texture(i,tile(256,256,(g,w,h)=>giantTexture(g,w,h,name)));
    else if(name==='meadowGrass')engine.texture(i,tile(128,128,meadowGrass));
    else if(name==='leafSpray')engine.texture(i,tile(256,256,leafSpray));
    else if(name==='needles'||name==='snowyNeedles'){

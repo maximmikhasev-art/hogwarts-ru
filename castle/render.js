@@ -5,15 +5,29 @@ import {inView,ranges,viewPlanes} from './bounds.js?v=32f04f4ded12';
 // All input and output colours are in display space, including RGB light multipliers.
 const NEAR=.052, WHITE=[1,1,1], HAZE=[.32,.39,.52], SKY=[.08,.16,.32];
 const limit=(a,l,h)=>a<l?l:a>h?h:a;
-// Keep the same budget when a tablet temporarily connects a mouse or keyboard.
-const touchScreen=()=>!!globalThis.matchMedia?.('(any-pointer: coarse)').matches;
-function viewport(canvas,software,touch){
+// The TV shell marks its castle iframe. A paired pointer can make the TV
+// advertise a coarse input device without turning it into a small tablet.
+const television=()=>!!globalThis.document?.documentElement?.dataset?.castleStart||
+  /Android TV|Google TV|SmartTV/i.test(globalThis.navigator?.userAgent||'');
+const touchScreen=()=>!television()&&!!globalThis.matchMedia?.('(any-pointer: coarse)').matches;
+const FHD=1920*1080,UHD=3840*2160;
+function viewport(canvas,software,touch,gl){
   // On high-DPI tablets a native-size framebuffer (especially with MSAA)
   // can outweigh all visible room geometry. Scale only the 3D surface.
-  let target=software?285000:touch?1450000:2764800,quiet=0,ema=16,frames=0,ow=0,oh=0;
+  const tv=television(),initial=software?285000:touch?1450000:2764800;
+  let target=initial,quiet=0,ema=16,frames=0,ow=0,oh=0;
   let px,py,pz,ya,pi,prev=0;
+  let maxW=Infinity,maxH=Infinity,large=false,ceiling=0,cooldown=0,budget=UHD;
   return {
     width:0,height:0,
+    limits(){
+      const dims=gl.getParameter(gl.MAX_VIEWPORT_DIMS)||[2048,2048];
+      const side=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048);
+      maxW=Math.min(side,dims[0]);maxH=Math.min(side,dims[1]);
+      // Don't immediately retry a large allocation after context loss.
+      if(large&&this.width*this.height>FHD)budget=FHD;
+      large=false;frames=prev=cooldown=0;ema=16;target=initial
+    },
     size(camera){
       let now=performance.now(),moved=px!==camera.x||py!==camera.y||pz!==camera.z||ya!==camera.yaw||pi!==camera.pitch;
       px=camera.x;py=camera.y;pz=camera.z;ya=camera.yaw;pi=camera.pitch;
@@ -24,10 +38,18 @@ function viewport(canvas,software,touch){
       const portraitFlip=touch&&ow>0&&(ow>oh)!==(w>h);
       if(portraitFlip){frames=0;ema=16;prev=0}
       ow=w;oh=h;
-      let dpr=Math.min(globalThis.devicePixelRatio||1,software?1.4:touch?2:1.8);
-      const ceiling=touch?Math.min(2050000,4*w*h):3100000;
+      this.aspect=w/h;
+      // Use the surface Android actually exposes, including 720 CSS px
+      // at DPR 3. Never infer extra pixels from the TV model or screen size.
+      const dpr=Math.min(globalThis.devicePixelRatio||1,software?1.4:touch?2:4,maxW/w,maxH/h);
+      ceiling=touch?Math.min(2050000,4*w*h):Math.min(budget,Math.round(w*h*dpr*dpr));
+      const wide=!software&&!touch&&(ceiling>3100000||tv||budget<UHD);
+      if(large!==wide){
+        large=wide;frames=prev=cooldown=0;ema=16;target=wide?FHD:initial
+      }
+      if(large)target=Math.min(target,ceiling);
       if(touch&&!software)target=Math.min(target,Math.max(350000,ceiling));
-      let cap=motion?target:software?1450000:touch?ceiling:Math.max(2300000,target);
+      let cap=large||motion?target:software?1450000:touch?ceiling:Math.max(2300000,target);
       let scale=Math.min(dpr,Math.sqrt(cap/(w*h)));
       let width=Math.max(2,Math.round(w*scale)),height=Math.max(2,Math.round(h*scale));
       // Shrink before growing on rotation so an intermediate square buffer
@@ -35,13 +57,25 @@ function viewport(canvas,software,touch){
       if(canvas.height>height)canvas.height=height;
       if(canvas.width!==width)canvas.width=width;
       if(canvas.height!==height)canvas.height=height;
-      this.width=width;this.height=height;this.moving=motion;
+      this.width=gl?.drawingBufferWidth||width;this.height=gl?.drawingBufferHeight||height;this.moving=motion;
       this.changed=moved;this.interval=prev?now-prev:0;
-      if(!software&&motion&&prev&&now>prev&&now-prev<(touch?250:90))this.cost(now-prev);
+      if(!software&&(large||motion)&&prev&&now>prev&&(large||now-prev<(touch?250:90)))this.cost(now-prev);
       prev=now;
     },
     cost(ms){
       ema=.8*ema+.2*Math.min(80,ms);
+      // The world keeps animating when the camera stops. Maintain the
+      // measured budget across starts/stops instead of allocating a new
+      // UHD surface on every pause. Give a 30 Hz display some headroom.
+      if(large){
+        if(cooldown)cooldown--;
+        if(++frames<(ema>50?8:24))return;
+        frames=0;
+        if(ema>38){
+          target=Math.max(350000,Math.round(target*.7));cooldown=180
+        }else if(ema<34&&!cooldown)target=Math.min(ceiling,Math.round(target*1.45));
+        return
+      }
       if(!this.moving||++frames<(software?7:touch?12:18))return;
       frames=0;
       if(software){
@@ -414,7 +448,7 @@ void main(){
   #endif
 }`;
 function graphicsRenderer(canvas,gl){
-  const touch=touchScreen(),dim=viewport(canvas,false,touch),assets=[],inputs=[],listeners=new AbortController();
+  const touch=touchScreen(),dim=viewport(canvas,false,touch,gl),assets=[],inputs=[],listeners=new AbortController();
   let animation,programs,active,adaptive,sun,aniso,anisotropy,paused=false,dead=false;
   const tiles=new Map();
   function program(vs,fs,names){
@@ -503,6 +537,7 @@ function graphicsRenderer(canvas,gl){
     gl.generateMipmap(target)
   }
   function initialize(){
+    dim.limits();
     // Only perforated surfaces need an alpha test. Separate programs let
     // the GPU reject hidden fragments of stone, timber or metal early.
     programs=['PLAIN','SOLID','CUTOUT','GLOW'].map(kind=>program(ROOM_VS,
@@ -590,7 +625,7 @@ function graphicsRenderer(canvas,gl){
     const sw=dim.width,sh=dim.height;
     const statics=[],dynamic=[];
     for(let b of batches)if(b?.length)(b.dynamic?dynamic:statics).push(b);
-    planes=viewPlanes(camera,sw/sh);
+    planes=viewPlanes(camera,dim.aspect);
     const rooms=roomBuffers(statics);upload(animation,dynamic,false);
     let dist=camera.far||65,tan=Math.tan(camera.fov*.5),cosP=Math.cos(camera.pitch),sinP=Math.sin(camera.pitch),mist=sky.fog||HAZE;
     const lightPass=adaptive?.begin(dim);
@@ -608,7 +643,7 @@ function graphicsRenderer(canvas,gl){
       gl.uniform4f(room.finishes,...(sky.finishes||[-1,-1,-1,-1]));
       gl.uniform4f(room.polished,...(sky.polished||[-1,-1,-1,-1]));
       gl.uniform4f(room.turn,Math.cos(camera.yaw),Math.sin(camera.yaw),cosP,sinP);
-      gl.uniform4f(room.lens,sh/(sw*tan),1/tan,(dist+NEAR)/(dist-NEAR),-2*dist*NEAR/(dist-NEAR));
+      gl.uniform4f(room.lens,1/(dim.aspect*tan),1/tan,(dist+NEAR)/(dist-NEAR),-2*dist*NEAR/(dist-NEAR));
       const farHaze=camera.hazeStart||dist;
       gl.uniform4f(room.haze,mist[0],mist[1],mist[2],1/farHaze);
       gl.uniform3f(room.woodland,18,1/(dist-18),1-dist/farHaze);
@@ -638,7 +673,9 @@ function graphicsRenderer(canvas,gl){
 export function makeRenderer(canvas){
   let gl=null;
   if(typeof WebGL2RenderingContext!=='undefined'){
-    try{gl=canvas.getContext('webgl2',{antialias:true,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})}catch{}
+    // Avoid allocating multisampled colour and depth buffers at UHD.
+    const antialias=touchScreen()||canvas.clientWidth*canvas.clientHeight*(globalThis.devicePixelRatio||1)**2<=3100000;
+    try{gl=canvas.getContext('webgl2',{antialias,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})}catch{}
   }
   return gl?graphicsRenderer(canvas,gl):softwareRenderer(canvas)
 }

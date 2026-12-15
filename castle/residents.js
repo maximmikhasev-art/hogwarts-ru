@@ -1,7 +1,7 @@
 import {bedsByRoom} from './dormitory.js?v=32f04f4ded12';
 import {measure,prepare} from './measured.js?v=32f04f4ded12';
 import {Mesh} from './mesh.js?v=32f04f4ded12';
-import {buildZone} from './structure.js?v=32f04f4ded12';
+import {buildZone} from './structure.js?v=10';
 import {rows as tableRows,halves,spacing,chairZ,staffX} from './banquet.js?v=32f04f4ded12';
 // Residents share silhouettes but have individual proportions, hair, colours and accessories.
 // Distances in metres; the school's day is an imagined composite of years in the novels.
