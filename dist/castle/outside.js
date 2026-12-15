@@ -1,3 +1,4 @@
+import {sleepingGiant} from './grawp.js';
 import {glade,gladeMotion,bridleway} from './forest.js';
 import {escutcheon} from './joinery.js';
 import {monument} from './monument.js';
@@ -965,7 +966,9 @@ function woodland(b,id,R,season) {
       fir(b,a*(8.1+R()),d*(7.4+R()*3),12+R()*6,R,cold,true);
     }
     for(let j=0;j<3;j++){
-      const x=a*(3.6+R()*8.5),z=d*(4+R()*8.5);
+      let x=a*(3.6+R()*8.5),z=d*(4+R()*8.5);
+      // Keep stones and their collision boxes outside the sleeper's footprint.
+      if(id==='clearing'&&x>0&&x<9.55&&z>0&&z<9.35)z=9.76+z*.23;
       stone(b,x,0,z,.5+R(),.36+.49*R(),.52+R(),cold?snow:0x6c776f,R);
       grasses(b,x+.5,z+.3,1.2,R,6,false,cold);
     }
@@ -1048,24 +1051,7 @@ function woodland(b,id,R,season) {
       for(let j=0;j<3;j++)b.beam(x+R()*.45,1.54,z+R()*.25,x+R()-.4,2.38+R()*.42,z-R()*.33,.092,wood,4);
       b.beam(x,.5,z+1.19,x+R(),.26,z+4.84,.49,bark,6);b.block(x,z+2.86,1.05,3.7);
     }
-    b.ball(6.8,1.1,8.75,3.3,2.17,2.88,0x715743,8);
-    b.ball(4.69,1.28,6.28,1.33,1.32,1.54,0xa4775a,7);
-    b.ball(4.68,1.95,6.41,1.35,.96,1.42,0x574e37,6);
-    for(let j=0;j<32;j++){
-      const a=j*2.4,q=.46+g()*.68;
-      tuft(b,4.68+q*sin(a),2.47-.61*(q-.64),6.41+1.09*q*cos(a),.39,.45+g()*.15,.37,g,j%3?0x594f36:0x6b6441,'bark',5);
-    }
-    for(let d of both){
-      b.ball(4.69+d*1.23,1.37,6.03,.29,.44,.31,0xac7959,6);
-      b.ball(4.68+d*1.29,1.41,5.91,.12,.28,.17,0x975744,6);
-      for(let j=0;j<4;j++)b.ball(5.98+.39*j,.39,3.64+.24*d,.21,.22,.39,0xb18160,6);
-    }
-    b.beam(4.23,.93,4.94,4.77,.89,4.88,.059,0x553d35,5);
-    b.ball(4.49,1.22,4.91,.34,.27,.29,0xb18367,5);
-    for(let i of both)b.beam(4.35+i*.54,1.54,5.07,4.43+i*.25,1.5,4.98,.047,bark,4);
-    b.beam(8.28,2.2,7.3,8.7,.8,4.26,.66,0x745f53,6);
-    b.beam(8.7,.8,4.26,5.7,.5,3.96,.54,0x9e755e,6);
-    b.block(6.86,7.44,6.66,8);
+    sleepingGiant(b,cold);
   }
 }
 function squid(b,a){
