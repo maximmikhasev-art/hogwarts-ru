@@ -26,5 +26,13 @@ for(const file of files){
   assert(code.replaceAll(suffix,'')===source.toString('utf8'));
   fs.writeFileSync(target,code);
 }
+// The TV app and the shared controller are standalone bundles, outside dist.
+// Copy only the public release files. Keep the source archive in the main branch.
+const tvFiles=['tv/index.html','remote/index.html','tv/Hogwarts-TV-v8.apk','tv/Hogwarts-TV-v8.apk.sha256'];
+for(const file of tvFiles){
+  const source=path.join(__dirname,file),target=path.join(output,file);
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.copyFileSync(source,target);
+}
 fs.writeFileSync(path.join(output,'.nojekyll'),'');
-console.log(files.length+' files, '+suffix);
+console.log((files.length+tvFiles.length)+' files, '+suffix);
