@@ -890,8 +890,12 @@ body.spectator .page #app .flow{gap:15px;max-height:676px;grid-template-columns:
 .spectator #app .slot{max-height:151px}
 .spectator #app #chosen .slot{max-height:none;aspect-ratio:auto;min-height:110px}
 .spectator #app #chosen.with-qty{--pic:58px;--chip:156px}
-.spectator #app #chosen .dose-center{flex-direction:row}
-.spectator #app #chosen .dose-center output{font-size:24px}
+.spectator #app #chosen.with-qty .portion-adjust{display:none}
+.spectator #app #chosen.with-qty .filled{grid-template-rows:1fr}
+.spectator #app #chosen .dose-center{gap:5px;align-content:center}
+.spectator #app #chosen .dose-center .ingredient{width:81px}
+.spectator #app #chosen .dose-center output{font-size:31px}
+.spectator #app .piece .ingredient-name{font-size:19px;letter-spacing:0}
 .spectator #app .mix-buttons button,.spectator #app .spell-options button{font-size:23px}
 .spectator #app #pot{width:310px}
 .spectator #app .chart{width:448px!important}
@@ -5855,6 +5859,9 @@ function packTree(el){
  indices.set(el,viewSender++);
  const attrs=[];
  for(const a of el.attributes)if(mirrorAttrs.has(a.name))attrs.push([a.name,a.value]);
+ // Old displays reserve a row for each button. Hide just the arrow while
+ // maintaining the element indices expected by the quantity update patches.
+ if(el.classList.contains('portion-adjust'))attrs.push(['style','visibility:hidden']);
  return [el.localName,attrs,Array.from(el.childNodes,packTree)];
 }
 function unpackTree(tree,svg=false,depth=0){
@@ -6469,7 +6476,7 @@ function restartPair(){
 }
 function displayPairCode(info){
  qrInfo=info;
- const target=controllerPage+'?v=9#play='+info.room+'.'+info.seed;
+ const target=controllerPage+'?v=9.1#play='+info.room+'.'+info.seed;
  setPairCard(`<a id="phoneLink" class="pair-qr" tabindex="-1" href="${esc(target)}" aria-label="Подключить пульт" referrerpolicy="no-referrer">${pairingQR(target)}</a>
   <div><b>Телефон как пульт</b><p>Наведите камеру на код, чтобы управлять прогулкой и турниром.</p><button id="relink" class="link">Обновить код</button></div>`);
  const link=by('phoneLink');if(link)link.onclick=e=>e.preventDefault();
