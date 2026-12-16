@@ -431,6 +431,7 @@ body:is([data-page=study],[data-page=cast],[data-page=spellReview],[data-page=hu
 .spell-options button{font-size:17px;background:linear-gradient(124deg,#26264a,#182740);border-color:#514873;padding-block:8px}
 .chart{width:var(--chart);position:relative;isolation:isolate;aspect-ratio:1;max-width:100%;border-radius:22px;background:radial-gradient(circle at 50% 50%,#3b2c62,#231d42 60%,#131c36 100%);box-shadow:inset 0 0 0 1px #674f90,inset 0 0 30px #362b6666;overflow:hidden;user-select:none;-webkit-user-select:none}
 .chart svg{position:absolute;width:100%;height:100%;inset:0}
+.chart.draw.tracing{box-shadow:0 0 0 2px #f4ce88,0 0 16px #eabb645c}
 .chart.draw{touch-action:none;cursor:crosshair;-webkit-touch-callout:none}
 .gesture{stroke-linecap:round;stroke-linejoin:round;fill:none}
 .gesture.ref{stroke:#ffda8c;stroke-width:1.85;filter:drop-shadow(0 0 1.4px #ffb04b88)}
@@ -2671,6 +2672,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const normalize=x=>x.normalize('NFC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,'').trim().replace(/\s+/gu,' ');
 // A tournament started from the atlas must never restore or overwrite the paired controller.
 const standaloneGame=new URLSearchParams(location.search).get('solo')==='1'&&!location.hash?.startsWith('#play=');
+const desktopPlay=()=>standaloneGame&&matchMedia('(any-pointer:fine), (hover:hover)').matches;
 const key=standaloneGame?'hogwarts-solo-9':'wand-pass-play-tv7',previousKey=standaloneGame?'hogwarts-solo-previous':'wand-pass-play-v3';
 let format='practice',cupStep=-1,ledger=[],practiceChoice=0;
 const isCup=()=>format==='cup';
@@ -2779,7 +2781,7 @@ function roster(notice){
  show(`<div class="top"><h2>Участники</h2><button class="link" id="modeHome">${icon('back')}К режимам</button></div>
  <div class="rows">${players.map((p,i)=>`<div class="row">${playerRow(p)}<div class="rowtools"><button data-edit="${i}" class="smallbtn" aria-label="Изменить профиль, ${esc(p.name)}">${icon('edit')}</button><button data-delete="${i}" class="smallbtn" aria-label="Удалить, ${esc(p.name)}">${icon('remove')}</button></div></div>`).join('')}</div>
  <div class="actions"><button class="${players.length<2?'primary':'secondary'}" id="add">${icon('add')}Добавить ещё игрока</button>
- <p class="muted" role="status">${notice==='added'||notice==='edited'?`<span class="saved">${icon('check')}${notice==='added'?'Игрок добавлен':'Профиль сохранён'}</span><br>`:''}${isCup()?(players.length<2?(tvApp?'Передайте пульт второму игроку.':'Передайте телефон второму игроку.'):'5 кругов · 15 этапов · без переигровок'):'Можно играть одному или по очереди.'}</p>
+ <p class="muted" role="status">${notice==='added'||notice==='edited'?`<span class="saved">${icon('check')}${notice==='added'?'Игрок добавлен':'Профиль сохранён'}</span><br>`:''}${isCup()?(players.length<2?(tvApp?'Передайте пульт второму игроку.':standaloneGame?'Добавьте второго игрока.':'Передайте телефон второму игроку.'):'5 кругов · 15 этапов · без переигровок'):'Можно играть одному или по очереди.'}</p>
  <button id="start" class="primary" ${players.length<minGroup()?'disabled':''}>${isCup()?'Начать турнир':'К испытаниям'} ${icon('next')}</button></div>`,'roster');
  const rows=app.querySelector('.rows');
  rows.scrollTop=rows.scrollHeight;
@@ -2950,7 +2952,7 @@ function mix(){
  </svg></div>
  <div class="mix-info"><p class="help">${help}</p>
  <div class="mix-buttons">${[-1,1].map(dir=>`<button data-stir="${dir}" class="secondary">${arrow(dir)}${direction(dir)}</button>`).join('')}</div>
- <p class="muted">${tvApp?'Выберите направление и нажмите ОК.':'Ведите пальцем по кругу или нажимайте стрелки.'} Одно нажатие — один оборот.</p>
+ <p class="muted">${tvApp?'Выберите направление и нажмите ОК.':desktopPlay()?'Нажимайте стрелки или ведите курсор по кругу с зажатой кнопкой.':'Ведите пальцем по кругу или нажимайте стрелки.'} Одно нажатие — один оборот.</p>
  </div></div>
  <div class="bar mix-bar wide"><div id="log" aria-live="polite"></div><button class="link" id="undo">${icon('undo')}Отменить</button></div>
  ${nav('К ингредиентам','')}`,'mix',true);
@@ -3255,7 +3257,7 @@ function chooseSpell(){
 }
 function cast(){
  const s=spellTarget(),l=level(),cup=isCup();
- const hintText=tvApp?'Аэромышь или стрелки пульта. Нажмите ОК в начале и конце взмаха.':cup?'Один взмах. Ведите пальцем без отрыва.':l.tier<4?'Повторите движение одной линией.':'Повторите линию и темп по памяти.';
+ const hintText=tvApp?'Аэромышь или стрелки пульта. Нажмите ОК в начале и конце взмаха.':desktopPlay()?'Зажмите кнопку и ведите курсор или щёлкните в начале и в конце взмаха.':cup?'Один взмах. Ведите пальцем без отрыва.':l.tier<4?'Повторите движение одной линией.':'Повторите линию и темп по памяти.';
  show(`<div>${label()}<h2 class="heading">Повторите взмах</h2>
  <p id="cast-hint" class="subheading">${hintText}</p></div>
  ${spellChart(s,'draw',spellState.trail)}
@@ -3311,26 +3313,64 @@ function cast(){
   if(kind!=='end')return false;
   append(x,y,t,true);pointer=null;spellState.inProgress=false;
   const accepted=valid();
-  if(!accepted){spellState.trail=old;spellState.inProgress=wasInterrupted;hint.textContent=tvApp?'Проведите линию чуть длиннее.': 'Ведите пальцем, не отрывая его от экрана.'}
+  if(!accepted){spellState.trail=old;spellState.inProgress=wasInterrupted;hint.textContent=tvApp||desktopPlay()?'Проведите линию чуть длиннее.': 'Ведите пальцем, не отрывая его от экрана.'}
   sync();return accepted;
  }
  function native(e,kind){
   return input(e.pointerId,kind,(e.clientX-rect.left)/rect.width*100,(e.clientY-rect.top)/rect.height*100,e.timeStamp);
  }
+ // A stationary primary click arms free movement on trackpads. A drag keeps
+ // normal pointer capture. Both paths use the same samples, timing and score.
+ let freehand=false,origin=null;
+ const resetMouse=()=>{freehand=false;origin=null;pad.classList.remove('tracing')};
+ const cancelMouse=()=>{
+  if(!freehand)return;
+  resetMouse();hint.textContent=hintText;input(pointer,'cancel');
+ };
+ const escape=e=>{if(e.key==='Escape')cancelMouse()};
+ if(standaloneGame){
+  window.addEventListener('blur',cancelMouse);
+  window.addEventListener('keydown',escape);
+  pad.onpointerleave=e=>{if(e.pointerId===pointer)cancelMouse()};
+ }
  pad.onpointerdown=e=>{
-  if(pointer!==null||e.button!==0||!e.isPrimary)return;
+  if(e.button!==0||!e.isPrimary)return;
+  if(freehand&&e.pointerId===pointer){
+   e.preventDefault();resetMouse();hint.textContent=hintText;native(e,'end');return;
+  }
+  if(pointer!==null)return;
   e.preventDefault();rect=pad.getBoundingClientRect();
-  if(native(e,'start'))pad.setPointerCapture(e.pointerId);
+  if(native(e,'start')){
+   if(standaloneGame&&e.pointerType==='mouse')origin=[e.clientX,e.clientY];
+   pad.setPointerCapture(e.pointerId);
+  }
  };
  pad.onpointermove=e=>{
   if(pointer===null||e.pointerId!==pointer)return;
+  if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>4)origin=null;
   const samples=e.getCoalescedEvents?.();
   if(samples?.length)samples.forEach(sample=>native(sample,'move'));else native(e,'move');
  };
- pad.onpointerup=e=>{if(e.pointerId===pointer)native(e,'end')};
- pad.onlostpointercapture=pad.onpointercancel=e=>input(e.pointerId,'cancel');
+ pad.onpointerup=e=>{
+  if(e.pointerId!==pointer)return;
+  if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<=4&&traceLength(spellState.trail)<4){
+   origin=null;freehand=true;pad.classList.add('tracing');
+   hint.textContent='Ведите курсор без нажатия. Щёлкните ещё раз в конце. Esc — отмена.';
+   return;
+  }
+  resetMouse();native(e,'end');
+ };
+ pad.onpointercancel=e=>{
+  if(e.pointerId!==pointer)return;
+  resetMouse();hint.textContent=hintText;input(e.pointerId,'cancel');
+ };
+ pad.onlostpointercapture=e=>{if(!freehand)pad.onpointercancel(e)};
  window.wandInput=(kind,x,y,t)=>input('wand',kind,x,y,t);
- cleanupView=()=>{if(frame)cancelAnimationFrame(frame);delete window.wandInput};
+ cleanupView=()=>{
+  window.removeEventListener('blur',cancelMouse);
+  window.removeEventListener('keydown',escape);
+  if(frame)cancelAnimationFrame(frame);delete window.wandInput;
+ };
  if(clear)clear.onclick=()=>{spellState.inProgress=false;spellState.trail=[];hint.textContent=hintText;sync()};
  submit.onclick=()=>{
   if(stage!=='cast'||submit.disabled)return;
@@ -3533,6 +3573,7 @@ function catchControl(){
 
 function flightHint(l){
  if(tvApp&&!spectator)return 'Нажмите ОК или щёлкните по полю, когда золотой снитч окажется в полосе. Пять полётов, промах −2 очка.';
+ if(desktopPlay())return 'Щёлкните по золотому снитчу. '+(l.tier===0?'Пять полётов по 5 секунд. За полёт до 20 очков, промах −2.':l.hint);
  switch(catchControl()){
   case 'motion':return 'Наведите ладонь на снитч и нажмите «ЛОВИ!». Если ТВ запаздывает, следите за полем на телефоне.';
   case 'trackpad':return 'Ведите ладонь пальцем по полю. Отпустите палец, когда снитч окажется в кольце.';
@@ -7936,14 +7977,16 @@ function cupIcon(){
 function updateChrome(where){
  const play=!isCup()&&['reveal','recall','mix','study','choose','cast','hunt'].includes(where);
  by('brandKicker').textContent=where==='home'?'Хогвартс':isCup()?(inRace()?'Круг '+round+' из 5':'Кубок факультетов'):'Тренировка';
- by('quick-exit').hidden=!play;
- by('quick-exit').onclick=()=>{if(!isCup())hub()};
+ const leaveCup=standaloneGame&&inRace(),exit=by('quick-exit');
+ exit.hidden=!(play||leaveCup);
+ exit.textContent=leaveCup?'К прогулке':'К испытаниям';
+ exit.onclick=()=>{if(leaveCup)tvControls();else if(!isCup())hub()};
  if(by('tvTools'))by('tvTools').onclick=()=>tvControls();
 }
 const monitorMark=`<svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-5 0h10"/></svg>`;
 function home(){
  cupStep=-1;ledger=[];results=[];recipes=[];turn=0;cleanTurn();
- show(`<div><div class="eyebrow">${tvApp?'Передавайте пульт по очереди':'Один телефон для всех'}</div><h2 class="heading">Выберите режим</h2></div>
+ show(`<div><div class="eyebrow">${tvApp?'Передавайте пульт по очереди':desktopPlay()?'Мышь или тачпад':standaloneGame?'Игра на этом устройстве':'Один телефон для всех'}</div><h2 class="heading">Выберите режим</h2></div>
  <div class="challenge-list wide">
  <button id="practice" class="mode-card spells"><span class="mode-art">${wandEmblem()}</span><span class="mode-copy"><span class="mode-label">От 1 игрока</span><strong>Тренировка</strong><span>Любое испытание и уровень. Можно повторять.</span></span>${icon('next')}</button>
  <button id="cup" class="mode-card snitch"><span class="mode-art">${cupIcon()}</span><span class="mode-copy"><span class="mode-label">От 2 игроков · 5 кругов</span><strong>Турнир</strong><span>15 этапов без повторов. Личный зачёт и кубок факультетов.</span></span>${icon('next')}</button>
@@ -8019,7 +8062,7 @@ function begin(r=1,replay=false){
 function pass(){
  const p=active(),hint=mode==='snitch'?flightHint(level()):level().hint;
  const cabinet=mode==='potions'&&!isCup();
- show(`${head(players.length>1?(tvApp?'Передайте пульт':'Передайте телефон'):'Всё готово?')}
+ show(`${head(players.length>1?(tvApp?'Передайте пульт':standaloneGame?'Сейчас играет':'Передайте телефон'):'Всё готово?')}
  <div class="medal giant" ${color(p.h)}>${portrait(p.a)}${shield(p.h)}</div>
  <div ${color(p.h)} class="wide"><h2 class="who">${esc(p.name)}</h2><span>${houses[p.h][0]}</span></div>
  <div class="note wide"><b>${modes[mode].name} · ${level().title}</b><p class="help">${hint}</p></div>
