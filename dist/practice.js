@@ -92,7 +92,43 @@
   function pickIndex(id) {
     return Array.from(id||'spell').reduce((a,b)=>((a*31+b.charCodeAt(0))>>>0),0);
   }
+  // Check both the catalogue flag and the stable ids used by old saved links.
+  const forbidden = spell => spell?.forbidden===true || ['imperio','crucio','avada'].includes(spell?.id);
+  window.spellLaw=Object.freeze({
+    group:'Непростительные заклятия',
+    forbidden,
+    canPractise:spell=>spell?.safe===true && !forbidden(spell)
+  });
+  function warning(hostEl,spell,onExit){
+    const root=label('','pr-interdict'), dialog=hostEl.closest('dialog');
+    const words=label('','pr-decree');
+    words.setAttribute('role','alert');
+    words.setAttribute('aria-atomic','true');
+    words.append(label('Применение запрещено','pr-title','h3'),
+      label('«'+spell.name+'» входит в число трёх Непростительных заклятий. За применение любого из них против человека грозит пожизненное заключение в Азкабане.','pr-law','p'),
+      label('«Кубок огня» · глава 14','pr-citation','p'));
+    const close=label('Вернуться','action primary','button');
+    close.type='button';
+    const dismiss=e=>{
+      if(e?.type==='cancel'){e.preventDefault();e.stopImmediatePropagation()}
+      if(onExit)onExit();else dispose();
+    };
+    function dispose(){
+      dialog?.removeEventListener('cancel',dismiss,true);
+      close.onclick=null;
+      root.remove();
+    }
+    close.onclick=dismiss;
+    dialog?.addEventListener('cancel',dismiss,true);
+    root.append(words,close);
+    hostEl.replaceChildren(root);
+    close.focus({preventScroll:true});
+    return dispose;
+  }
   window.startLesson=function(hostEl,spell,onWin,onExit){
+    // A blocked request must never fall through to the generic practice sigil.
+    if(forbidden(spell))return warning(hostEl,spell,onExit);
+    if(!window.spellLaw.canPractise(spell))return ()=>{};
     const {id,name}=spell;
     const index=pickIndex(id);
     const [goal,success,digits,art]=lessons[id]||[

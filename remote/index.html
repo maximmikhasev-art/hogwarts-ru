@@ -1263,6 +1263,25 @@ body[data-link=relay] .pad-paired:before{background:#ffcf85;box-shadow:0 0 10px 
  #pairDetails .actions{grid-template-columns:1fr 1fr;gap:12px}
 }
 
+/* Keep the exploration and book index above optional activities. */
+body.console[data-page=waiting] .tele-menu:has(.volumes-tabs){gap:11px}
+body.console[data-page=waiting] .tv-choice.volumes{background:linear-gradient(110deg,#284742,#112d36);border-color:#58847a}
+body.console[data-page=waiting] .tv-choice.volumes span:first-child svg{width:63px;display:block}
+.tele-menu .volumes-tabs{grid-template-columns:1fr 1.62fr 1fr;gap:10px}
+body.console .tele-menu .volumes-tabs .secondary{font-size:18px;min-height:55px;padding:10px 6px}
+.volumes-tabs #playCup{color:#ffdda3;background:#674b2f66;border-color:#826444}
+.pad-view[data-scene=menu] .pad-choices{grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(6px,1.15svh,14px)}
+.pad-choices button[data-open=books]{--tone:#28504f;--rim:#48807c}
+.pad-choices button[data-open=map]{--tone:#253b53;--rim:#456886}
+.pad-choices button[data-open=cup]{--tone:#503d36;--rim:#8e704e}
+@media(orientation:portrait){.pad-view[data-scene=menu]{grid-template-rows:23% minmax(0,1fr)}}
+@media(max-height:700px) and (orientation:portrait), (max-height:440px) and (orientation:landscape){
+.pad-view .pad-choices button{padding-block:4px}
+.pad-view .pad-choices small{display:none}
+.pad-view .pad-choices strong{font-size:clamp(15px,5.1vmin,22px)}
+.pad-view .pad-choices .pad-pic svg{max-height:11svh}
+}
+
 </style>
 </head>
 <body>
@@ -6896,9 +6915,10 @@ function renderPad(scene){
  if(scene==='menu'){
   const cards=[
    ['walk','Прогулка по замку','Исследуйте Хогвартс в 3D',doorArt],
-   ['cup','Турнир волшебников','Тренировка и кубок факультетов',cupIcon()],
+   ['books','Семь книг','Главы, места и герои','<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6Q9 3 16 8Q23 3 30 6V26Q23 23 16 28Q9 23 2 26ZM16 8V28M5 11Q9 10 13 13M5 16Q9 15 13 18M21 6V16L24 13L26 15V6"/></svg>'],
    ['atlas','Атлас 2D','Иллюстрации и истории',symbol('atlas')],
-   ['map','Карта Мародёров','Этажи и переходы',symbol('map')]
+   ['map','Карта Мародёров','Этажи и переходы',symbol('map')],
+   ['cup','Турнир волшебников','Тренировка и кубок факультетов',cupIcon()]
   ];
   node.innerHTML=`<div class="pad-welcome"><button type="button" class="pad-paired" id="pad-link" aria-haspopup="dialog"><span id="pad-route">Связь с ТВ</span>${symbol('next')}</button><h2>Хогвартс</h2></div>
    <div class="pad-choices">${cards.map(([id,title,caption,art])=>`<button type="button" id="pad-open-${id}" data-open="${id}">
@@ -7185,7 +7205,7 @@ function appFocus(){
  });
 }
 function tvBack(popped=false){
- if(!popped&&castleFrame&&(walkOverlay||watchingStory)&&currentScene==='walk'){deliverToCastle({action:'back'});return}
+ if(!popped&&castleFrame&&(walkOverlay||watchingStory)&&['atlas','walk'].includes(currentScene)){deliverToCastle({action:'back'});return}
  if(!spectator&&stage!=='home'){
   if(popped)try{history.pushState({scene:'cup'},'','#tournament')}catch{}
   if(stage==='cabinet'){pass();return}
@@ -7249,7 +7269,7 @@ function installKeys(){
    else (by('lostLink')||by('cupSync'))?.focus({preventScroll:true});
    return;
   }
-  if(spectator&&held(e)&&e.target.matches?.('#relink,#lostLink,#tvMode,#tvMeter,#walk,#playCup,#atlas,#mapTV')){
+  if(spectator&&held(e)&&e.target.matches?.('#relink,#lostLink,#tvMode,#tvMeter,#walk,#booksTV,#playCup,#atlas,#mapTV')){
    e.preventDefault();if(!e.repeat)e.target.click();return;
   }
   if(by('alertbox').open){
@@ -7284,9 +7304,11 @@ function installKeys(){
   if(e.target.matches?.('[data-delta]'))e.stopPropagation();
   e.preventDefault();
   const origin=e.target;
-  const routes={walk:{ArrowDown:'playCup'},playCup:{ArrowUp:'walk',ArrowDown:'atlas'},
-    atlas:{ArrowRight:'mapTV',ArrowUp:'playCup',ArrowDown:by('tvMode')?'tvMode':'relink'},
-    mapTV:{ArrowLeft:'atlas',ArrowUp:'playCup',ArrowDown:by('tvMeter')?'tvMeter':'relink'},
+  const routes={
+    walk:{ArrowDown:'booksTV'},booksTV:{ArrowUp:'walk',ArrowDown:'atlas'},
+    atlas:{ArrowRight:'mapTV',ArrowUp:'booksTV',ArrowDown:by('tvMode')?'tvMode':'relink'},
+    mapTV:{ArrowLeft:'atlas',ArrowRight:'playCup',ArrowUp:'booksTV',ArrowDown:by('tvMeter')?'tvMeter':'relink'},
+    playCup:{ArrowLeft:'mapTV',ArrowUp:'booksTV',ArrowDown:by('tvMeter')?'tvMeter':'relink'},
     tvMode:{ArrowUp:'atlas',ArrowRight:'tvMeter',ArrowDown:'relink'},
     tvMeter:{ArrowUp:'mapTV',ArrowLeft:'tvMode',ArrowDown:'relink'},
     relink:{ArrowUp:by('tvMode')?'tvMode':'mapTV'}};
@@ -7428,7 +7450,7 @@ function restartPair(){
 }
 function displayPairCode(info){
  qrInfo=info;
- const target=controllerPage+'?v=18#play='+info.room+'.'+info.seed;
+ const target=controllerPage+'?v=20#play='+info.room+'.'+info.seed;
  setPairCard(`<a id="phoneLink" class="pair-qr" tabindex="-1" href="${esc(target)}" aria-label="Подключить пульт" referrerpolicy="no-referrer">${pairingQR(target)}</a>
   <div><b>Телефон как пульт</b><p>Сканируйте код. После подключения пульт запомнится на срок до 4 часов.</p><button id="relink" class="link">Обновить код</button></div>`);
  const link=by('phoneLink');if(link)link.onclick=e=>e.preventDefault();
@@ -7475,10 +7497,10 @@ function launcher(){
  disconnectWand();stopCatch();stage='tv-menu';
  renderTV(viewTitle('Хогвартс','Выберите занятие')+
  tvAction('walk',doorArt,'Прогулка по замку',foundMail.size?'Печати в письмах · '+foundMail.size+' из 5':'Залы, переходы и окрестности')+
- tvAction('playCup',cupIcon(),'Турнир волшебников','Тренировка и кубок факультетов','amber')+
- `<div class="tv-tabs"><button class="secondary" id="atlas">Атлас 2D</button><button class="secondary" id="mapTV">Карта Мародёров</button></div>
+ tvAction('booksTV','<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke-linejoin="round" stroke-width="2" stroke="#f7d595"><path d="M3 14Q18 9 32 19Q46 9 61 14V52Q47 46 32 56Q17 46 3 52Z" fill="#584230"/><path d="M7 9Q19 6 32 15Q45 6 57 9V46Q44 43 32 52Q20 43 7 46Z" fill="#f5dfb6"/><path d="M32 15V51M12 19Q20 18 27 23M12 26Q19 25 27 30M12 33Q19 32 27 37M37 34Q45 29 52 30" stroke="#977148"/><path d="M40 12V29L44 25L48 28V9Z" fill="#803928"/></g></svg>','Семь книг','Главы, места и герои','volumes')+
+ `<div class="tv-tabs volumes-tabs"><button class="secondary" id="atlas">Атлас 2D</button><button class="secondary" id="mapTV">Карта Мародёров</button><button class="secondary" id="playCup" aria-label="Турнир волшебников">Турнир</button></div>
  <div id="pairCard"><p>Готовим QR-код для телефона…</p></div>`,'walk');
- for(const [id,scene] of Object.entries({walk:'walk',atlas:'atlas',mapTV:'map',playCup:'cup'}))by(id).onclick=()=>openScene(scene);
+ for(const [id,scene] of Object.entries({walk:'walk',booksTV:'books',atlas:'atlas',mapTV:'map',playCup:'cup'}))by(id).onclick=()=>openScene(scene);
  if(pairedTV){pairConnected();sendScene()}
  else if(qrInfo)displayPairCode(qrInfo);
  else if(readSession()?.joined)pairInterrupted();
@@ -7493,6 +7515,8 @@ function sendScene(){
  if(pairedTV)commandOut?.({action:'scene',scene:currentScene,overlay:walkOverlay,resume:tvResumeKey(),sleep:pageAsleep||!!syncDialog});
 }
 function openScene(scene,resume=false){
+ const showBooks=scene==='books';
+ if(showBooks)scene='atlas';
  if(!['walk','atlas','map','cup'].includes(scene))return;
  rememberScene(scene);
  if(scene==='cup'){
@@ -7508,7 +7532,7 @@ function openScene(scene,resume=false){
    stopPair(true);qrInfo=null;soloTV();
   }
  }else{
-  beginCastle(scene);sendScene();
+  beginCastle(scene,showBooks);sendScene();
  }
 }
 function deliverToCastle(cmd){
@@ -7522,7 +7546,7 @@ function closeCastle(){
  by('castleShell')?.remove();castleFrame=null;by('castleMsg')?.remove();
  document.body.classList.remove('in-castle');delete document.body.dataset.loaded;delete document.body.dataset.scene;
 }
-function beginCastle(scene){
+function beginCastle(scene,showBooks=false){
  stage='explore';
  const host=document.createElement('div');
  host.id='castleShell';
@@ -7532,12 +7556,12 @@ function beginCastle(scene){
  const fallback=()=>{
   if(loadTicket!==snap||!by('castleMsg'))return;
   by('castleMsg').innerHTML='<div><p>Не удалось загрузить замок.'+(offlineTV?'':' Проверьте интернет.')+'</p><button class="secondary" id="retryCastle">Повторить</button><button class="secondary" id="homeCastle">Главное меню</button></div>';
-  by('retryCastle').onclick=()=>{closeCastle();beginCastle(scene)};
+  by('retryCastle').onclick=()=>{closeCastle();beginCastle(scene,showBooks)};
   by('homeCastle').onclick=returnHome;by('retryCastle').focus();
  };
  castleTimeout=setTimeout(fallback,24000);
  const source=devPair&&viewQuery.has('fixture')?castleHTML.replaceAll(pages,location.origin+'/castle-fixture/'):castleHTML;
- frame.srcdoc=source.replace('data-castle-start="walk"','data-castle-start="'+scene+'" data-tv-profile="'+tvProfiles[tvMode]+'" data-tv-meter="'+Number(tvMeter)+'" data-tv-audio="'+Number(soundOn)+'" data-tv-extras="'+[...extraFound].join(',')+'"');
+ frame.srcdoc=source.replace('data-castle-start="walk"','data-castle-start="'+scene+'" data-tv-books="'+Number(showBooks)+'" data-tv-profile="'+tvProfiles[tvMode]+'" data-tv-meter="'+Number(tvMeter)+'" data-tv-audio="'+Number(soundOn)+'" data-tv-extras="'+[...extraFound].join(',')+'"');
 }
 function fromPhone(cmd){
  if(!tvApp||!pairedTV||!spectator)return;
@@ -7568,7 +7592,11 @@ function fromPhone(cmd){
  deliverToCastle(obj);
 }
 function returnHome(){
- if(location.hash&&history.state?.scene)history.back();
+ // Explicit home leaves the frame. System Back closes just the current page.
+ if(location.hash&&history.state?.scene){
+  if(castleFrame)closeCastle();
+  history.back();
+ }
  else {launcher();if(!channelSession)pairStart()}
 }
 function padSend(obj){
@@ -7715,7 +7743,7 @@ function launchSix(){
     document.body.dataset.loaded='yes';
    }
    if(m?.kind==='castle-scene'&&['walk','map','atlas'].includes(m.scene)){
-    const overlay=m.scene==='walk'&&m.overlay===true;
+    const overlay=m.scene!=='map'&&m.overlay===true;
     if(currentScene!==m.scene||walkOverlay!==overlay){
      walkOverlay=overlay;rememberScene(m.scene);sendScene();
     }
@@ -7725,8 +7753,8 @@ function launchSix(){
    if(syncPopping){syncPopping=false;if(leaveAfterSync){leaveAfterSync=false;returnHome()}return}
    if(syncDialog){closeSync(true);return}
    if(history.state?.phoneSync){history.back();return}
-   if(castleFrame&&(walkOverlay||watchingStory)&&currentScene==='walk'){
-    try{history.pushState({scene:'walk'},'','#remote')}catch{}
+   if(castleFrame&&(walkOverlay||watchingStory)&&['atlas','walk'].includes(currentScene)){
+    try{history.pushState({scene:currentScene},'','#remote')}catch{}
     deliverToCastle({action:'back'});return;
    }
    tvBack(true);if(currentScene==='menu'&&!channelSession)pairStart();

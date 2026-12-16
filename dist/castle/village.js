@@ -461,9 +461,10 @@ function merchandise(b,id,x,wood,accent){
  }
  if(id==='post'){
    for(let j=0;j<4;j++){
-     const a=x+(j-1.5)*.893,z=-7.136,y=1.386+(j%2)*.133;
-     b.box(a,1.039,z,.787,.098,.17,shades[j+(x>0?2:0)]);
-     owl(b,a,y,z,j,.92)
+     const a=x+(j-1.5)*.893,z=-7.136,y=1.039+(j%2)*.133;
+     b.box(a,y,z,.787,.098,.207,shades[j+(x>0?2:0)]);
+     if(j%2)for(const s of pair)b.box(a+s*.27,1.057,z,.05,.139,.088,wood);
+     owl(b,a,y+.048,z,j,.92)
    }
    return
  }
@@ -509,22 +510,72 @@ function merchandise(b,id,x,wood,accent){
  }
 }
 function owl(b,x,y,z,i,k){
- const c=[0x957458,0xc3af98,0xd1c7b2,0x685044][i%4];
- const dot=(u,v,d,w,h,t,col,n=5)=>b.ball(x+u*k,y+v*k,z+d*k,w*k,h*k,t*k,col,n);
- dot(0,0,0,.243,.353,.133,c,8);
- dot(0,-.04,-.064,.164,.26,.075,pale,7);
- dot(0,.226,-.025,.251,.203,.144,c,8);
- for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){
-   const u=x+j*.067*k,v=y+.044*k-i*.074*k,h=z-.143*k;
-   b.face([u-.024*k,v,h],[u+.025*k,v,h],[u,v-.052*k,h],null,0x785743)
- }
+ // Rest on the actual perch. A bird's size, tilt and pose are independent
+ // of the height of the neighbouring perch. The upper roost has deep sills.
+ const pattern=(i+(x>0?2:0)+(z< -7.6?1:0))%5;
+ const coat=[0x8d6852,0xbb9977,0xe5d8bf,0x56463e,0xa08c86][pattern];
+ const cream=[0xebcca0,0xffeac6,0xf8f4ec,0xbf9c7b,0xe9dec6][pattern];
+ const stripe=[0x543629,0x704734,0x917f6a,0x322623,0x54463e][pattern];
+ const {sin,cos,PI}=Math,turn=[-.28,.227,-.112,.381,-.281][pattern];
+ const tilt=[-.098,.066,.004,.153,-.123][pattern],sleep=pattern===3;
+ const t=k*[.97,.913,1.124,1.03,.986][pattern],a=cos(turn),c=sin(turn),u=cos(tilt),v=sin(tilt);
+ const P=(r,h,d)=>[x+r*t,y+h*t,z+d*t];
+ const head=(r,h,d)=>P(a*(r*u-h*v)+c*d,.565+r*v+h*u-.052*sleep,-.033-c*(r*u-h*v)+a*d);
+ const rows=(Q,levels,n=9)=>{
+   let last;
+   for(const [h,w,r,col] of levels){
+     const row=Array.from({length:n},(_,j)=>Q(w*sin(2*PI*j/n),h,r*cos(2*PI*j/n)));
+     if(last)for(let j=0;j<n;j++){
+       const m=(j+1)%n;
+       b.face(last[j],last[m],row[m],row[j],col,'',0,1,1,.881-.17*cos((j+.4)*2*PI/n));
+     }
+     last=row;
+   }
+ };
+ rows(P,[[.051,.061,.034],[.123,.143,.086,coat],[.242,.198,.142,cream],[.39,.201,.144,cream],[.49,.152,.11,cream],[.508,.063,.047,coat]]);
+ rows(head,[[-.155,.075,.054],[-.084,.184,.126,coat],[.03,.213,.154,coat],[.109,.177,.131,coat],[.151,.093,.074,coat],[.16,.002,.004,coat]]);
  for(const s of pair){
-   dot(.094*s,.222,-.141,.111,.114,.033,pale,7);
-   dot(.094*s,.222,-.168,.066,.068,.018,0xe39432,6);
-   dot(.094*s,.222,-.181,.04,.048,.012,0x241c17,6);
-   dot(.138*s,-.334,-.065,.074,.035,.064,gold,4)
+   // Nested discs and one dark rim replace a stack of intersecting spheres.
+   const eye=(j,r,d)=>{
+     const q=.088+r*sin(j*PI/5);
+     return head(s*q,.004+r*1.09*cos(j*PI/5),d+q*q*1.77)
+   };
+   for(let j=0;j<10;j++){
+     b.quad(eye(j,.095,-.151),eye(j+1,.095,-.151),eye(j+1,.077,-.176),eye(j,.077,-.176),j<4?stripe:coat);
+     b.face(eye(j,.077,-.176),eye(j+1,.077,-.176),eye(j,0,-.177),null,cream);
+     if(!sleep){
+       b.quad(eye(j,.048,-.182),eye(j+1,.048,-.182),eye(j+1,.028,-.189),eye(j,.028,-.189),0xd18d3d);
+       b.face(eye(j,.028,-.189),eye(j+1,.028,-.189),eye(j,0,-.19),null,0x201b20);
+     }
+   }
+   if(sleep)for(let j=-2;j<2;j++){
+     const p=(q,h)=>head(s*(.088+.023*q),-.018+.005*q*q+h,-.188);
+     b.quad(p(j,0),p(j+1,0),p(j+1,.007),p(j,.007),stripe);
+   }else b.quad(eye(1,.022,-.193),eye(2,.018,-.193),eye(2,.004,-.193),eye(0,.011,-.193),0xfff9d6);
+   if(pattern===0||pattern===4){
+     b.face(head(s*.065,.118,-.087),head(s*.194,.055,-.05),head(s*.211,.216,.018),null,stripe);
+     b.face(head(s*.188,.082,.049),head(s*.194,.055,-.05),head(s*.211,.216,.018),null,coat);
+   }
+   // Fold the primaries down the sides and hook the feet over the rail.
+   for(let j=0;j<6;j++){
+     const l=j/5,h=.491-.052*l;
+     const p=P(s*(.174-.069*l),h,-.094+.145*l),q=P(s*(.242-.02*l),.347,-.091+.177*l);
+     const r=P(s*(.127-.031*l),.073-.043*l,.031+.116*l);
+     b.face(p,q,r,null,j%2?coat:stripe);
+     b.quad(q,P(s*.169,.217,-.079+.176*l),r,P(s*(.156-.053*l),.094-.032*l,.018+.196*l),j%2?stripe:coat);
+   }
+   b.cyl(...P(.076*s,.015,-.02),.032*t,.029*t,.113*t,0xc49246,5);
+   for(let j=-1;j<=1;j++){
+     const toe=u=>P((.078+j*.026+u)*s,.047,-.027);
+     b.face(toe(-.024),toe(.024),P((.077+j*.032)*s,.006,-.113),P((.058+j*.032)*s,.005,-.098),0xdba14e);
+   }
+   b.face(head(s*.036,-.021,-.163),head(0,-.008,-.197),head(0,-.099,-.194),null,s<0?0xb5783a:0xd99b4a);
  }
- b.face([x-.049*k,y+.17*k,z-.21*k],[x+.049*k,y+.17*k,z-.21*k],[x,y+.074*k,z-.232*k],null,0xc57833)
+ for(let j=-1;j<=1;j++)for(let i=0;i<3;i++){
+   const q=j*.069,h=.364-i*.078-.018*(j%2);
+   const d=-[.151,.151,.14][i]+.009*Math.abs(j);
+   b.face(P(q-.023,h,d),P(q,h-.013,d-.007),P(q+.023,h,d),P(q,h-.036,d+.006),coat);
+ }
 }
 
 // Hand-made gable details are readable from the other end of the street.
@@ -543,7 +594,7 @@ function dovecote(b,x,y,cold){
  for(let j=-1;j<2;j++){
    const u=x+j*.933;
    b.box(u,y,-7.746,.79,1.47,.128,0x191c1d);
-   owl(b,u,y-.218,-7.874,j+1,1.326)
+   owl(b,u,y-.657,-7.874,j+1,1.326)
  }
  b.box(x,y-.737,-7.887,3.497,.163,1.38,0x795436,0,'oak');
  b.box(x,y+.851,-7.761,3.48,.139,1.027,cold?snow:c);

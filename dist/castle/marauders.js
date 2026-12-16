@@ -1,4 +1,4 @@
-import {layers,fullLayers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js';
+import {layers,fullLayers,level,storey,floorHas,veiled,beyond,bookVisible,projection,drawFloor,drawRoute,inkDots,safe} from './parchment.js?v=e99055d1f7e2';
 const normal=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
 const fresh=()=>({dx:0,dy:0,k:1});
 const metres=d=>Math.round(d)+' м';
@@ -9,7 +9,7 @@ const extras={
  centaurs:'Ронан и Бэйн стоят среди деревьев.',
  anglia:'Отсюда тропа к югу ведёт к единорогам.',
  unicorn:'Белая шерсть у взрослого единорога, серебристая у молодого.',
- hall:'Четыре стола факультетов стоят точно над кухонными. В 18:30 начинается ужин.',goblet:'Золотая черта на полу проходит в трёх метрах от Кубка.',library:'В глубине библиотеки находится вход в Особую секцию.',entrance:'Большой зал справа. У мраморной лестницы два спуска. Правый ведёт к кухне, левый — в подземелья.',hut:'Задняя дверь выходит на опушку. До первых деревьев десять футов.',seventh:'Задержитесь у гобелена и исследуйте вход. В книге дверь появляется после трёх проходов.',mirror:'В третьей книге проход за зеркалом уже обвалился.',third:'Нужное слово у горба ведьмы — «Диссендиум».',kitchen:'Посмотрите, как поднимаются блюда, в 18:26 школьного времени.',maze:'От входа со стадиона до первой развилки около 20 м.',passage:'У дальней арки начинается переход без замера длины в подвал кондитерской.',tunnel:'Низкий ход под корнями ведёт прямо в Визжащую хижину.',shack:'Единственный выход ведёт под корнями Гремучей ивы.',cabinet:'Пройдите между створками шкафа, чтобы попасть в лондонскую лавку.',borgin:'Парный шкаф ведёт в тайник Выручай-комнаты.',willow:'Подойдите к корням. Нажмите на сучок справа от лаза, чтобы остановить ветви.'};
+ hall:'Четыре стола факультетов стоят точно над кухонными. В 18:30 начинается ужин.',goblet:'Золотая черта на полу проходит в трёх метрах от Кубка.',library:'В глубине библиотеки находится вход в Особую секцию.',entrance:'Большой зал справа. У мраморной лестницы два спуска. Правый ведёт к кухне, левый — в подземелья.',hut:'Задняя дверь выходит на опушку. До первых деревьев десять футов.',seventh:'Задержитесь у гобелена и исследуйте вход. В книге дверь появляется после трёх проходов.',mirror:'В третьей книге проход за зеркалом уже обвалился.',third:'Нужное слово у горба ведьмы — «Диссендиум».',kitchen:'Посмотрите, как поднимаются блюда, в 18:26 школьного времени.',maze:'Вход со стороны стадиона. На плане видны все проходы между изгородями. В центре отмечен Кубок.',passage:'У дальней арки начинается переход без замера длины в подвал кондитерской.',tunnel:'Низкий ход под корнями ведёт прямо в Визжащую хижину.',shack:'Единственный выход ведёт под корнями Гремучей ивы.',cabinet:'Пройдите между створками шкафа, чтобы попасть в лондонскую лавку.',borgin:'Парный шкаф ведёт в тайник Выручай-комнаты.',willow:'Подойдите к корням. Нажмите на сучок справа от лаза, чтобы остановить ветви.'};
 const shortFloor=f=>f===-1?'Глубины':f===0?'Подземелья':f===9?'Башни':f===10?'Земли':f===11?'Хижина':f===12?'Лондон':f;
 const rose=`<svg class="mm-rose" viewBox="-48 -48 96 96" aria-hidden="true" fill="none" stroke="currentColor"><circle r="37"/><circle r="34"/><circle r="29" stroke-dasharray="1 4.07" stroke-width="5"/>${Array.from({length:8},(_,i)=>`<g transform="rotate(${45*i}) scale(${i%2?.66:1})"><path d="M0-45L-6-6L0 0L6-6Z" fill="#e6d1a0"/><path d="M0-45L6-6L0 0Z" fill="currentColor"/></g>`).join('')}<circle r="4.5" fill="#e8d2a2"/></svg>`;
 // Quick help stays in the map so the current route remains selected.
@@ -141,7 +141,14 @@ export function createMap(root,bridge){
    el('input input').blur();
    floor(storey(target()),false);
    const room=target();
-   if(room&&proj&&Math.min(proj.W,proj.H)<600&&proj.s*room.w<96){
+   if(room?.id==='maze'&&proj){
+     // A real plan rather than a thumbnail when the maze is selected.
+     const fit=projection(plan,state.f,state.full,proj.W,proj.H,fresh());
+     const side=Math.min(proj.W,proj.H);
+     const k=Math.max(1,Math.min(8,side*.75/(fit.base*room.w)));
+     state.camera={k,dx:(fit.W/2-fit.X(room.x))*k,dy:(fit.H/2-4-fit.Y(room.z))*k};
+     redraw()
+   }else if(room&&proj&&Math.min(proj.W,proj.H)<600&&proj.s*room.w<96){
      // Keep the approach visible when the selected clearing is at the edge.
      const k=Math.min(3.3,108/(proj.s*room.w));
      const margin=Math.min(54,proj.W*.15);

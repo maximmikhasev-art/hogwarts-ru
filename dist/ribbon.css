@@ -89,7 +89,7 @@ body:has(.wc-sheet:not([hidden]),.mm-host:not([hidden]),#world.clean) #ribbon{di
  :root{--bar:110px}
  #ribbon{grid-template-columns:1fr auto;grid-template-rows:55px 55px;gap:0}
  #ribbon .utility button{flex-direction:row;padding:0 8px;min-height:44px;font-size:14px}
- #ribbon .volumes{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1.25fr 1fr .85fr .85fr;border-top:1px solid #e9c68235}
+ #ribbon .volumes{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:.84fr 1fr 1.25fr .83fr;border-top:1px solid #e9c68235}
  #ribbon .volumes button{padding:0 2px;min-width:0}
  #ribbon .switcher button{padding:0 12px}
  #panel .trails{grid-template-columns:1fr}
@@ -134,3 +134,68 @@ body:has(.wc-sheet:not([hidden]),.mm-host:not([hidden]),#world.clean) #ribbon{di
 #caption{padding-bottom:5px}
 #caption strong{line-height:1.08}
 @media(max-height:344px) and (min-width:521px){#caption{padding-bottom:3px}}
+
+/* The illustrated atlas and 3D walk use the same reading order and visual levels. */
+.shelves{display:grid;gap:20px;min-width:0}
+.shelf,.shelf>div{min-width:0}
+:is(#walkHost,#panel) .shelf h3{
+ display:flex;align-items:center;gap:12px;margin:0 0 9px;
+ color:var(--gold);font:700 23px/1.1 var(--serif)
+}
+.shelf h3:after{content:"";height:1px;background:linear-gradient(90deg,#dfba786b,transparent);flex:1}
+.shelf>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+:is(#walkHost,#panel) .shelves .shelf button{
+ display:flex;align-items:center;justify-content:flex-start;gap:11px;
+ color:#fff2d7;min-height:46px;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;
+ font:550 15px/1.25 system-ui;padding:9px 13px;
+ background:#25395196;border:1px solid #9aacc738;border-radius:7px;box-shadow:none;
+ scroll-margin-block:7px;touch-action:manipulation
+}
+.shelf svg{color:var(--gold);flex:none}
+:is(#walkHost,#panel) .shelves .explore button:nth-child(-n+2){
+ background:linear-gradient(125deg,#24485c,#1a3349);border-color:#95c1ca85
+}
+:is(#walkHost,#panel) .shelves .reference button:first-child{
+ grid-column:1/-1;border-color:#d9b36f8c;color:#ffe5ac;
+ background:linear-gradient(110deg,#473b2fc4,#2e2c31);font:700 21px/1.18 var(--serif)
+}
+:is(#walkHost,#panel) .shelves .secondary h3{
+ color:#c5d3e0;font:600 14px/1.25 system-ui;letter-spacing:.025em;margin-bottom:5px
+}
+.shelf.secondary>div{row-gap:0}
+:is(#walkHost,#panel) .shelves .secondary button{
+ background:transparent;color:#d9e1eb;border-color:transparent;
+ border-bottom-color:#96aabe2b;border-radius:2px;font-weight:450;min-height:44px
+}
+.shelf.secondary svg{color:#b7c8da}
+.shelf.secondary button:last-child:nth-child(odd){grid-column:1/-1}
+.shelves + .wc-note{margin:16px 0 2px;line-height:1.4}
+.bookIndex{margin:10px 0 0;padding:0;list-style:none}
+.bookIndex button{
+ width:100%;display:flex;align-items:center;gap:14px;padding:9px 8px;
+ color:#f9f2df;border-bottom:1px solid #c0a2733b;font:700 21px/1.16 var(--serif);
+ min-height:50px;text-align:left;scroll-margin-block:4px
+}
+.bookIndex button b{color:var(--gold);min-width:2.3em;text-align:center;font:600 15px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.bookIndex button span{min-width:0;overflow-wrap:anywhere}
+.bookIndex.volumesIndex button b{font:700 21px/1 var(--serif);min-width:1.9em}
+.bookIndex button:after{
+ content:"";flex:0 0 7px;height:7px;border:solid #dbb87d;border-width:1px 1px 0 0;
+ transform:rotate(45deg);margin:0 5px 0 auto
+}
+:is(#walkHost,#panel) .shelves .shelf button:is(:hover,:focus-visible),
+#panel .bookIndex button:is(:hover,:focus-visible){background-color:#39556f;border-color:#f1ce92;color:white}
+:is(#walkHost,#panel) :is(.shelves,.bookIndex) button:focus-visible{outline:2px solid #ffdf90;outline-offset:-2px}
+@media(max-width:560px),(max-height:480px){
+ .shelves{gap:15px}
+ :is(#walkHost,#panel) .shelf h3{font-size:21px;margin-bottom:7px}
+ :is(#walkHost,#panel) .shelves .shelf button{gap:7px;padding:8px;font-size:14px}
+ :is(#walkHost,#panel) .shelves .reference button:first-child{font-size:19px}
+ .bookIndex button{font-size:19px;gap:9px;padding-inline:3px}
+}
+@media(max-width:370px){
+ :is(#walkHost,#panel) .shelves .shelf button{font-size:13px;gap:6px;padding-inline:6px}
+ :is(#walkHost,#panel) .shelves .reference button:first-child{font-size:18px}
+ .shelves svg{width:16px;height:16px}
+}
+@media(max-width:315px){.shelf>div{grid-template-columns:minmax(0,1fr)}}

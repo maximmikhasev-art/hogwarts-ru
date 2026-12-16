@@ -170,3 +170,70 @@
   .practice .pr-actions .pr-option {flex:1 1 auto;font-size:1rem;padding:7px}
   .practice .pr-msg {line-height:1.3}
 }
+
+/* Spellbook shortcuts and the warning page share the existing dialog. */
+#panel .pr-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:0 0 10px;
+}
+#panel .pr-tabs button {
+  min-height:44px;
+  min-width:44px;
+  overflow-wrap:anywhere;
+  line-height:1.22;
+}
+#panel .pr-tabs button[aria-pressed=true] {
+  color:#1c2636;
+  border-color:#efcf91;
+  background:#efcf91;
+}
+#panel .pr-attempt,
+#panel .pr-tabs button:last-child {
+  border:1px solid #c98575;
+  color:#ffd5bf;
+  background:#432631;
+}
+#panel .pr-tabs button:last-child[aria-pressed=true] {
+  color:#341a21;
+  border-color:#ffc9aa;
+  background:#ffc9aa;
+}
+#panel .pr-catalogue .entry {scroll-margin-block-start:68px}
+#panel .pr-interdict {
+  display:grid;
+  gap:16px;
+  justify-items:center;
+  text-align:center;
+}
+#panel .pr-decree {
+  width:100%;
+  padding:clamp(14px,3.2vw,26px);
+  overflow-wrap:anywhere;
+  background:radial-gradient(ellipse at top,#572832,#281c2b);
+  color:#fff0d8;
+  border:1px solid #c58c79;
+  border-radius:6px;
+  box-shadow:inset 0 0 0 5px #21131c55,inset 0 0 0 6px #db95743b;
+}
+#panel .pr-decree h3 {
+  margin:0 0 12px;
+  font:700 clamp(24px,4vw,31px)/1.08 var(--serif);
+  color:#ffd7a0;
+}
+#panel .pr-decree .pr-law {font:400 clamp(20px,3.3vw,25px)/1.24 var(--serif)}
+#panel .pr-decree .pr-citation {margin:0;color:#f1c7ad;font-size:.94rem}
+#panel .pr-interdict button,#panel .pr-attempt {min-height:46px;min-width:10em;max-width:100%}
+@media(max-width:740px) {
+  #panel .pr-catalogue .entry {scroll-margin-block-start:114px}
+  #panel .pr-tabs button {flex:1 1 auto}
+}
+@media(max-height:520px) {
+  #panel .pr-interdict {gap:8px}
+  #panel .pr-decree {padding:11px 15px}
+  #panel .pr-decree h3 {font-size:22px;margin-bottom:5px}
+  #panel .pr-decree .pr-law {font-size:19px;margin-bottom:6px}
+  #panel .pr-decree .pr-citation {font-size:14px}
+  #panel .pr-tabs {margin-bottom:4px}
+}

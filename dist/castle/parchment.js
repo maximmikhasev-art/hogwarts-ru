@@ -1,5 +1,11 @@
 // Map coordinates share the walk model's metre grid. Increasing z is up on the sheet.
-import {labelFloor,offsite} from './plan.js';
+import {labelFloor,offsite} from './plan.js?v=e99055d1f7e2';
+import {mazeWalls} from './labyrinth.js?v=e99055d1f7e2';
+const mazeInk='<g data-maze="hedges" fill="#385334" stroke="none">'+mazeWalls.map(([x,z,w,d])=>
+  '<rect x="'+(x-w/2).toFixed(3)+'" y="'+(-z-d/2).toFixed(3)+'" width="'+w.toFixed(3)+'" height="'+d.toFixed(3)+'"/>'
+ ).join('')+'</g>'+
+ '<path fill="#c17f28" stroke="#4b341c" stroke-width=".21" d="M-1.43-1.42h2.86Q1.32.08.27.6V1.38H1v.48h-2v-.48h.73V.6Q-1.32.08-1.43-1.42Z"/>'+
+ '<path d="M-1.25-1.06H-2Q-2 .24-.7.02M1.25-1.06H2Q2 .24.7.02" stroke="#674522" stroke-width=".28" fill="none"/>';
 export const veiled=new Set(['inner','portrait','requirement','hidden','cabinet','borgin']);
 export const beyond=new Set(['cave','village','honeydukes','broomsticks','hogshead','joke','tea','post','shack','borgin','road','lane','lane2','lane3']);
 export const bookVisible=m=>m&&!veiled.has(m.id)&&!beyond.has(m.id);
@@ -37,7 +43,7 @@ function landscape(m,x,y,w,h){
  }else if(k==='pitch'){
    feature=`<ellipse rx="15" ry="10" fill="#a5b07d80"/><ellipse rx="13" ry="8" fill="none"/><circle r="3.3" fill="none"/><path d="M0-8V8M-9-6V6M9-6V6"/>`;
  }else if(k==='maze'){
-   feature='<path d="M-14-12h27M-14-8h16v5h11M-14-4h9v9M-14 0h5v8h8V3h8v5h6M-14 12H2V8h4M6-8h7" fill="none" stroke-width="1.2"/>';
+   feature=mazeInk;
  }else if(k==='greenhouse'||k==='green1'||k==='station'){
    feature=loop(2,i=>rect(-12,i?4:-11,24,7,'fill="url(#mm-hatch)"')+line(-12,i?7.5:-7.5,12,i?7.5:-7.5));
  }else if(k==='grounds'){
@@ -103,7 +109,7 @@ export function drawFloor(plan,proj,selected,R){
    if(w<60&&m.type==='house'&&m.id!=='hut'&&m.id!=='tunnel'){labels+=`<text x="${x}" y="${y+5}" text-anchor="middle" fill="${ink}" font-weight="600" font-size="14">${name[0]}</text>`;continue}
    const busy=m.type!=='out'&&m.type!=='gallery'&&s>=3.8;
    // The last route marker sits on the trail in the middle of a clearing.
-   const dy=lines.length===1?(active&&outside&&h>=46?Math.min(h*.27,26):busy?-Math.min(h*.265,21):0):0;
+   const dy=m.id==='maze'&&h>74?-h*.5-size*.48:lines.length===1?(active&&outside&&h>=46?Math.min(h*.27,26):busy?-Math.min(h*.265,21):0):0;
    const text=lines.map((a,i)=>`<text x="${x}" y="${y+dy+(i-(lines.length-1)*.5)*size+size*.29}" font-size="${size}" ${a.length*size*.58>w-6?`textLength="${w-6}" lengthAdjust="spacingAndGlyphs"`:''}>${safe(a)}</text>`).join('');
    labels+=`<g fill="${active?'#681e12':'#3c271b'}" stroke="${active?'#e2bf80':'#f5e4ba'}" class="mm-letters">${text}</g>`;
  }

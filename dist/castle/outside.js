@@ -1,7 +1,10 @@
-import {sleepingGiant} from './grawp.js';
-import {glade,gladeMotion,bridleway} from './forest.js';
-import {escutcheon} from './joinery.js';
-import {monument} from './monument.js';
+import {hippogriff} from './hippogriff.js?v=e99055d1f7e2';
+import {sleepingGiant} from './grawp.js?v=e99055d1f7e2';
+import {smoothOval} from './resting.js?v=e99055d1f7e2';
+import {glade,gladeMotion,bridleway,trailFlight} from './forest.js?v=e99055d1f7e2';
+import {escutcheon} from './joinery.js?v=e99055d1f7e2';
+import {mazeWalls,pathStones,relief} from './labyrinth.js?v=e99055d1f7e2';
+import {monument} from './monument.js?v=e99055d1f7e2';
 // Ландшафт и детали по русскому изданию. Размеры, кроме указанных в тексте, условны.
 const PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos;
 const both = [-1,1], brass = 0xe7af51, iron = 0x354353, wood = 0x885439, bark = 0x674633, ink = 0x24303a, amber = 0xffd179, snow = 0xe4ecf8;
@@ -403,27 +406,82 @@ function stadium(b){
 // A resting lion's body follows the hedge. The forepaws stop short of
 // both walking lines through the measured fork, facing the arriving visitor.
 function sphinx(b){
-  const tawny=0xc68a4b,cream=0xe5b97c,skin=0xcf9267,hair=0x362328,lapis=0x173d59;
+  const cream=0xeec789,skin=0xe4ac78,hair=0x362328,lapis=0x173d59;
   const x=-6.08,z=-.32;
   b.block(x-.06,.21,1.34,2.34);
-  b.ball(x-.12,.69,.60,.53,.62,1.13,tawny,9);
-  b.ball(x,1.01,z,.57,.79,.61,tawny,10);
-  b.ball(x+.35,.997,z,.32,.592,.456,cream,10);
-  b.cyl(x,1.44,z,.38,.23,.56,skin,9);
-  for(const d of both){
-    b.ball(x+d*.29,.54,1.06,.29,.46,.59,tawny,8);
-    b.beam(x+d*.333,.416,1.095,x+d*.363,.191,.744,.179,tawny,7);
-    b.ball(x+d*.36,.171,.63,.21,.145,.406,cream,7);
-    const v=z+d*.36;
-    b.beam(x+.074,1.11,v,x+.04,.23,v,.162,tawny,8);
-    b.ball(x+.215,.19,v,.321,.14,.151,cream,7);
-    for(let j=-1;j<=1;j++)b.ball(x+.504,.132,v+j*.096,.129,.106,.061,cream,6);
+  // The forequarters sit higher than the folded hind legs. Continuous
+  // transverse sections avoid separate balls for the chest and haunch.
+  const coat=0xe1aa60,flax=0xffde9a,brown=0x9b552f;
+  function loft(rows,point,base,n=16){
+    let ring;
+    for(const row of rows){
+      const next=Array.from({length:n},(_,i)=>point(row,cos(TAU*i/n),sin(TAU*i/n)));
+      if(ring)for(let i=0;i<n;i++){
+        const j=(i+1)%n,a=TAU*(i+.5)/n;
+        side(b,ring[i],ring[j],next[j],next[i],row[5]||base,'',.89+.19*sin(a)+.067*cos(a))
+      }
+      ring=next
+    }
   }
-  const tail=[[x-.27,.64,1.25],[x-.57,.37,1.61],[x-.45,.15,1.98],[x+.10,.113,2.15],[x+.35,.119,1.93]];
-  for(let i=1;i<tail.length;i++)b.beam(...tail[i-1],...tail[i],.069,tawny,6);
-  b.ball(...tail.at(-1),.137,.108,.174,0x70432e,7);
+  const flank=([u,a,h,w,r],c,s)=>[x+a+c*w,h+r*s,u];
+  loft([[-.90,.035,.93,.009,.024],[-.816,.065,.89,.26,.38],[-.677,.028,.874,.438,.59],
+    [-.41,0,.90,.518,.696],[-.21,-.024,.907,.538,.674],[.044,-.047,.83,.54,.627],
+    [.28,-.11,.753,.492,.511],[.62,-.109,.722,.47,.438],[.87,-.072,.705,.512,.503],
+    [1.12,-.058,.659,.543,.517],[1.385,-.09,.727,.439,.401],[1.57,-.095,.718,.272,.248],
+    [1.64,-.108,.711,.014,.028]],flank,coat,18);
+  const vertical=([y,a,u,w,r],c,s)=>[x+a+c*w,y,u+r*s];
+  loft([[.388,.124,z,.182,.296],[.582,.104,z,.289,.352],[.873,.076,z,.416,.445],
+    [1.154,.031,z,.477,.473],[1.449,.009,z,.454,.442],[1.649,0,z,.282,.293],
+    [1.818,0,z,.207,.217,skin],[1.979,.013,z,.208,.208,skin]],vertical,coat,18);
+  for(const d of both){
+    const haunch=d*.289;
+    loft([[.398,haunch,.24,.061,.084],[.526,haunch,.19,.139,.162],[.795,haunch,.317,.152,.206],
+       [.901,haunch,.473,.213,.329],[1.018,haunch,.61,.274,.482],[1.23,haunch,.65,.274,.48],
+       [1.432,haunch,.619,.193,.343],[1.503,haunch,.619,.029,.065]],flank,coat);
+    if(d===1)b.ball(x+.368,.19,.486,.17,.136,.271,flax,10);
+    const v=z+d*.364;
+    loft([[.125,.262,v,.21,.157],[.27,.203,v,.19,.168],[.382,.139,v,.176,.157],
+      [.605,.105,v,.194,.173],[.879,.024,v,.223,.189],[1.148,.023,v,.309,.186],
+      [1.323,.01,v,.237,.125],[1.391,.01,v,.081,.049]],vertical,coat);
+    b.ball(x+.355,.177,v,.259,.156,.19,cream,12);
+    for(let j=-1.5;j<2;j++){
+      const a=x+.536-.019*j*j;
+      b.ball(a,.128,v+j*.091,.121,.105,.054,flax,8);
+      b.beam(a+.116,.092,v+j*.091,a+.149,.057,v+j*.091,.014,0x925735,4);
+    }
+    // Old gold cuffs with blue glass inserts and a line of beads.
+    for(const [h,r,c] of [[.35,.187,brass],[.395,.183,lapis],[.44,.186,brass]]){
+      b.cyl(x+.137,h,v,r,r-.006,.046,c,13,'metal')
+    }
+    b.ball(x+.321,.417,v,.025,.036,.035,0x3ecfa6,6,1);
+    for(let j=0;j<27;j++){
+      const u=(j%9)/9,S=Math.floor(j/9),a=.143+.14*S+.156*u;
+      const begin=[x+.528-.132*S-.091*u,1.321-.174*S-.193*u,z+d*a];
+      const end=[begin[0]+.06,begin[1]-.204,z+d*(a+.154)];
+      side(b,begin,[begin[0]+.028,begin[1]-.013,z+d*(a+.055)],end,null,j%3?0xd18b47:cream,'',.9);
+    }
+  }
+  // Tapered bib below the necklace, edged in amber strands.
+  for(const d of both){
+    const edge=(t,u)=>[x+.537+.055*sin(PI*t)-.141*t*t,u,z+d*(.273*(1-t)+.03)];
+    for(let j=0;j<13;j++){
+      const a=j/13,h=(j+1)/13,y=1.38-.76*a,Y=1.38-.76*h;
+      const center=(t,k)=>[x+.574+.049*sin(PI*t)-.136*t*t,k,z];
+      side(b,center(a,y),edge(a,y+.045),edge(h,Y+.045),center(h,Y),j%3?flax:cream,'',.87+.14*cos(a*PI));
+      side(b,edge(a,y+.044),[x+.38,y+.044,z+d*.28],edge(h,Y+.044),null,coat,'')
+    }
+  }
+  const tail=[[x-.27,.64,1.25],[x-.39,.401,1.61],[x-.32,.225,1.91],[x-.08,.173,2.053],[x+.19,.143,2.092],
+    [x+.356,.125,1.96],[x+.441,.128,1.761]];
+  for(let i=1;i<tail.length;i++)b.beam(...tail[i-1],...tail[i],.063,coat,7);
+  b.ball(...tail.at(-1),.093,.088,.194,brown,8);
   // Broad beaded collar, striated linen and dark plaits around the cheeks.
   for(let i=0;i<6;i++)b.cyl(x+.135-i*.018,1.435+i*.046,z,.556-i*.046,.514-i*.046,.052,[brass,lapis,brass,0x3a9693,lapis,brass][i],15,'metal');
+  for(let j=-7;j<=7;j++){
+    const a=j*.179,q=x+.135+.556*cos(a),v=z+.556*sin(a);
+    b.ball(q,1.43-.036*cos(a),v,.031,.042,.031,0xfad77d,5);
+    if(j%3===0)b.ball(q,1.362-.036*cos(a),v,.023,.053,.025,0x34b7a0,5,1)
+  }
   b.ball(x+.632,1.407,z,.055,.143,.124,brass,7);
   b.ball(x+.68,1.407,z,.026,.087,.078,0x20978c,7);
   b.ball(x-.104,2.16,z,.37,.511,.442,hair,10);
@@ -452,85 +510,60 @@ function sphinx(b){
     side(b,pt(.044,2.155),pt(.125,2.206),pt(.255,2.197,.023),pt(.122,2.12),hair,'');
     side(b,pt(.056,2.154,.005),pt(.123,2.185,.009),pt(.197,2.173,.005),pt(.124,2.133,.009),0xffe8c2,'');
     b.ball(...pt(.123,2.156,.013),.019,.034,.033,0x2c1e1a,6);
+    b.ball(...pt(.112,2.166,.031),.007,.009,.007,0xfff6cb,5,1);
     side(b,pt(.054,2.231),pt(.146,2.28),pt(.243,2.24),pt(.153,2.25),hair,'');
     side(b,[x+.37,2.187,z],pt(.056,2.017),[x+.428,2.014,z],[x+.403,2.096,z],skin,'',d>0?.83:1.12);
     side(b,[x+.389,1.941,z],pt(.102,1.948),[x+.385,1.902,z],null,0x903e3c,'');
   }
 }
 function labyrinth(b,R){
-  // Кубок огня, гл. 31. От входа со стороны стадиона (16, 0)
-  // до оси первого Т-образного перекрёстка (−4, 0) около 20 м.
-  floor(b,0,.012,0,32,32,0x92a164,'grass',8,8);
-  function hedge(x,z,w,d) {
-    b.box(x,3.05,z,w,6.1,d,0x395a38,0,'leaves');
+  // Keep each collision plane identical to the corresponding ink mark.
+  // Hide the old cross path under continuous turf.
+  if(!b.collisionOnly)pathStones(b,floor);
+  for(const [x,z,w,d] of mazeWalls){
     b.block(x,z,w,d);
-    b.box(x,5.98,z,w+.055,.35,d+.055,0x577445,0,'leaves');
-    // A woody interior and leafy sprays above the cut face. Keep the
-    // collision plane and the measured centre of the T junction unchanged.
+    if(b.collisionOnly)continue;
     const g=random(x*94127+z*8612),len=Math.max(w,d),r=Math.min(w,d)*.5;
-    for(let k of both){
-      const P=(u,y,v)=>w>d?[x+u,y,z+k*(r+v)]:[x+k*(r+v),y,z+u];
-      for(let j=0;j<len*.86;j++){
-        const u=(j+.5)/.86-len*.5;
-        if(Math.abs(u)>len*.5-.23)continue;
-        const y=.4+g()*4.88,m=.17+g()*.26;
-        const c=[0x4e713d,0x597e44,0x355031,0x35592c][j%4];
-        side(b,P(u-.62,.01,.019),P(u+.62,.03,.029),P(u+.36,.28,.103),P(u-.29,.48+.51*g(),.016),0x304e2d,'leaves');
-        for(let i=0;i<4;i++){
-          const a=g()*TAU,t=.23+.26*g();
-          const pt=(v,q)=>P(u+sin(a)*t*v+q*cos(a),y+cos(a)*t*v-q*sin(a),.012+m*v);
-          side(b,pt(0,0),pt(.48,-.142),pt(1.25,0),pt(.51,.131),c,'leaves',.8+g()*.33);
-        }
-        side(b,P(u-.48,5.82,.015),P(u,6.23,.172),P(u+.49,5.98,.03),P(u+.42,5.17-g(),.13),c,'leaves');
-      }
-    }
-    const n=Math.ceil(Math.max(w,d)/2.7);
+    const h=5.85+.34*g();
+    relief(b,x,z,w,d,h,g);
+    const n=Math.ceil(len/2.62);
     for(let i=0;i<n;i++) {
-      const u=x+(R()-.5)*w*.93,v=z+(R()-.5)*d*.93,h=.65+R()*.7;
-      tuft(b,u,5.81,v,.97,h*.69,.96,g,0x476a37,'leaves',5);
+      const v=((i+.5)/n-.5)*len,u=x+(w>d?v:0),a=z+(w>d?0:v);
+      tuft(b,u,h,a,w>d?1.26:.51,.54+R()*.36,w>d?.51:1.26,g,0x557444,'leaves',5);
     }
   }
-  const road=(x,z,w,d)=>floor(b,x,.018,z,w,d,0x94815d,'grass',w/3,d/3);
-  // The contenders turn left and right. Neither can turn prematurely
-  // through an opening in the other side of a hedge.
-  road(6,0,20,3.6);road(-4,-1.51,3.6,28.92);
-  hedge(-6.6,-4.45,1.6,4.9);
-  hedge(-15.16,0,1.67,31.96);
+  // Leave the eastern approach to the guardian and both arms of its
+  // T-junction passable. Behind it, a hedge blocks the false direct path.
+  const {ox,oy,oz}=b;
+  b.frame(ox+15.77,oy,oz-.34);
+  if(b.collisionOnly)b.block(-6.14,.21,1.34,2.34);
+  else sphinx(b);
+  b.frame(ox,oy,oz);
+  if(b.collisionOnly)return;
+  // Bronze gate, three house-coloured pennants and two warm lanterns.
+  // Posts lie in the east boundary hedges, not in the walkable opening.
   for(const s of both){
-    hedge(6.9,s*2.6,18.2,1.6);
-    hedge(15.18,s*9.6,1.62,12.8);
-    hedge(6.2,s*8.0,16.8,1.53);
-    hedge(5.7,s*6,1.47,3.4);
-    hedge(-10.42,s*11.34,1.53,6.47);
-    hedge(-8.24,s*11.73,3.54,1.52);
-    hedge(7.96,s*11.73,4.74,1.52);
-    hedge(-10.42,s*15.19,7.89,1.61);
-    hedge(8.43,s*15.19,11.84,1.61);
-    road(-8.28,s*8.92,8.52,3.55);
-    road(0,s*12.6,3.59,6.8);
-    road(4.22,s*5.31,17.15,3.6);
-    road(-9.81,s*6.5,3.51,4.03);
-    road(-5.58,s*9.78,11.92,2.41);road(-2,s*13.86,4,2.4);
+    const z=s*1.48;
+    b.box(15.69,1.83,z,.51,3.64,.42,0x5e4730,0,'oak');
+    b.box(15.7,.29,z,.54,.58,.45,0xb9a68a,0,'stone');
+    for(const y of [.6,2.99,3.51])b.box(15.69,y,z,.58,.105,.5,brass,0,'gold');
+    b.beam(15.57,2.39,z,15.57,3.54,s*.47,.093,wood,6);
+    lantern(b,15.82,2.32,s*1.09,.91);
   }
-  hedge(0,15.19,4.93,1.61);
-  // Recess the guardian behind the wall line. The western side of the
-  // walking aisle stays clear for visitors turning south to the glasshouse.
-  hedge(-6.6,4.825,1.6,4.15);
-  hedge(-7.16,.375,.48,4.75);
-  sphinx(b);
-  // Leaves across the entryway catch the torchlight above eye level.
-  for(const s of both)for(let j=0;j<10;j++){
-    const x=15.2-j*1.86,z=s*1.79,h=4.55+.65*R();
-    const P=(a,v,d)=>[x+a,h+v,z-s*d];
-    side(b,P(-.57,1,.01),P(.33,1.34,.02),P(.05,.45,.34),P(-.28,.07,.24),0x445630,'leaves');
-    side(b,P(-.15,.63,.21),P(.14,.6,.26),P(.2,.19,.47),null,0x68874b,'leaves');
+  b.box(15.72,3.58,0,.51,.3,3.34,0x563f2b,0,'oak');
+  for(let i=-1;i<=1;i++){
+    const z=i*.51,color=[0x8b212e,0x315a9f,0x316b55][i+1];
+    b.face([15.99,3.49,z-.226],[15.99,3.49,z+.226],[15.99,3.03,z+.226],[15.99,3.03,z-.226],color,'cloth');
+    b.face([15.99,3.04,z-.226],[15.99,3.04,z+.226],[15.99,2.83,z],null,color,'cloth');
+    b.quad([15.999,3.39,z],[15.999,3.23,z+.095],[15.999,3.07,z],[15.999,3.23,z-.095],0xffcc68);
   }
-  const x=-10.55;
-  b.cyl(x,0,0,.78,.56,1.04,0x99948b,8,'stone');b.block(x,0,1.52,1.52);
-  b.cyl(x,1.04,0,.32,.09,.34,brass,7,'gold');
-  b.cyl(x,1.38,0,.15,.39,.54,0xc9e6ff,8,'',1);
-  for(let k of both)b.beam(x+k*.22,1.43,0,x+k*.51,1.91,0,.056,brass,5);
-  b.glow(x,1.84,0,1.6,0x44d8ff,.74);
+  // The cold glints near the final turn hint at the object beyond.
+  for(const [i,x,z] of [[0,10.35,-3.45],[1,6.9,10.35],[2,-6.9,6.9],[3,-13.8,-3.45],[4,-6.9,-3.45],[5,0,-13.8]]){
+    const u=x+.99,v=z+.98;
+    b.cyl(u,.01,v,.099,.079,1.83,wood,6,'oak');
+    lantern(b,u,1.83,v,.81);
+    flag(b,u,1.75,v,[0x7f3444,0x295678,0x7b522b,0x25596e,0x28467d,0x395636][i],brass,.39,.62,0,1)
+  }
 }
 // Stonework courses and petal channels around the court's two water surfaces.
 function fountain(b,x,z,cold){
@@ -845,68 +878,18 @@ function corral(b,R,season) {
       b.block(x+d*5.5,z,.24,11);b.block(x,z+d*5.5,11,.24);
       for(let h of [.57,1.33]){
         b.box(x+d*5.5,h,z,.17,.18,11.3,0xbd8454,0,'oak');
-        b.box(x,h,z+d*5.5,11.3,.18,.17,0xbd8454,0,'oak');
+        if(d<0&&h>1){
+          // Shallow dip between the front posts leaves room to see a bow.
+          for(const sign of both){
+            b.box(x+sign*3.825,h,z-5.5,3.65,.18,.17,0xbd8454,0,'oak');
+            b.beam(x+sign*2,h,z-5.5,x+sign*1.63,.96,z-5.5,.098,0xac7547,6);
+          }
+          b.box(x,.96,z-5.5,3.38,.135,.17,0xbd8454,0,'oak')
+        }else b.box(x,h,z+d*5.5,11.3,.18,.17,0xbd8454,0,'oak');
       }
     }
 
     for(let i=0;i<4;i++)fir(b,k*(12.2-2.5*i),-8-R()*5,8+5*R(),R,season==='winter',i===0);
-  }
-}
-function hippogriff(b,x,z,col,bow,time) {
-  // Книга 3, глава 6. Орлиный перед, лошадиный круп, стальной клюв.
-  // The poll travels down and forward during a bow, chest and feet stay grounded.
-  const dark=col===0xbfc7c8?0x59616b:0x4b403a,phase=(time||0)*1.36+x;
-  const breath=.022*sin(phase),neck=1.7+breath,eye=2.597-bow+breath;
-  const u=z-1.45-.37*bow,feather=col===0xbfc7c8?0xe7e3dc:0xc4ad90;
-  b.ball(x,1.395+breath,z,.50,.59,1.185,col,7);
-  b.beam(x,neck-.129,z-.76,x,eye-.138,u+.124,.345,col,6);
-  b.ball(x,eye-.07,u,.416,.414,.489,feather,7);
-  // Curved and tapered beak.
-  const beakTip=[x,eye-.317-.15*bow,u-.735+bow*.12],beakRidge=[x,eye-.028,u-.67+.05*bow];
-  b.beam(x,1.527,z+.93,x+.18*sin(phase*.9),.43,z+1.46,.091,dark,4);
-  for(let d of both) {
-    const cheek=[x+d*.141,eye-.111,u-.464];
-    side(b,cheek,[x+d*.11,eye+.024,u-.399],beakRidge,beakTip,0x767c85,'metal',d<0?.8:1);
-    side(b,[x,eye+.081,u-.462],[x+d*.11,eye+.024,u-.399],beakRidge,null,0xc5c5bd,'metal');
-    side(b,cheek,beakTip,[x,eye-.225,u-.44],null,0x434144,'');
-    // The dark pupils are inlaid on the amber iris.
-    const p=(a,v)=>[x+d*(.265+v*.067),eye+.022+a*.091,u-.348+v*.067];
-    side(b,p(-1,0),p(0,1),p(1,0),p(0,-1),0xffb22c,'',1.2);
-    const iris=(a,v)=>[x+d*(.272+v*.039),eye+.023+a*.065,u-.359+v*.039];
-    side(b,iris(-1,0),iris(0,1),iris(1,0),iris(0,-1),0x211505,'');
-    side(b,p(1,-.92),p(1.38,.7),p(2,.81),p(1.4,-.95),dark,'');
-    for(let j of both) {
-      const back=j===1;
-      b.beam(x+d*.29,1.36,z+j*.67,x+d*.34,.588,z+j*.91,back?.141:.108,col,5);
-      b.beam(x+d*.34,.604,z+j*.91,x+d*.34,.133,z+j*.82,.091,back?dark:0xb2814a,4);
-      if(back)b.cyl(x+d*.34,.033,z+.81,.154,.097,.202,dark,5);
-      else for(let k=-1;k<=1;k++) {
-        const toe=x+d*.34+k*.115;
-        b.beam(x+d*.34,.109,z-.804,toe,.094,z-1.004-.066*(1-Math.abs(k)),.041,0xc89955,3);
-        side(b,[toe-.046,.11,z-1.025],[toe+.041,.11,z-1.025],[toe,.008,z-1.203],null,dark,'');
-      }
-    }
-    for(let j=0;j<5;j++) {
-      const t=j*.054;
-      side(b,[x+d*(.035+t),eye+.278-t*.16,u-.126],[x+d*(.117+t),eye+.237-t*.44,u+.087],[x+d*(.051+t),eye+.476-t*.31,u+.42],null,feather,'',.91-j*.029);
-      const tx=x+d*(.017+t);
-      side(b,[tx,neck+.14,z-.984],[tx+d*.126,neck+.009,z-1.085+t*.44],[tx+d*.132,neck-.43+j*.036,z-1.225+t*.54],null,feather,'',.83+(j%2)*.15);
-    }
-    const bend=sin(phase*.76)*.045,elbow=[x+d*.78,1.913+bend,z-.16];
-    side(b,[x+d*.32,1.286,z-.54],[x+d*.31,1.87,z-.71],elbow,[x+d*.46,1.52,z+.724],col,'',.97);
-    for(let i=0;i<8;i++) {
-      const U=x+d*(.917+i*.041),Z=z+.157*i,H=1.64+bend*1.4-i*.083;
-      const start=[x+d*(.463+i*.036),1.49+i*.034,z-.711+.041*i],tip=[U,H,Z+.693];
-      side(b,start,elbow,tip,[U-d*.153,H-.201,Z+.468],i%3?col:dark,'',.65+.031*i);
-      side(b,tip,[U-d*.153,H-.201,Z+.468],[U-d*.072,H-.16,Z+.389],null,dark,'',.91);
-      side(b,[x+d*.364,1.37,z-.652],[x+d*.791,1.941+bend,z-.161],[U,H+.044,Z+.194],[U-d*.1,H-.061,Z+.13],i%3?feather:col,'',.87);
-    }
-    for(let j=0;j<4;j++) {
-      const a=.19+.062*j,r=u+.138+j*.08;
-      side(b,[x+d*.193,eye-.063,r-.272],[x+d*.339,eye-.163,r],[x+d*a,eye-.61-j*.049,r+.21],null,feather,'',.79+j*.052);
-    }
-    const tailX=x+.18*sin(phase*.9);
-    side(b,[x+d*.104,1.54,z+.903],[x,1.585,z+1.02],[tailX,.304,z+1.57],[tailX+d*.14,.406,z+1.536],dark,'',.9);
   }
 }
 // В русской версии т. 2, гл. 7–8 тыквы к Хэллоуину
@@ -1017,8 +1000,9 @@ function woodland(b,id,R,season) {
       }
       if(i%2===0)b.beam(...pt(i,.75),x+6*sin(i*TAU/10),7.4,z+6*cos(i*TAU/10),.026,0xd8dfe5,3);
     }
-    b.ball(x,1.35,z+1.08,1.38,1.32,1.85,0x463834,7);
-    b.ball(x,1.3,z-.71,1.24,.91,1.16,0x665956,7);
+    const oval=(...args)=>b.distant?b.ball(...args,7):smoothOval(b,(...p)=>p,...args,12);
+    oval(x,1.35,z+1.08,1.38,1.32,1.85,0x463834);
+    oval(x,1.3,z-.71,1.24,.91,1.16,0x665956);
     b.block(x,z,3.24,3.96);
     // Fine bristles break up the silhouette of the old spider. Its two
     // curved mandibles sit under the clouded eyes (II.15, VI.22).
@@ -1031,16 +1015,42 @@ function woodland(b,id,R,season) {
       const root=[x+.39*d,1.13,z-1.61],joint=[x+.51*d,.89,z-2.21],end=[x+.13*d,.61,z-2.33];
       limb(b,root,joint,.23,.17,0x403435,7);
       limb(b,joint,end,.17,.013,0x231f25,6);
+      if(!b.distant)b.ball(...joint,.193,.195,.194,0x544039,6);
       b.ball(x+.59*d,1.94,z-1.13,.36,.24,.39,0x5b4c43,6);
     }
     for(let k of both)for(let i=0;i<4;i++){
-      const u=x+k*(2.21+sin(i*PI/3)*.79),v=z+i*1.08-1.72;
-      const joint=[u,2.18+.41*sin(i*PI/3),v],knee=[u+.44*k,1.19,v+.29*(i-1)];
+      const u=x+k*(2.21+sin(i*PI/3)*.79),v=z+i*1.08-1.72+.17*sin(i*2+k);
+      const joint=[u,2.18+.41*sin(i*PI/3)+.14*k*cos(i*3),v],knee=[u+.44*k,1.19,v+.29*(i-1)];
       limb(b,[x+k*.57,1.36,z+i*.39-.75],joint,.21,.141,0x443835,6);
       limb(b,joint,knee,.148,.097,0x352e30,5);
-      limb(b,knee,[x+k*(2.88+sin(i*PI/3)),.04,v+.5*(i-1)],.099,.022,0x352e30,5);
-      b.ball(...joint,.178,.177,.175,0x695952,5);
-      b.ball(x+k*(.19+i*.23),1.33+(i%2)*.25,z-1.84+i*.079,.114,.107,.11,0xcfdce6,4);
+      const contact=[x+k*(2.88+sin(i*PI/3)),.016,v+.5*(i-1)];
+      if(b.distant){
+        limb(b,knee,contact,.099,.022,0x352e30,5);
+        b.ball(...joint,.178,.177,.175,0x695952,5)
+      }else{
+        const ankle=[contact[0]-.092*k,.235,contact[2]+.076];
+        limb(b,knee,ankle,.103,.056,0x594748,5);
+        limb(b,ankle,contact,.06,.022,0x291f25,4);
+        b.ball(...joint,.182,.173,.17,0x806958,4)
+      }
+      // Each of the eight lenses sits on the curved carapace. A recessed
+      // rim, milky lens and a tiny catchlight share a single static batch.
+      const X=k*[.17,.38,.623,.84][i],Y=[.086,.347,.229,.45][i];
+      const Z=-.71-1.16*Math.sqrt(1-(X/1.24)**2-(Y/.91)**2);
+      const radius=[.149,.11,.096,.081][i];
+      if(b.distant)b.ball(x+X,1.3+Y,z+Z,radius,radius,radius,0xcfdce6,4);
+      else{
+        const eye=(n,r,h)=>{
+          const dx=radius*r*sin(n*PI/3),dy=radius*r*cos(n*PI/3);
+          return [x+X+dx,1.3+Y+dy,z+Z-radius*h+.76*X*dx+.95*Y*dy]
+        };
+        for(let n=0;n<6;n++){
+          const A=eye(n,.86,.59),B=eye(n+1,.86,.59);
+          b.face(eye(n,1.52,-.74),eye(n+1,1.52,-.74),B,A,0x332931);
+          b.face(A,B,eye(0,0,1),null,0xcfdce6,'',0,1,1,n%5?.86:1.18);
+        }
+        b.face(eye(0,.61,.84),eye(5,.67,.82),eye(5.3,.21,1.03),null,0xffffff,'',1)
+      }
     }
   } else {
     // Примятая площадка среди сломанных стволов.
@@ -1056,25 +1066,70 @@ function woodland(b,id,R,season) {
 }
 function squid(b,a){
   const x=6.06+.41*sin(a*.34),z=6.24+.59*cos(a*.19);
-  const sway=.48+.48*sin(.41*a);
-  const base=0x72414d;
-  b.ball(x,.036,z,.97,.34,1.34,base,7);
-  for(let i=0;i<3;i++){
-    const phase=.39*a+2.07*i,up=.44+.56*sin(phase);
-    const h=.78+1.59*up,u=x+i*1.36-1.52,v=z+(i===1?1.9:.44),turn=.23+.32*sin(phase+.7);
-    const point=f=>[u+f*(.84*sin(f*4.61+phase*.4)+.36),.035+h*sin(f*2.19),v+f*(i===1?.71:-1.89)+turn*sin(f*5.26)];
-    const n=7,w=.25+.071*sway;
-    for(let j=0;j<n;j++){
-      const P=point(j/n),Q=point((j+1)/n),r=w*(1-j/n);
-      // Two contrasting strips along the inside of each curled arm.
-      for(let k=0;k<6;k++){
-        const arc=(p,z,l)=>[p[0]+l*sin(z*PI/3),p[1]+l*.38*cos(z*PI/3),p[2]+l*cos(z*PI/3)];
-        const s=Math.max(.012,r-w/n);
-        side(b,arc(P,k,r),arc(P,k+1,r),arc(Q,k+1,s),arc(Q,k,s),k===2||k===3?0xe18d69:base,'',.79+.18*sin(k));
-      }
+  const [X,,Z]=b.global(x,0,z),c=b.cam;
+  const range=c?Math.hypot(X-c.x,Z-c.z)*Math.min(1,(c.fov||1.12)/1.12):0;
+  const close=range<13,n=close?12:7,m=close?8:5,base=0x753746;
+  // Only the upper mantle and three arms clear the water. The mantle
+  // tapers away from the crown, with translucent-looking lateral fins.
+  const lift=.044+.071*sin(a*.67),u=x-.072;
+  const axis=(f,j)=>{
+    const q=f*PI/2,t=j*PI/5,d=.98*cos(q);
+    return [u+sin(t)*d,lift+.413*cos(q)*cos(t)+Math.min(f,0)*.86,z-.52+(f<0?.832:1.88)*sin(q)];
+  };
+  for(let j=-3;j<3;j++){
+    for(let l=-3;l<5;l++){
+      const f=l/5,h=(l+1)/5;
+      side(b,axis(f,j),axis(f,j+1),axis(h,j+1),axis(h,j),base,'',.94+.22*cos((j+.5)*PI/5)-.048*l)
     }
-    const f=(a*.282+i*.34)%1;
-    ring(b,u,.073,v,.61+f*1.02,0,.67+f,.057*(1-f),0x93c4c9,12);
+  }
+  for(const d of both){
+    side(b,[x+.74*d,lift+.06,z],[x+1.39*d,lift+.029,z+1.01],[u+.071*d,lift+.088,z+1.39],[u,lift+.23,z+.56],0x9a515a,'');
+    if(close){
+      const U=u+.587*d,V=lift+.238,W=z-.765;
+      b.ball(U,V,W,.224,.193,.237,0x8a4552,6);
+      b.ball(U+.067*d,V+.025,W-.127,.151,.136,.115,0xd6a468,6);
+      b.ball(U+.079*d,V+.026,W-.196,.118,.082,.078,0x2a1c2a,5);
+      b.ball(U+.058*d,V+.06,W-.267,.02,.017,.012,0xffefdb,4);
+    }
+  }
+  // Sweep perpendicular rings along the centreline. The tip curls over
+  // as the arm rises. Neighbouring joints share exactly the same ring.
+  for(let i=0;i<3;i++){
+    const phase=.69*a+2.1*i,k=i-1,h=1.13+.827*sin(phase),v=z-.656+.247*k*k;
+    const root=x+.85*k,turn=k*.537+.271*sin(phase+.936),vx=sin(turn),vz=-cos(turn);
+    const path=f=>{
+      const run=.422+f*.45+f*f*(.693+.194*sin(phase*.5));
+      const lateral=.212*f*sin(4.73*f+phase)-k*(.052+.157*f);
+      return [root+vx*run+vz*lateral,-.018+h*sin(f*2.173)+.211*f,v+vz*run-vx*lateral]
+    };
+    let prev;
+    for(let j=0;j<=n;j++){
+      const f=j/n,P=path(f),A=path(f-.014),B=path(f+.014),r=.038+.194*(1-f)**.9;
+      const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],len=Math.hypot(dx,dy,dz)||1;
+      const lx=dx/len,ly=dy/len,lz=dz/len;
+      const px=-ly*vx,py=lz*vz+lx*vx,pz=-ly*vz;
+      const length=Math.hypot(px,py,pz)||1,ux=px/length,uy=py/length,uz=pz/length;
+      const wx=ly*uz-lz*uy,wy=lz*ux-lx*uz,wz=lx*uy-ly*ux;
+      const point=(v,scale=1)=>{
+        const a=TAU*v/m,s=sin(a)*r*scale,c=cos(a)*r*scale;
+        return [P[0]+ux*c+wx*s,P[1]+uy*c+wy*s,P[2]+uz*c+wz*s];
+      };
+      const row=Array.from({length:m},(_,q)=>point(q));
+      if(prev)for(let t=0;t<m;t++){
+        const next=(t+1)%m;
+        side(b,prev[t],row[t],row[next],prev[next],t<m*.375?0xe09c78:base,'',.867+.152*sin(t*TAU/m));
+      }
+      if(close&&j>0&&j<n-1)for(const q of [.71,2.04]){
+        const o=point(q,1.024),f1=point(q-.32,1.11),f2=point(q+.32,1.11),d=r*.248;
+        const U=[o[0]+lx*d,o[1]+ly*d,o[2]+lz*d],V=[o[0]-lx*d,o[1]-ly*d,o[2]-lz*d];
+        side(b,U,f2,V,f1,0xf9cc9d,'');
+        side(b,point(q-.126,1.134),point(q+.126,1.134),V,null,0xae6553,'');
+      }
+      if(j===n)for(let t=0;t<m;t++)side(b,row[t],row[(t+1)%m],[P[0]+lx*r,P[1]+ly*r,P[2]+lz*r],null,base,'');
+      prev=row;
+    }
+    const f=(a*.282+i*.34)%1,r=path(0);
+    ring(b,r[0],.067,r[2],.39+f*.74,0,.34+f*.72,.059*(1-f),0x93c4c9,12);
   }
 }
 // Клёпаная лодка с приподнятым носом и двумя скамьями.
@@ -1839,13 +1894,43 @@ export function outside(b,id,t) {
     case 'merpeople': undersea(b,R); break;
   }
 }
+// Condensation forms at the chimney lip, then disperses into two eddies.
+// Reuse the soft elliptical alpha mask from ground shadows. The grey core
+// attenuates a bright sky and the second pass catches light on the vapour.
+function vapour(b,t){
+  const a=t.sec,yaw=(b.cam?.yaw||0)-b.a,pitch=b.cam?.pitch||0;
+  const X=cos(yaw),Z=-sin(yaw),u=Z*sin(pitch),v=cos(pitch),w=-X*sin(pitch);
+  const daylight=t.daylight??1,cold=t.season==='winter';
+  const wind=t.weather==='storm'?7:cold?4.7:3.7;
+  for(let i=0;i<17;i++){
+    const age=(a*.158+i/17)%1,life=Math.min(1,age*21)*(1-age*age)**2;
+    const phase=i*2.4+a*.82,r=.46+age*1.85;
+    const x=9.6+age*(.71*sin(phase)+.45*cos(a*.91));
+    const y=5.89+age*(cold?6.76:5.94)+age*.42*cos(phase);
+    const z=-10.88+age*(age*wind+.59*sin(phase+.48));
+    for(let j=0;j<3;j++){
+      const f=j===0?1:.8,d=j?1:0;
+      const cx=x+d*.43*r*cos(phase+j*3),cy=y+r*(j===1?.24:-.16);
+      const cz=z+d*.31*r*sin(phase+j*3);
+      const point=(s,h)=>[cx+r*f*(s*X+h*u),cy+r*f*h*v,cz+r*f*(s*Z+h*w)];
+      const opacity=life*(j?.25:.48)*(cold?1:.79);
+      b.face(point(-1,1),point(1,1),point(1,-1),point(-1,-1),j?0xf3f4fe:0xffffff,'foot',j?2:4,1,1,
+        opacity*(j?.20+.80*daylight:.32))
+    }
+  }
+}
 // Moving, non-colliding detail only. The static geometry is independent of the time of day.
 export function outsideDynamic(b,id,t) {
   if(id==='anglia'||id==='centaurs'||id==='unicorn')return gladeMotion(b,id,t);
+  if(id==='forest'||id==='deep'||id==='lair')trailFlight(b,id,t);
   const a=t.sec;
   if(id==='paddock'){
-    const bow=Math.sin(Math.max(0,Math.min(1,(a-(t.bow??-10)-.75)/2.6))*Math.PI)*1.04;
-    for(let k of both)hippogriff(b,8.8*k,8.89,k<0?0x70665c:0xbfc7c8,bow,a);
+    for(let k of both){
+      const brown=k<0,elapsed=a-(t.bow??-10)-(brown?1.26:.75);
+      const bow=Math.sin(Math.max(0,Math.min(1,elapsed/2.6))*PI)*(brown?.72:1.04);
+      const rest=brown?.217+.167*cos(a*.69):.048+.041*sin(a*.58);
+      hippogriff(b,8.8*k,8.89,brown?0x70665c:0xbfc7c8,bow+rest*(1-bow),a)
+    }
   } else if(id==='cave'){
     hippogriff(b,-4.07,6.2,0xbfc7c8,.079+.041*cos(a*.51),a);
   } else if(id==='lake'||id==='dock'||id==='tomb'){
@@ -1882,10 +1967,7 @@ export function outsideDynamic(b,id,t) {
       }
     }
   } else if(id==='station') {
-    for(let i=0;i<11;i++){
-      const u=(a*.148+i/11)%1,r=.39+u*.89;
-      b.ball(9.6+.32*sin(i+a),5.92+u*6.8,-10.88+u*u*5,r,r*.91,r,0xd4d0ca,7);
-    }
+    vapour(b,t)
   } else if(id==='merpeople'&&b.cam?.zone?.id==='merpeople') {
     b.glow(0,1.77,15.72,2.68,0x59d2da,.55);
     for(let j=0;j<14;j++){

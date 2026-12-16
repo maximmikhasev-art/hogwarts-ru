@@ -1,4 +1,4 @@
-import {rng,PI,TAU} from './mesh.js';
+import {rng,PI,TAU} from './mesh.js?v=e99055d1f7e2';
 // Cosmatesque inlay in the central aisle. The compass, stone joints
 // and individual tesserae share one mipmapped texture over all bays.
 export function hallMosaic(g,w,h){

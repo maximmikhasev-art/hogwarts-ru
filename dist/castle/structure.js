@@ -1,19 +1,22 @@
-import {stonework} from './tracery.js';
-import {stairFlight,galleryDetails} from './cloister.js';
-import {inlaidFloor,doorFurniture,roomCeiling,shutter,thresholdFrame} from './thresholds.js';
-import {banquet as hall,banquetMotion} from './banquet.js';
-import {oakLeaves,counters,cottageSlab,lintel,wallPanel,battlements,upperWorks} from './joinery.js';
-import {kitchen,kitchenMotion} from './kitchen.js';
-import {shopfront} from './village.js';
-import {lancet as gothic,portal,tavernLamp as lamp,tapestry,flute,roof,corridorArch} from './craft.js';
-import {ambient} from './lighting.js';
-export {facade} from './facade.js';
-import {Mesh,PI,TAU,rng,clamp} from './mesh.js';
-import {H,labelFloor,tunnels} from './plan.js';
-import {furnish} from './furnish.js';
-import {artifacts,magic} from './magic.js';
-import {meadow,tendrils,burrow} from './willow.js';
-import {outside,outsideDynamic} from './outside.js';
+import {portkey,portkeyLight} from './portkey.js?v=e99055d1f7e2';
+import {cemetery,vigil} from './cemetery.js?v=e99055d1f7e2';
+import {secretMotion} from './secrets.js?v=e99055d1f7e2';
+import {stonework} from './tracery.js?v=e99055d1f7e2';
+import {stairFlight,galleryDetails} from './cloister.js?v=e99055d1f7e2';
+import {inlaidFloor,doorFurniture,roomCeiling,shutter,thresholdFrame} from './thresholds.js?v=e99055d1f7e2';
+import {banquet as hall,banquetMotion} from './banquet.js?v=e99055d1f7e2';
+import {oakLeaves,counters,cottageSlab,lintel,wallPanel,battlements,upperWorks} from './joinery.js?v=e99055d1f7e2';
+import {kitchen,kitchenMotion} from './kitchen.js?v=e99055d1f7e2';
+import {shopfront} from './village.js?v=e99055d1f7e2';
+import {lancet as gothic,portal,tavernLamp as lamp,tapestry,flute,roof,corridorArch} from './craft.js?v=e99055d1f7e2';
+import {ambient} from './lighting.js?v=e99055d1f7e2';
+export {facade} from './facade.js?v=e99055d1f7e2';
+import {Mesh,PI,TAU,rng,clamp} from './mesh.js?v=e99055d1f7e2';
+import {H,labelFloor,tunnels} from './plan.js?v=e99055d1f7e2';
+import {furnish} from './furnish.js?v=e99055d1f7e2';
+import {artifacts,magic} from './magic.js?v=e99055d1f7e2';
+import {meadow,tendrils,burrow} from './willow.js?v=e99055d1f7e2';
+import {outside,outsideDynamic} from './outside.js?v=e99055d1f7e2';
 const sides=[-1,1],gold=0xf3bd64,cream=0xf9dec1,ink=0x383548,rock=0x928783,walnut=0x78442a;
 const {cos,sin,abs}=Math;
 // Keep wayfinding on the map. No illuminated labels for concealed thresholds.
@@ -258,10 +261,11 @@ export function buildZone(m,plan,t,tex,b=new Mesh(tex,m)){
  m.blocks=[];m.stations=[];m.windows=[];m.lights=[];
  if(m.type==='burrow')return burrow(b,m,t);
  if(m.id==='willow')meadow(b,m,t);
+ else if(m.id==='graveyard')cemetery(b,t);
  else if(m.type==='out'){
   const snow=t.season==='winter',grass={winter:0xe4ebfa,spring:0x82ae68,summer:0x6b9a54,autumn:0xae9d5c};
   ground(b,0,0,32.01,32.01,grass[t.season],snow?'snow':'grass',4,-.02);
-  if(!['lake','merpeople','dock','woodedge'].includes(m.id)){
+  if(!['lake','merpeople','dock','woodedge','maze'].includes(m.id)){
    ground(b,0,0,32,3.32,0xbb9e77,'floor',4,.001);
    ground(b,0,0,3.32,32,0xb59977,'floor',4,.005);
   }
@@ -316,6 +320,7 @@ export function buildZone(m,plan,t,tex,b=new Mesh(tex,m)){
  }
  if(m.type!=='out'&&m.type!=='house'&&m.type!=='ramp')doorFurniture(b,m,t);
  rel(b,m);
+ if(m.id==='maze'||m.id==='graveyard')portkey(b,m);
  for(let [id,x,z] of markers(m,plan)){
   const p=plan.pos(m,x,z);m.stations.push({...p,id});if(id!=='pear')b.block(x,z,1.02,1.02)
  }
@@ -334,7 +339,9 @@ export function moving(b,m,t,plan,used,cam){
    b.box(0,.59,6.82,3.22,.09,.24,0xae8653);
  }
  if(m.id==='willow')tendrils(b,t,cam);
+ else if(m.id==='graveyard')vigil(rel(b,m),t);
  else if(m.type==='out')outsideDynamic(rel(b,m),m.id,t);
+ if(m.id==='maze'||m.id==='graveyard')portkeyLight(rel(b,m),m,t);
  if(tunnels[m.id]){
    rel(b,m);
    for(let i=0;i<12;i++){
@@ -351,6 +358,7 @@ export function moving(b,m,t,plan,used,cam){
   if(p.id==='trapdoor')b.frame(p.x,p.y-.5,p.z,p.yaw);
   b.glow(0,1.31,0,.96,0xffbe50,.35+.07*cos(t.sec*2))
  }
+ if(t.secret&&cam.zone===m)secretMotion(b,m,t,cam);
  if(m.type==='hall')banquetMotion(b,m,t,used,cam);
  b.frame(0,0,0)
 }

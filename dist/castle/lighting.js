@@ -1,8 +1,51 @@
-import {clamp,PI} from './mesh.js';
+import {clamp} from './mesh.js?v=e99055d1f7e2';
+import {solarPhase} from './atmosphere.js?v=e99055d1f7e2';
 const {sin,cos,min,max,abs,sqrt}=Math;
+function richLighting(){
+ const screen=globalThis.document?.documentElement?.dataset;
+ return screen?.tvPacked==='1'&&screen.tvProfile!=='smooth'
+}
 function spot(b,x,y,z,w,d,map,mode,strength,color=0xffffff,skew=0){
  const X=w/2,Z=d/2;
  b.face([x-X+skew,y,z+Z],[x+X+skew,y,z+Z],[x+X-skew,y,z-Z],[x-X-skew,y,z-Z],color,map,mode,1,1,strength)
+}
+// In the hall each table halo follows a four-sided, capped flame in
+// banquet.tables. Reuse its 12 triangles as a tapered, two-tone flame.
+// A changed mesh or a different kind of light leaves the source untouched.
+function flame(a,end,x,y,z){
+ const start=end-12*30;
+ if(start<0)return;
+ let low=Infinity,high=-Infinity,r2=0;
+ for(let i=start;i<end;i+=10){
+   if(a[i+9]!==1||a[i+8]||a[i+5]<.97||a[i+6]<.71||a[i+7]>.65)return;
+   low=min(low,a[i+1]);high=max(high,a[i+1]);
+   r2=max(r2,(a[i]-x)**2+(a[i+2]-z)**2)
+ }
+ const h=high-low,r=sqrt(r2);
+ if(h<.09||h>.2||r<.02||r>.07||abs(low+h*.5-y)>.01)return;
+ const ring=(u,v,base)=>base?[x+r*u*.38,low,z+r*v*.38,0,0,1,.47,.105,0,1]:
+                           [x+r*u*.78,low+.27*h,z+r*v*.78,0,0,1,.992,.786,0,1];
+ const tip=[x+r*.12,high,z,0,0,1,.62,.12,0,1];
+ let at=start,u=1,v=0;
+ for(let i=0;i<4;i++){
+   const A=ring(u,v,true),B=ring(-v,u,true),C=ring(-v,u,false),D=ring(u,v,false);
+   for(const p of [A,B,C,A,C,D,D,C,tip])for(let j=0;j<10;j++)a[at++]=p[j];
+   const prev=u;u=-v;v=prev
+ }
+}
+// Reuse the centres of actual warm halo quads, including those on table
+// candles. Cold spells and the large light stains on walls are excluded.
+function sources(b,m){
+ const a=b.raw,lights=m.firelight=[];
+ for(let i=0,n=a.length;i<n;i+=30){
+   if(a[i+9]!==2||a[i+5]<(m.type==='hall'?.8:.48)||a[i+7]>a[i+5]*.55||a[i+8]!==b.tex('halo')||i+60>n)continue;
+   const x=(a[i]+a[i+20])*.5,y=(a[i+1]+a[i+21])*.5,z=(a[i+2]+a[i+22])*.5;
+   if(y-m.y>.6&&y-m.y<4.6){
+     lights.push([x,y,z]);
+     if(m.type==='hall'&&a[i+1]-a[i+21]<1)flame(a,i,x,y,z)
+   }
+   i+=30
+ }
 }
 // Ambient colour and contact darkening baked on the immutable geometry only.
 export function ambient(b,m){
@@ -10,6 +53,11 @@ export function ambient(b,m){
  const ext=m.type==='out',hall=m.type==='hall',gallery=m.type==='gallery',roomHeight=(m.type==='foyer'||hall)?13.94:6.52;
  let base=ext?.99:m.f<=0?.89:.952;
  const data=b.raw;
+ // The static mesh and metadata must also match the offline geometry bank.
+ // The choice of whether to evaluate the two lights lives in the renderer.
+ // The collision-only survey can leave sparse UVs but no real vertices.
+ // Preserve the active room lights during route or map preparation.
+ if(!ext&&data.length&&Number.isFinite(data[0]))sources(b,m);
  for(let j=0;j<data.length;j+=10){
    if(data[j+9]!==0)continue;
    const x=data[j],z=data[j+2],y=data[j+1]-m.y;
@@ -79,16 +127,25 @@ function shaft(b,A,B,C,D,color,intensity){
 }
 // The daylit areas extend from their actual window jambs and vary with the sun.
 export function sunlight(b,m,t){
- if(!m.windows?.length||t.daylight<.015)return;
- const color=t.hour<8||t.hour>16?0xffb962:0xffe6bc;
- const k=t.daylight*(t.weather==='clear'?.51:t.weather==='fog'?.073:.14);
- const tilt=sin(PI*(t.hour-12)/12);
+ if(!m.windows?.length)return;
+ const rich=richLighting(),{theta,dawn,dusk}=solarPhase(t);
+ // A cool patch of moonlight, confined to the projected floor pattern.
+ // Interpolate through dusk rather than switching window colours abruptly.
+ const moon=rich&&t.weather==='clear'?.128*max(0,-sin(theta)):0;
+ const sun=t.daylight*(t.weather==='clear'?.51:t.weather==='fog'?.073:.14);
+ const k=sun+moon;
+ if(k<.001)return;
+ const low=max(dawn,dusk),mix=moon/k;
+ const color=(((255-133*mix)|0)<<16)|(((230-50*low)*(1-mix)+175*mix|0)<<8)|
+   ((188-86*low)*(1-mix)+255*mix|0);
+ const tilt=-cos(theta)*(1-2*mix);
  for(const win of m.windows){
    b.frame(...win.frame);
    const depth=m.type==='gallery'?4.96:win.base>3?11:6.8;
    const x=win.x+tilt*depth*.127;
    const shift=tilt*depth*.127;
    spot(b,x,.063,win.z-depth*.54,win.w*1.04,depth,'windowlight',2,k,color,-shift);
+   if(sun<.008)continue;
    // Faint airborne light around each actual reveal. The slices run
    // lengthwise into the room, so the rays never track the camera.
    const high=win.base+min(win.w*1.28,win.base>3?5:2.42);
@@ -101,11 +158,11 @@ export function sunlight(b,m,t){
      const A=[s-w,y,d],B=[s+w,y,d],C=[reach+w*1.17,h,q],D=[reach-w*1.17,h,q];
      const E=[s,y+.45,d],F=[s,y-1.55,d],G=[reach,h-1.44,q],J=[reach,h+.62,q];
      if(inner){
-       shaft(b,A,B,C,D,0xffeaca,.094*k);
-       shaft(b,E,F,G,J,0xffead8,.069*k)
+       shaft(b,A,B,C,D,color,.094*sun);
+       shaft(b,E,F,G,J,0xffead8,.069*sun)
      }else{
-       b.face(A,B,C,D,0xffeaca,'warm',2,1,1,.094*k);
-       b.face(E,F,G,J,0xffead8,'warm',2,1,1,.069*k)
+       b.face(A,B,C,D,color,'warm',2,1,1,.094*sun);
+       b.face(E,F,G,J,0xffead8,'warm',2,1,1,.069*sun)
      }
    }
  }
@@ -115,11 +172,13 @@ export function shadows(b,people,cam){
  b.frame(0,0,0);
  const visible=inFrame(cam);
  for(const q of people){
-   if((q.x-cam.x)**2+(q.z-cam.z)**2>19**2)continue;
+   const d2=(q.x-cam.x)**2+(q.z-cam.z)**2;
+   if(d2>=19**2)continue;
    if(['nick','peeves','grey','baron','myrtle','friar','binns'].includes(q.id))continue;
    if(!visible(q.x+.08,q.y+.074,q.z+.15,1.24))continue;
-   spot(b,q.x,q.y+.075,q.z,1.33,.93,'foot',4,.59);
-   spot(b,q.x+.08,q.y+.074,q.z+.15,1.6,1.83,'foot',4,.215)
+   const fade=clamp((19**2-d2)/(19**2-16**2));
+   spot(b,q.x,q.y+.075,q.z,1.19,.83,'foot',4,.63*fade);
+   spot(b,q.x+.08,q.y+.074,q.z+.15,1.62,1.84,'foot',4,.235*fade)
  }
 }
 

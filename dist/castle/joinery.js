@@ -1,6 +1,6 @@
 // Local joinery and masonry. The threshold remains at z=0, facing out.
-import {PI,TAU,rng} from './mesh.js';
-import {lancet,pendant,tapestry,tavernLamp} from './craft.js';
+import {PI,TAU,rng} from './mesh.js?v=e99055d1f7e2';
+import {lancet,pendant,tapestry,tavernLamp} from './craft.js?v=e99055d1f7e2';
 const {sin,cos,abs}=Math,sides=[-1,1],cream=0xe3c79a,brass=0xd5a55a,iron=0x302828;
 const face=(b,x,y,z,w,h,c,tx='',e=0,u=1,v=1)=>b.quad([x-w/2,y+h/2,z],[x+w/2,y+h/2,z],[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],c,tx,e,u,v);
 const shades=[0x40251a,0x865938,0x8d5534,0x876345,0x774831];

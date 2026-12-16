@@ -11,6 +11,7 @@ const point=(plan,m,x,z)=>({x,y:plan.yAt(m,z),z,id:m.id});
 export function prepare(plan,t,buildZone,Mesh){
   if(seasons.has(plan)&&seasons.get(plan)===t.season)return;
   class Floors extends Mesh{
+    collisionOnly=true;
     box(){} cyl(){} ball(){} beam(){} glow(){} quad(){} face(){}
   }
   const empty=()=>0;
@@ -177,7 +178,7 @@ export function measure(plan,p,targetId,goal){
   const from=p.m||plan.zone(p.id)||plan.all.find(m=>
     Math.abs(plan.yAt(m,p.z)-p.y)<1e-5&&plan.allowed(m,p.x,p.z)===m);
   const dest=(typeof goal?.m==='string'?plan.zone(goal.m):goal?.m)||plan.zone(targetId);
-  if(!from||!dest)return null;
+  if(!from||!dest||from.id==='graveyard'||dest.id==='graveyard')return null;
   let g=graphs.get(plan);
   if(!g){g=graph(plan);graphs.set(plan,g)}
   const spawn=goal?approach(plan,g,dest,goal):plan.spawn(targetId);

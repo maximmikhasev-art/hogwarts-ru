@@ -32,7 +32,9 @@ export const shellBounds={x0:-80,x1:82,y0:-2,y1:84,z0:-3,z1:96};
 // constructors emit contiguous parts (one tree, one table, one arch).
 // The index buffer never changes when the camera rotates.
 export function ranges(data,index,group){
- const end=group.cursor,step=3*96,parts=[];
+ // Smaller contiguous pieces reject offscreen details at a hall edge or
+ // under tree cover. The renderer joins small gaps to limit draw calls.
+ const end=group.cursor,step=3*24,parts=[];
  for(let start=group.head/4;start<end;start+=step){
    const stop=Math.min(end,start+step);
    let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;

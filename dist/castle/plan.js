@@ -1,5 +1,5 @@
-import {clamp,PI} from './mesh.js';
-import {mouth,floorDepth} from './willow.js';
+import {clamp,PI} from './mesh.js?v=e99055d1f7e2';
+import {mouth,floorDepth} from './willow.js?v=e99055d1f7e2';
 export const H=7.2;
 // These two passages end in a transition. The first endpoint is on
 // the castle side (also the default when entering from a gallery).
@@ -32,10 +32,10 @@ export const wild=[
 // Each boundary shared by two zones carries one traversable doorway in world coordinates.
 export function layout(R,getAspect=()=>1){
  const cells={},all=[],doors=[];
- function add(id,x,z,w,d,f,type='room',yaw=0,name){
+ function add(id,x,z,w,d,f,type='room',yaw=0,name,isolated=false){
   let m={id,x,z,w,d,f,y:(f-1)*H,type,yaw,name:name||R[id]?.name||id,blocks:[],doors:[],
    left:x-w/2,right:x+w/2,lo:z-d/2,hi:z+d/2};
-  cells[id]=m;all.push(m);return m
+  cells[id]=m;if(!isolated)all.push(m);return m
  }
  function join(i,j,w=3,along){
   const a=cells[i],b=cells[j],axis=Math.abs(a.lo-b.hi)<.01||Math.abs(a.hi-b.lo)<.01?'z':'x';
@@ -216,6 +216,10 @@ export function layout(R,getAspect=()=>1){
     if(i&&row[i-1]&&id!=='merpeople'&&row[i-1]!=='merpeople')join(row[i-1],id,32);
     if(j&&wild[j-1][i]!=='merpeople')join(wild[j-1][i],id,id==='merpeople'?3.8:32);
  }));
+ // A portkey is outside the school's footprint, route graph and map.
+ // Keep a named zone for collision queries, saved poses and render captures.
+ const crypt=add('graveyard',-512,-512,32,32,1,'out',0,'Кладбище в Литтл-Хэнглтоне',true);
+ crypt.remote='Вдали от Хогвартса';
  join('grounds','entrance',5,0);
  for(const [j,id] of ['honeydukes','broomsticks','hogshead','joke','tea','post'].entries()){
    const x=-8+j*16;
@@ -258,9 +262,10 @@ export function layout(R,getAspect=()=>1){
  "courtyard": [1.5,4.3,1.09,0.127],
  "dock": [4.15,-0.48,1.24,0.021],
  "tomb": [8.2,1.55,-0.83,-0.07],
- "paddock": [2.21,-3.89,0.28,0.045],
+ // Stand on the public side, looking between the two central fence posts.
+ "paddock": [7.28,1.87,.244,-.04],
  "clearing": [0.69,0.82,0.69,-0.11],
- "lair": [-1.1,-0.4,-0.69,0.092],
+ "lair": [-4.3,1.8,-.538,.032],
  "green1": [-5.7,-5.25,-0.28,0.106],
  "greenhouse": [2.53,-5.41,0.292,0.165],
  "merpeople": [-1.1,-2.53,-0.42,0.186],
@@ -274,7 +279,7 @@ export function layout(R,getAspect=()=>1){
  "eagle": [0,-4.24,0,.05],
  "cabinet": [0,-5.2,0,.035],
  "trapdoor": [-.84,-3.613,.135,-.135],
- "troll": [0,-5.2,0.59,-0.113],
+ "troll": [5.47,-4.56,-.37,-.238],
  "keys": [0,-5.2,0,0.244]
 };
  function spawn(id,aspect=getAspect()){
@@ -290,7 +295,8 @@ export function layout(R,getAspect=()=>1){
    return {...pos(m,3.69-r*Math.sin(yaw),4.8-r*Math.cos(yaw)),yaw:m.yaw+yaw,pitch:-.83/r}
   }
   if(id==='grounds')return {...pos(m,0,-8.85),pitch:.452};
-  if(id==='maze')return {...pos(m,15.95,0),yaw:-PI/2};
+  if(id==='maze')return {...pos(m,15.20,0),yaw:-PI/2,pitch:-.039};
+  if(id==='graveyard')return aspect<.75?{...pos(m,-1,-7.24),pitch:-.029,yaw:.117}:{...pos(m,0,-6.6),pitch:-.029};
   if(id==='willow')return {...pos(m,5.4,13.5),yaw:PI,pitch:.282};
   if(id==='tunnel')return {...pos(m,0,-1.4),pitch:-.068};
   if(arrival[id]){
@@ -302,7 +308,9 @@ export function layout(R,getAspect=()=>1){
   if(id==='hall')return {...pos(m,0,-18.9),pitch:.192};
   if(id==='entrance')return {...pos(m,0,-9.85),pitch:.224};
   if(id==='library'||id==='chamber'||id==='infirmary')return {...pos(m,0,2.3-depth/2),pitch:.103};
-  if(id==='goblet')return {...pos(m,-1.96,-3.89),yaw:.466};
+  // The stool is inside the gold ring. Look past the scheduled foyer
+  // positions from outside the ring, with a clear approach to the cup.
+  if(id==='goblet')return {...pos(m,1.25,-3.16),yaw:m.yaw-.377,pitch:-.08};
   if(id==='duel')return {...pos(m,0,-16.1),yaw:m.yaw+PI+.319};
   return pos(m,0,m.type==='room'||m.type==='house'?1.8-depth/2:m.type==='out'?-6:0);
  }

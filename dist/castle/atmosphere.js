@@ -10,6 +10,16 @@ const modulo=(a,m)=>a-m*Math.floor(a/m);
 const bell=(x,w)=>Math.exp(-x*x/(w*w));
 const scale=(n,k)=>packed(tint(rgb(n),k));
 const colors=(a,b,k)=>mix(rgb(a),rgb(b),k);
+// The day lengths match scene.daylight. Split the arc at the two half-light
+// crossings so that windows, clouds and both disks agree in every season.
+export function solarPhase(t){
+  const hour=modulo(t.hour,24);
+  const half=({summer:8.3,spring:6.65,autumn:5.5,winter:4.1})[t.season]||6;
+  const rise=12-half,set=12+half;
+  const phase=hour<rise?hour/rise:hour>set?4-(24-hour)/rise:1+(hour-rise)/half;
+  const dawn=bell(hour-rise-.12,1.17),dusk=bell(hour-set+.08,1.25);
+  return {theta:(phase-1)*TAU/4,dawn,dusk}
+}
 function storm(time){
   // One broad pulse, then a long rest, with no rapid flicker.
   const cycle=Math.floor(time/24);
@@ -17,11 +27,11 @@ function storm(time){
   return [clock>=0?Math.exp(-clock*2.6):0,cycle]
 }
 function conditions(t) {
-  let hour=modulo(t.hour,24), day=sat(t.daylight), weather=t.weather;
-  let dawn=bell(hour-6.55,1.38),dusk=bell(hour-18.05,1.47);
+  let day=sat(t.daylight), weather=t.weather;
+  const {theta,dawn,dusk}=solarPhase(t);
   let overcast=({rain:.76,fog:.84,storm:1,snow:.59})[weather]||0;
   let flash=weather==='storm'?storm(t.sec)[0]:0;
-  return {day,dawn,dusk,overcast,flash}
+  return {day,theta,dawn,dusk,overcast,flash}
 }
 export function skyFor(t,outdoors){
   const {day,dawn,dusk,overcast,flash}=conditions(t);
@@ -29,8 +39,8 @@ export function skyFor(t,outdoors){
   let glow=max(dawn,dusk),stormy=weather==='storm';
   let top=colors(0x060d27,winter?0x4574ac:summer?0x266abb:0x346eb4,day);
   let bottom=colors(0x333b65,winter?0xe4ebf8:0xc9e4fa,day);
-  top=mix(top,rgb(0x644d85),glow*.56);
-  bottom=mix(bottom,rgb(dawn>dusk?0xffcca2:0xff9e6e),glow*.97);
+  top=mix(top,rgb(0x483e82),glow*.55);
+  bottom=mix(bottom,rgb(dawn>dusk?0xffcca2:0xffad87),glow*.95);
   top=mix(top,colors(0x0a1020,stormy?0x23324c:0x61758e,day),overcast);
   bottom=mix(bottom,colors(0x263149,stormy?0x65778d:0xb9c4cf,day),overcast);
   if(weather==='fog'){
@@ -43,7 +53,7 @@ export function skyFor(t,outdoors){
   }
   let light=outdoors?mix([.36,.425,.60],[1,.988,.964],day):mix([.69,.633,.638],[.99,.98,1],day);
   if(outdoors){
-    light=mix(light,[.99,.723,.562],glow*.76);
+    light=mix(light,[1,.764,.66],glow*.72);
     if(winter)light=mix(light,[.884,.96,1],day*.36);
     light=mix(light,colors(0x58627d,stormy?0xafb9d2:0xdbe2ed,day),overcast*.94);
     if(flash)light=mix(light,[.96,.98,1],.55*flash)
@@ -52,8 +62,10 @@ export function skyFor(t,outdoors){
     light=mix(light,[1,.84,.715],glow*.23);
     if(flash)light=mix(light,[.94,.95,1],.13*flash)
   }
-  const fog=outdoors?mix(bottom,top,weather==='fog'?.01:.085):colors(0x232439,0x726769,day);
-  return {top,bottom,light,fog}
+  const twilight=glow*(1-overcast);
+  const fog=outdoors?mix(bottom,top,weather==='fog'?.01:.085+.18*twilight):
+    mix(colors(0x2c304e,0x77717a,day),rgb(0xa57774),twilight*.42);
+  return {top,bottom,light,fog,twilight,seconds:t.sec||0,day}
 }
 let seed=0x9e3779b9;
 const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -74,14 +86,16 @@ function disk(b,point,radius,color,n=24){
 }
 // A tangent plane to the sky sphere, referenced to north, not to the camera.
 function tangent(cam,dist,az,el){
-  let a=sin(az),c=cos(az),f=sin(el),h=cos(el);
+  return tangentBasis(cam,dist,sin(az),cos(az),sin(el),cos(el))
+}
+function tangentBasis(cam,dist,a,c,f,h){
   return (u,v,off=0)=>[cam.x+(dist+off)*a*h+c*u-a*f*v,cam.y+(dist+off)*f+h*v,cam.z+(dist+off)*c*h-a*u-c*f*v]
 }
 function skyBody(b,t,cam,front,d,env){
   let {day,overcast,dawn,dusk}=env;
   if(overcast>.72)return;
   // The daily arc crosses the southern sky. A winter sun stays lower.
-  const theta=(t.hour-6)*TAU/24,season=t.season,moon=sin(theta)<-.04;
+  const theta=env.theta,season=t.season,moon=sin(theta)<-.04;
   const a=theta+(moon?Math.PI:0);
   const altitude=(season==='winter'?.70:season==='summer'?1.18:.95);
   let x=cos(a),y=sin(a)*sin(altitude),z=sin(a)*cos(altitude);
@@ -103,18 +117,22 @@ function skyBody(b,t,cam,front,d,env){
     b.glow(...p(0,0,-R*1.98),R*1.88,0xffedb8,.96*(1-overcast));
   }
 }
+let fixedStars;
 function stars(b,t,cam,front,d,env){
   const power=sat(1-env.day*2.1)*(1-env.overcast)**2;
   if(power<.04)return;
   const spin=TAU*(t.hour+(t.day||0)*.066)/24;
-  for(let i=0;i<780;i++){
-    let [a,h,k,size,s]=points[i];
-    const el=Math.asin(h*.978+.022),angle=a*TAU+spin;
-    let z=cos(angle)*cos(el),x=sin(angle)*cos(el);
-    if(front(x,sin(el),z)<.18)continue;
-    const point=tangent(cam,d*.94,angle,el),factor=size**4;
-    let r=d*(.00052+.00097*factor),bright=power*(.33+.59*k)*(.82+.18*sin(t.sec*(.56+s)+a*32))*sat(el*4.7);
+  fixedStars??=points.slice(0,780).map(([a,h,k,size,s])=>{
+    const el=Math.asin(h*.978+.022);
+    return {s,az:a*TAU,f:sin(el),h:cos(el),factor:size**4,base:.33+.59*k,rate:.56+s,phase:a*32,fade:sat(el*4.7)}
+  });
+  for(let i=0;i<fixedStars.length;i++){
+    const {s,az,f,h,factor,base,rate,phase,fade}=fixedStars[i];
+    const angle=az+spin,x=sin(angle),z=cos(angle);
+    if(front(x*h,f,z*h)<.18)continue;
+    const bright=power*base*(.82+.18*sin(t.sec*rate+phase))*fade;
     if(bright<.12)continue;
+    const point=tangentBasis(cam,d*.94,x,z,f,h),r=d*(.00052+.00097*factor);
     const col=scale(i%4===0?0xffdaa4:i%3===0?0xabd9ff:0xd8e8ff,bright);
     b.quad(point(-r,0),point(0,r),point(r,0),point(0,-r),col,'',2);
     if(factor>.77&&s>.55)b.glow(...point(0,0),r*6.4,0xb9e6ff,bright*.6)
@@ -202,43 +220,60 @@ export function skyMotion(b,t,camera,outdoors){
   stars(b,t,camera,front,d,env);
   skyBody(b,t,camera,front,d,env);
   clouds(b,t,camera,front,d,env);
-  highlands(b,t,camera,d,front);
+  highlands(b,t,camera,d,front,env);
   if(t.weather==='storm')lightning(b,t,camera,d);
   if(['rain','storm','snow'].includes(t.weather))particles(b,t,camera,front,t.weather);
   if(t.season==='autumn'&&t.weather!=='snow')particles(b,t,camera,front,'leaves');
   if(t.weather==='clear'&&(t.season==='summer'||t.season==='spring'))particles(b,t,camera,front,'pollen')
 }
 
-// Distant Highlands. The angular skyline is fixed while the eye travels.
-function highlands(b,t,camera,d,front){
- const env=conditions(t),day=env.day;
- if(t.weather==='fog')return;
+// The skyline moves with the eye but its angular coordinates never change.
+// Keep the angular samples in double precision: the last vertex at 2π must
+// use exactly the same coordinates as the original procedural construction.
+let skyline;
+function fixedSkyline(){
  const n=348,angle=i=>i*TAU/n;
  const ridge=(a,k)=>.134+.042*sin(a*7+k)+.031*sin(a*13+1.4*k)+.012*cos(a*27+k)+.017*sin(a*46+k)+.008*sin(61*a)+.0037*cos(113*a+k)+.002*sin(156*a);
- const mist=skyFor(t,true).fog;
+ return [1,.72,.41].map((scale,k)=>{
+   const fog=.63-k*.131;
+   const row=Array.from({length:n+1},(_,j)=>{
+     const a=angle(j),y=ridge(a,k)*scale;
+     return {x:sin(a),y,z:cos(a),sx:sin(a-.024),sy:y*.43+.009*cos(16*a+k),sz:cos(a-.024),
+       shade:fog+.034*cos(37*a)+.062*sin(13*a)+.028*sin(78*a),
+       cap:k?0:y-max(0,y-.126)*(.25+.21*sin(123*a)+.064*sin(317*a))}
+   });
+   if(k===2)for(let j=0;j<n;j++){
+     const a=angle(j),q=angle(j+1),y=row[j].y,v=row[j+1].y;
+     const trees=row[j].trees=new Float64Array(36);
+     for(let l=0;l<4;l++){
+       const u=a+l*(q-a)*.25,h=y+(v-y)*l*.25;
+       trees.set([sin(u-.0033),h-.008,cos(u-.0033),sin(u+.0033),h-.008,cos(u+.0033),
+         sin(u),h+.006+.004*cos(j*3+l*8),cos(u)],l*9)
+     }
+   }
+   return row
+ })
+}
+function highlands(b,t,camera,d,front,env){
+ if(t.weather==='fog')return;
+ skyline??=fixedSkyline();
+ const day=env.day,mist=skyFor(t,true).fog;
+ const snow=packed(mix(colors(0x4a5674,0xe8f4ff,day),mist,.51));
  for(let k=0;k<3;k++){
-  const r=d*[.97,.918,.863][k];
-  const hue=colors(0x151a30,[0x56708a,0x435967,0x324c4e][k],day),fog=.63-k*.131;
-  const pt=(a,y)=>[camera.x+sin(a)*r,camera.y+r*y,camera.z+cos(a)*r];
-  const height=a=>ridge(a,k)*[1,.72,.41][k];
-  const snow=packed(mix(colors(0x4a5674,0xe8f4ff,day),mist,.51));
-  for(let j=0;j<n;j++){
-    const a=angle(j),q=angle(j+1);
-    if(front(sin(a),0,cos(a))<-.32)continue;
-    const y=height(a),v=height(q);
-    const shade=fog+.034*cos(37*a)+.062*sin(13*a)+.028*sin(78*a);
-    const tone=packed(mix(hue,mist,shade)),base=packed(mix(hue,mist,shade+.16));
-    const line=z=>height(z)*.43+.009*cos(16*z+k);
-    const A=pt(a,y),B=pt(q,v),C=pt(q-.024,line(q)),D=pt(a-.024,line(a));
+  const r=d*[.97,.918,.863][k],row=skyline[k];
+  const hue=colors(0x151a30,[0x56708a,0x435967,0x324c4e][k],day);
+  const pt=(x,y,z)=>[camera.x+x*r,camera.y+r*y,camera.z+z*r];
+  for(let j=0;j<row.length-1;j++){
+    const a=row[j];
+    if(front(a.x,0,a.z)<-.32)continue;
+    const q=row[j+1],tone=packed(mix(hue,mist,a.shade)),base=packed(mix(hue,mist,a.shade+.16));
+    const A=pt(a.x,a.y,a.z),B=pt(q.x,q.y,q.z),C=pt(q.sx,q.sy,q.sz),D=pt(a.sx,a.sy,a.sz);
     b.quad(A,B,C,D,tone,'',3);
-    b.quad(D,C,pt(q-.024,-.103),pt(a-.024,-.103),base,'',3);
-    if(!k&&t.season==='winter'&&max(y,v)>.128){
-      const cap=(u,h)=>pt(u,h-max(0,h-.126)*(.25+.21*sin(123*u)+.064*sin(317*u)));
-      b.quad(A,B,cap(q,v),cap(a,y),snow,'',3)
-    }
-    if(k===2)for(let l=0;l<4;l++){
-      const u=a+l*(q-a)*.25,h=y+(v-y)*l*.25;
-      b.face(pt(u-.0033,h-.008),pt(u+.0033,h-.008),pt(u,h+.006+.004*cos(j*3+l*8)),null,tone,'',3)
+    b.quad(D,C,pt(q.sx,-.103,q.sz),pt(a.sx,-.103,a.sz),base,'',3);
+    if(!k&&t.season==='winter'&&max(a.y,q.y)>.128)b.quad(A,B,pt(q.x,q.cap,q.z),pt(a.x,a.cap,a.z),snow,'',3);
+    if(k===2){
+      const p=a.trees;
+      for(let i=0;i<p.length;i+=9)b.face(pt(p[i],p[i+1],p[i+2]),pt(p[i+3],p[i+4],p[i+5]),pt(p[i+6],p[i+7],p[i+8]),null,tone,'',3)
     }
   }
  }

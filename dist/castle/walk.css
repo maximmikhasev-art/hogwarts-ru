@@ -277,3 +277,85 @@
  #walkHost .wc-booktop .round{min-width:44px;min-height:44px}
 }
 #walk {-webkit-text-size-adjust:100%}
+
+/* Owl post. The TV bridge already scales .wc-sheet to the logical screen. */
+#walkHost .wc-sheet:is([data-kind=letter],[data-kind=mail]){
+ justify-content:center;align-items:center;padding:16px;
+ background:radial-gradient(ellipse at 50% 34%,#25142726,#050a1bd9 92%)
+}
+.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-book{
+ width:min(840px,100%);align-self:center;border-radius:10px;background:linear-gradient(155deg,#1d2f46,#0a1527);border:1px solid #b39158;
+ box-shadow:0 20px 65px #030914b3,0 0 0 4px #1a2437;animation:wc-letter-open .36s ease-out both
+}
+.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-booktop{padding:10px 22px 8px;border-bottom:0}
+.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-booktop h2{font-size:31px}
+.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-paper{padding:3px 16px 14px}
+.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-paper .wc-btn{font-size:16px;min-height:44px;padding:8px 14px}
+.wc-letter{
+ position:relative;color:#372117;isolation:isolate;padding:17px 32px 14px;line-height:1.24;
+ background:radial-gradient(ellipse at 2% 86%,#a360233d,transparent 37%),
+ radial-gradient(ellipse at 84% 8%,#ffffff4d,transparent 42%),
+ repeating-linear-gradient(35deg,#80390509 0 1px,transparent 1px 4px),
+ linear-gradient(92deg,#e5bd7d,#f9e9c7 8%,#f5deb1 49.7%,#ddbd87 50%,#fff2cf 50.5%,#fce8bd 94%,#e0b574);
+ border:1px solid #d4a964;box-shadow:inset 0 0 23px #81502055,0 4px 9px #040a17a6
+}
+.wc-letter:before{content:'';position:absolute;inset:6px;border:3px double #a3703d99;pointer-events:none}
+.wc-post-line,.wc-post-count,.wc-letter footer,.wc-post-credit,.wc-post-next,.wc-post-next>div,.wc-post-row{display:flex;align-items:center;gap:12px}
+.wc-post-line{font:650 15px/1.25 system-ui;color:#77452d;justify-content:space-between;border-bottom:1px solid #b38c60ab;padding:0 0 7px}
+.wc-post-count{font:640 15px/1.2 system-ui;white-space:nowrap}
+.wc-post-count>span{color:#f6ce87;font-size:20px}
+.wc-post-line .wc-post-count>span{color:#923720}
+.wc-paper .wc-letter h3{font:700 29px/1.05 var(--serif);margin:10px 0 6px;color:#6b2517}
+.wc-paper .wc-letter p{font:500 24px/1.16 var(--serif);margin:7px 0}
+.wc-letter footer{justify-content:flex-end;gap:16px;color:#602919;font:italic 700 25px/1.05 var(--serif)}
+.wc-wax{display:inline-grid;place-items:center;flex:0 0 auto;width:47px;height:46px;transform:rotate(-11deg);border-radius:46% 54% 47% 53% / 53% 46% 54% 47%;color:#f3b769;
+ background:radial-gradient(ellipse at 45% 47%,#b64031,#802016 61%,#d45b3a 65%,#822819 78%);border:1px solid #731b13;
+ box-shadow:inset 1px 2px 3px #ffeebb60,0 2px 2px #51201080}
+.wc-wax svg{width:90%;height:90%;opacity:.93}
+.wc-post-next{justify-content:space-between;padding:13px 5px;border-bottom:1px solid #e4c69040;color:#ffebbe;font:500 17px/1.3 system-ui}
+.wc-post-next>div{gap:8px;flex-shrink:0}
+.wc-post-credit{padding:10px 5px 0;color:#c7d3e5;font:400 15px/1.25 system-ui;justify-content:space-between}
+.wc-post-list{padding:0 7px;font-size:17px;line-height:1.3}
+.wc-post-list .wc-post-next{border-top:1px solid #e4c69040}
+.wc-post-list p{color:#dfe6f0;margin:9px 0}
+.wc-post-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.wc-post-row{padding:10px 14px;border:1px solid #bd965f80;border-radius:6px;background:#14253d;text-align:left;color:#ffedbd;font:700 23px/1.08 var(--serif)}
+.wc-post-row:hover,.wc-post-row:focus{background:#273c55}
+.wc-post-row .wc-wax{width:37px;height:36px}
+.wc-post-row span:nth-child(2){flex:1}
+.wc-paper .wc-post-row small{display:block;font:500 15px/1.3 system-ui;margin-top:4px}
+.wc-post-row span:last-child{font-size:30px}
+@keyframes wc-letter-open{0%{opacity:.15;transform:translateY(15px) scale(.97)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-book{animation:none}}
+@media(max-width:800px),(max-height:650px){
+ #walkHost .wc-sheet:is([data-kind=letter],[data-kind=mail]){padding:8px}
+ .wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-booktop{padding:6px 11px}
+ .wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-booktop h2{font-size:26px}
+ .wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-paper{padding:2px 8px 10px}
+ .wc-sheet:is([data-kind=letter],[data-kind=mail]) .wc-paper .wc-btn{font-size:14px;padding:6px 10px}
+ .wc-letter{padding:13px 18px}
+ .wc-post-line,.wc-post-next{flex-wrap:wrap;gap:6px}
+ .wc-post-count,.wc-post-line,.wc-post-credit{font-size:13px}
+ .wc-post-count>span{font-size:16px}
+ .wc-post-list,.wc-post-next{font-size:15px}
+ .wc-post-next{padding:8px 4px}
+ .wc-paper .wc-letter h3{font-size:24px}
+ .wc-paper .wc-letter p,.wc-letter footer{font-size:21px}
+ .wc-wax{width:38px;height:37px}
+}
+@media(max-width:630px){.wc-post-rows{grid-template-columns:1fr}.wc-post-credit{gap:8px}.wc-post-credit>span{text-align:right}.wc-letter footer{font-size:19px}}
+.wc-paper .wc-letter .wc-post-line+p{margin-top:16px}
+.wc-author{display:flex;align-items:center;gap:12px;margin:12px 0 9px;color:#64311a;font:600 clamp(17px,2.4vh,23px)/1.18 var(--serif)}
+.wc-paper .wc-author small{display:block;margin:4px 0 0;color:#784628;font:600 14px/1.2 system-ui}
+.wc-paper .wc-original p{color:#301c12;font-size:clamp(23px,2.65vh,30px);font-variant-numeric:lining-nums tabular-nums;line-height:1.25}
+.wc-paper .wc-original .wc-signed{text-align:right;font-style:italic;margin:1px 0;font-size:clamp(18px,2.35vh,26px)}
+.wc-source{color:#6b391d;font:600 clamp(14px,1.72vh,18px)/1.28 system-ui;border-top:1px solid #a9684088;padding:8px 0 0;margin-top:10px}
+.wc-cut{color:#805135;font:500 .85em system-ui}
+.wc-context{color:#e5e9f0;font:400 clamp(16px,1.98vh,21px)/1.36 system-ui;padding:10px 5px 0}
+.wc-context b{color:#ffda9c}
+.wc-paper .wc-post-row small{color:#cbd9ed}
+.wc-post-row span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.wc-paper .wc-post-next{flex-wrap:wrap}
+.wc-page-links{display:flex;gap:12px;flex-wrap:wrap}
+#walkHost[data-observation] .wc-status{bottom:auto;top:16%;left:3%;transform:none;width:auto;max-width:50%;font:600 clamp(16px,2.2vh,24px)/1.35 system-ui;text-align:left;padding:10px 16px;background:#0d1c30df;border-left:3px solid #edc98b;border-radius:6px}
+#walkHost[data-observation] .wc-tips,#walkHost[data-observation] .wc-local{display:none}

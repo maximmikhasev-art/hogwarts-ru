@@ -1,8 +1,8 @@
-import {bedsByRoom} from './dormitory.js';
-import {measure,prepare} from './measured.js';
-import {Mesh} from './mesh.js';
-import {buildZone} from './structure.js';
-import {rows as tableRows,halves,spacing,chairZ,staffX} from './banquet.js';
+import {bedsByRoom} from './dormitory.js?v=e99055d1f7e2';
+import {measure,prepare} from './measured.js?v=e99055d1f7e2';
+import {Mesh} from './mesh.js?v=e99055d1f7e2';
+import {buildZone} from './structure.js?v=e99055d1f7e2';
+import {rows as tableRows,halves,spacing,chairZ,staffX} from './banquet.js?v=e99055d1f7e2';
 // Residents share silhouettes but have individual proportions, hair, colours and accessories.
 // Distances in metres; the school's day is an imagined composite of years in the novels.
 const PI=Math.PI, TAU=PI*2, sin=Math.sin, cos=Math.cos, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
