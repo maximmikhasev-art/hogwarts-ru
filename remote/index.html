@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta name="application-name" content="Пульт · 18">
+<meta name="application-name" content="Пульт · 20">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1529">
@@ -2275,7 +2275,7 @@ body.console .tele-menu .volumes-tabs .secondary{font-size:18px;min-height:55px;
 <main tabindex="-1" id="app"><p class="help">Если стартовый экран не появился, откройте этот файл в браузере с поддержкой JavaScript.</p></main>
 </div>
 <dialog id="pairDetails" aria-labelledby="pairTitle">
- <div class="eyebrow">Пульт · 18</div>
+ <div class="eyebrow">Пульт · 20</div>
  <h3 id="pairTitle">Связь с телевизором</h3>
  <div class="pair-line"><strong id="pairKind"></strong><b id="pairTime"></b></div>
  <p id="pairAdvice"></p>
@@ -5966,7 +5966,10 @@ async function pairStart(info=null,requested=false){
      if(!lastSender||(!tvApp&&!sceneReady))wakeGreeting();
      else if(modern){
       const silence=performance.now()-lastEcho;
-      if(watching&&silence>(direct()?1400:Math.max(2200,3*(netHealth.rtt||0)))){
+      // Leave time to pause a five-second flight after a delayed last echo.
+      // A relay RTT inflated by queueing must never lengthen this past the turn.
+      const timeout=direct()?1400:Math.min(2700,Math.max(2200,3*(netHealth.rtt||0)));
+      if(watching&&silence>timeout){
        sceneReady=false;watchStage='';
        if(typeof pauseTournament==='function')pauseTournament();
        if(direct())rtcDown(dc);
@@ -5980,7 +5983,7 @@ async function pairStart(info=null,requested=false){
       }
      }
     }
-    const fastPoll=direct()?355:Math.min(1400,Math.max(650,1.5*(netHealth.rtt||0)));
+    const fastPoll=direct()?355:Math.min(800,Math.max(650,1.5*(netHealth.rtt||0)));
     scheduleProbe(!lastSender||(!tvApp&&!sceneReady)?1250:watching?fastPoll:direct()?2200:3200);
    },delay);
   }
