@@ -366,7 +366,8 @@ export function startWalk(host,initial,bridge){
   ],'reference')+group('Школьная жизнь',[
     ['schedule','Расписание','lessons'],['show:lessons','Занятия','wand'],
     ['mail',mail.label(),'journal'],['show:journal','Дневник','journal'],
-    ['stories','Тайны · '+solved.size+'/3','star'],['light',lit?'Нокс':'Люмос','wand']
+    ['stories','Тайны · '+solved.size+'/3','star'],['light',lit?'Нокс':'Люмос','wand'],
+    ['tournament','Турнир волшебников','trophy']
   ],'secondary')+group('Настройки и помощь',[
     ['controls','Управление','eye'],['show:about','Как гулять','info'],
     ['time','Время и погода','star'],['audio',ambient.enabled()?'Звуки мира · Вкл':'Звуки мира · Выкл',ambient.enabled()?'sound':'mute'],
@@ -557,6 +558,7 @@ export function startWalk(host,initial,bridge){
   const [op,v]=a.split(':');
   switch(op){
    case 'close':close();break;
+   case 'tournament':close(false);bridge.enterTournament();break;
    case 'show':atlas(a.slice(5));break;
    case 'portkey':takeCup();break;
    case 'findCup':

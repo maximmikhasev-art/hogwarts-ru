@@ -50,7 +50,7 @@ function dock(){
  const tab=(act,label,ic=act,aria=label)=>`<button data-a="${act}" aria-label="${aria}" aria-haspopup="dialog">${icon(ic,23)}<span>${label}</span></button>`;
  $('ribbon').innerHTML=`<div class="switcher" role="group" aria-label="Режим прогулки">${['2D','3D'].map((m,i)=>`<button data-a="mode:${m}" aria-pressed="${!i}">${m}</button>`).join('')}</div>
  <div class="volumes" role="group" aria-label="Энциклопедия">${['people','creatures','spells','potions'].map(a=>tab(a,pages[a])).join('')}</div>
- <div class="utility">${tab('marauders','Карта','map','Карта Мародёров')}${tab('sections','Меню')}</div>`;
+ <div class="utility"><button data-a="tournament" aria-label="Турнир волшебников" title="Турнир волшебников">${icon('trophy',23)}<span>Турнир</span></button>${tab('marauders','Карта','map','Карта Мародёров')}${tab('sections','Меню')}</div>`;
 }
 function setMode(in3D){
  $('ribbon').querySelectorAll('.switcher button').forEach((button,n)=>button.setAttribute('aria-pressed',String(Boolean(n)===in3D)));
@@ -66,7 +66,8 @@ function sections(){
    ['people','Герои','people'],['creatures','Существа','creatures'],
    ['spells','Заклинания','spells'],['potions','Зелья','potions']
  ],'reference')+group('Школьная жизнь',[
-   ['lessons','Занятия','lessons'],['journal','Дневник','journal']
+   ['lessons','Занятия','lessons'],['journal','Дневник','journal'],
+   ['tournament','Турнир волшебников','trophy']
  ],'secondary')+group('Настройки и помощь',[
    ['about','Как гулять','info'],['audio',sound?'Выключить звук':'Включить звук',sound?'sound':'mute'],
    /* TV pairing */
@@ -133,8 +134,15 @@ function openScene(id,remember=true){
  $('exits').innerHTML=choices.map(([a,l,k])=>`<button data-a="${a}">${icon(k,20)}<span>${l}</span></button>`).join('');
  tone([293.66,369.99,440,587.33][r.name.length%4],.06,2)
 }
+function enterTournament(){
+ // Use the active location even if WebKit has deferred the latest hash update.
+ const anchor=($('walk').hidden?'':'3d-')+at;
+ closePanel();
+ location.assign('./remote/?solo=1&v=20.2#'+encodeURIComponent(anchor));
+}
 function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
  case 'mode':if(b==='3D'&&$('walk').hidden)enterWalk(at);else if(b==='2D'&&!$('walk').hidden)leaveWalk();return;
+ case 'tournament':enterTournament();return;
  case 'sections':if(walkController)walkController.menu();else show('sections');return;
  case 'guide':closePanel();walkController?.guide(b);return;
  case 'reveal':if(walkController){closePanel();walkController.openGate(b)}return;
@@ -372,9 +380,9 @@ async function enterWalk(start,openMap=false){
    controller.resume()
   }else{
    $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
-   const w=await import('./castle/walk.js?v=e99055d1f7e2');if(token!==walkGeneration)return;
+   const w=await import('./castle/walk.js?v=20.2');if(token!==walkGeneration)return;
    await w.prepareWalk();if(token!==walkGeneration)return;
-   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,fromWalkMenu,icon,tone,busy:()=>panel.open||$('walk').hidden,
+   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,fromWalkMenu,enterTournament,icon,tone,busy:()=>panel.open||$('walk').hidden,
      toggleAudio,sound:()=>sound,full:()=>action('full'),setPlace});
   }
   if(openMap)walkController.map()
