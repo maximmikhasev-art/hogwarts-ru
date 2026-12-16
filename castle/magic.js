@@ -1,7 +1,7 @@
 // Воспоминания о семи книгах. Движения предметов и их размеры условны.
 const list={
  entrance:['glass','Песочные часы','Перевернуть часы','Самоцветы пересыпаются из одной половины в другую.'],
- antechamber:['letter','Письмо из школы','Развернуть письмо','На конверте — восковая печать Хогвартса.'],
+ antechamber:['letter','Письмо домой','Развернуть письмо','На конверте — восковая печать Хогвартса.'],
  hall:['candles','Парящие свечи','Поднять свечи','Огоньки взлетают к заколдованному потолку.'],
  goblet:['fire','Кубок огня','Понаблюдать за выбором','Пламя меняет цвет. Из него вылетает клочок пергамента.'],
  champions:['cup','Кубок Трех Волшебников','Рассмотреть кубок','Блики скользят по ручкам и ободу кубка.'],
@@ -16,7 +16,7 @@ const list={
  shortcut:['map','План лестниц','Расправить пергамент','Мелкие следы бегут к краю карты.'],
  seventh:['candles','Свечи у гобелена','Поднять свечи','Свет выхватывает из полумрака яркие нити.'],
  infirmary:['vial','Костерост','Взболтать зелье','Над горлышком поднимается пар.'],
- fatlady:['letter','Записка для старост','Развернуть записку','Печать отходит от пергамента.'],
+ fatlady:['letter','Записка для старост','Читать записку','Печать отходит от пергамента.'],
  gryffindor:['chess','Шахматы Рона','Передвинуть коня','Конь переступает через соседние фигуры.'],
  dorm:['snitch','Золотой снитч','Выпустить снитч','Золотой шарик описывает круг и возвращается.'],
  girls:['lamp','Светильник в спальне','Зажечь светильник','Тёплый свет ложится на пологи кроватей.'],
@@ -40,7 +40,7 @@ const list={
  divination:['orb','Хрустальный шар','Заглянуть в туман','В хрустале клубится туман. Очертания меняются с каждым мгновением.'],
  firenze:['stars','Карта созвездий','Проследить движение звёзд','Светила описывают дуги над горизонтом.'],
  astronomy:['stars','Модель небесной сферы','Повернуть сферу','Планеты движутся вдоль медных колец.'],
- owlery:['letter','Совиная почта','Проверить письмо','Письмо разворачивается перед отправкой.'],
+ owlery:['letter','Совиная почта','Читать письмо','Письмо разворачивается перед отправкой.'],
  staff:['tea','Учительский чай','Налить чай','Чашка наполняется чаем.'],
  filch:['map','Конфискованный пергамент','Открыть карту','На чистом листе проступают дорожки и следы.'],
  gargoyle:['lamp','Светильник на лестнице','Зажечь светильник','Язычок пламени за стеклом тянется вверх.'],
@@ -68,7 +68,7 @@ const list={
  pitch:['snitch','Золотой снитч','Выпустить снитч','За быстрыми крыльями почти невозможно уследить.'],
  greenhouse:['plant','Молодая мандрагора','Осмотреть листья','Листья дрожат. Корень остаётся в горшке.'],
  green1:['plant','Росток','Погреть на свету','Верхние листья тянутся вверх.'],
- post:['letter','Письмо с печатью','Проверить конверт','Клапан с печатью откидывается.'],
+ post:['letter','Письмо с печатью','Читать письмо','Клапан с печатью откидывается.'],
  hut:['tea','Крепкий чай Хагрида','Наполнить чашку','Над чашкой клубится пар.'],
  tea:['tea','Чашка с золотой каймой','Налить чай','Фарфор словно светится изнутри.'],
  portrait:['lamp','Медная лампа','Разжечь огонь','Дрожащий огонёк согревает холодный металл.'],
@@ -83,6 +83,84 @@ const clamp=x=>max(0,min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 const mix=(a,b,f)=>a+(b-a)*f;
 const tone=(a,b,f)=>((mix(a>>16,b>>16,f)|0)<<16)+((mix(a>>8&255,b>>8&255,f)|0)<<8)+(mix(a&255,b&255,f)|0);
 const signs=[-1,1];
+
+// Project two depths of virtual light onto the glass. All vertices stay on
+// the panel, including when viewed from the side. No extra render target.
+function lookingGlass(b,id,s,f){
+  const wide=id==='mirror',last=id==='stone';
+  // The last mirror is beyond the gem. furnish.at scales its offset by room depth.
+  const z=(last?5.972*18/14-3.6:0)-.218;
+  const width=wide?1.913:1.014,top=wide?3.96:4.84;
+  const cam=b.cam,dx=cam?cam.x-b.ox:0,dz=cam?cam.z-b.oz:0;
+  const eyeX=dx*b.c-dz*b.s,eyeY=cam?.y!=null?cam.y-b.oy:1.65;
+  const depth=cam?z-(dx*b.s+dz*b.c):8;
+  if(depth<=.06)return;
+  const strength=ease((depth-.06)/.42);
+  // A halo quad tapers to transparent before reaching the gilt edge.
+  function light(x,y,rx,ry,c,k,tilt=0){
+    const edge=min(width-abs(x),y-.29,top-y);
+    if(edge<=0)return;
+    const r=min(rx,width-abs(x)),h=min(ry,y-.29,top-y);
+    const lean=tilt*min(r,width-abs(x)-r);
+    b.face([x-r+lean,y+h,z],[x+r+lean,y+h,z],[x+r-lean,y-h,z],[x-r-lean,y-h,z],
+      c,'halo',2,1,1,k*strength*ease(edge/.16))
+  }
+  // A distant pair of tall window lights, then the nearer lamps.
+  const far=depth/(depth+4.8),near=depth/(depth+1.65);
+  for(const side of signs){
+    const x=mix(eyeX,side*width*.69,far),y=mix(eyeY,wide?2.48:3.23,far);
+    const w=far*width;
+    light(x,y,.61*w,1.82*far,BLUE,.61,side*.32);
+    for(const i of signs)light(x+i*.121*w,y,.097*w,1.54*far,IC,.78,side*.38);
+    light(x,y+.82*far,.28*w,.29*far,IC,.65);
+    const u=mix(eyeX,side*width*.78,near),v=mix(eyeY,1.45,near);
+    const pulse=.91+.09*sin(s*3.7+side);
+    light(u,v,.39*near,.63*near,last?BLUE:GL,.82*pulse);
+    light(u,v,.072*near,.176*near,IV,.94*pulse)
+  }
+  if(last){
+    const gem=depth/(depth+z);
+    light(eyeX*(1-gem),mix(eyeY,1.64+.09*f,gem),.82*gem,.94*gem,0xff462b,.72+.24*f)
+  }else{
+    // Keep the original travelling glimmer, clipped inside the frame.
+    for(let j=0;j<10;j++){
+      const x=width*(.71*sin(s*.437+j*.041)+.058*cos(j*.93));
+      light(x,1.135+.227*j,.352+f*.418,.352+f*.418,j%2?IC:BLUE,.047+f*.153)
+    }
+  }
+}
+
+// The bottle station is at (1.44, 3.6) in the room. Keep the 4 m aisle
+// clear. Each folded tongue has a brighter ridge in front of the fixed bank.
+function fireBanks(b,s,f){
+  for(const end of signs){
+    const dark=end>0,base=end*5.184-3.6+.17;
+    const glow=dark?0x8b68fc:0xfa6dff,rim=dark?0x5d37b6:0xec65ff;
+    for(const side of signs){
+      const mid=side*3.29-1.44;
+      b.face([mid-1.28,.057,base-.96],[mid+1.28,.057,base-.96],
+        [mid+1.28,.057,base+.96],[mid-1.28,.057,base+.96],glow,'halo',2,1,1,.42+.06*sin(s*3+mid));
+      for(let i=0;i<4;i++){
+        const phase=1.73*i+2.17*side+end,a=phase+(3.1+i*.24)*s,v=phase*1.59+(2.5-i*.14)*s;
+        const x=side*(2.42+i*.578+.067*sin(phase))-1.44,z=base-end*(.32+.115*sin(phase));
+        const height=1.24+.47*sin(v)+.26*cos(a)+.16*f;
+        const root=[x,.057,z-end*.12],ridge=[x+.123*sin(a),.34*height,z-end*.164];
+        const curl=[x+.166*sin(a-1.45),height*.71,z-end*.075];
+        const tip=[x+.22*sin(a-2.53),height,z+.125*cos(v)];
+        for(const k of signs){
+          const L=[x+.23*k,.057,z],M=[ridge[0]+.16*k,.31*height,z],H=[curl[0]+.063*k,.66*height,z];
+          b.quad(L,root,ridge,M,k>0?rim:dark?0x362466:0x9c39f7,'',1);
+          b.quad(M,ridge,curl,H,k>0?dark?0x44288d:0xc242f8:dark?0x281443:0x8428da,'',1);
+          b.face(H,curl,tip,null,k>0?dark?0x382071:0xb849ee:dark?0x25133d:0x7821ad,'',1)
+        }
+        b.glow(ridge[0],ridge[1],ridge[2]-end*.027,.81,glow,.46+.09*cos(a));
+        const u=(.32*s+.721*i+.43*side+.18*end+1)%1;
+        b.glow(x+.17*sin(a),.24+1.9*u,z-end*.14,.073+.025*cos(v),glow,.91*sin(PI*u))
+      }
+    }
+  }
+}
+
 export function magic(b,id,t,elapsed=-1){
   if(!list[id])return;
   const kind=list[id][0],s=t.sec,a=clamp(elapsed/6),f=ease(a*4)*ease((1-a)*4),u=ease(a);
@@ -259,11 +337,15 @@ export function magic(b,id,t,elapsed=-1){
     const key=kind==='keys';
     for(let i=0;i<(key?6:1);i++){
       const lead=!i,l=s*.7+i*2.399+(lead?tw*2*u:0);
-      const r=lead?(key? .32-.16*f:.08+.269*f):.535+.118*cos(l*1.8);
-      const x=r*sin(l),z=r*cos(l)-.18*f;
-      const y=lead?1.51+.11*sin(s*1.7)+f*(.36+sin(l*2)*.22):1.55+.15*i+.38*cos(l*1.72);
-      const sc=lead?1:.54;
-      for(const k of signs)wing(x+.074*k*sc,y,z,k,(key? .39:.395)*sc,.3+sin(s*(key?11:20)+i)*.55,key&&lead&&k<0,key?(lead?BLUE:AG):IV);
+      // Five existing escorts fly over the aisle at different depths. The
+      // damaged blue key stays within reach of the original interaction point.
+      const r=key? .32+.16*f:.08+.269*f;
+      const v=l+i*.034*s;
+      const x=lead?r*sin(l):(i%2?-1:1)*(1.38+1.12*sin(v))-1.44;
+      const z=lead?r*cos(l)-(key? .57:.18)*f:-8.29+1.54*i+1.36*cos(v);
+      const y=lead?1.51+.11*sin(s*1.7)+f*(.36+sin(l*2)*.22):3.37+.41*sin(2*v)+.48*cos(1.3*v);
+      const sc=lead?1:.70,bank=lead?0:.27*cos(v)*(i%2?-1:1);
+      for(const k of signs)wing(x+.074*k*sc,y,z,k,(key? .39:.395)*sc,.3+sin(s*(key?11:20)+i)*.55+k*bank,key&&lead&&k<0,key?(lead?BLUE:AG):IV);
       if(key){
         const c=i%2?AU:AG;
         arc(v=>[x+.106*sc*sin(v),y+.106*sc*cos(v),z],.018*sc,c,lead?12:6,.25);
@@ -333,8 +415,11 @@ export function magic(b,id,t,elapsed=-1){
       quad([-.39,y+.45,-.008],[.39,y+.45,-.008],[.39,y,-.008],[-.39,y,-.008],VELLUM,'paper');
       const z=-.017-.316*sin(al),Y=y+.45-.32*cos(al);
       quad([-.39,y+.45,-.012],[.39,y+.45,-.012],[.016,Y,z],[-.016,Y,z],0xe1bd81,'paper');
-      ball(0,Y+.034,z-.024,.071,.07,.024,RED,9,.18);
-      ball(0,Y+.034,z-.048,.036,.036,.01,AU,5,.45);
+      ball(0,Y+.034,z-.024,.079,.077,.026,RED,13,.18);
+      // Five-point seal. The same motif appears on the open letter.
+      const crest=j=>{const a=j*PI/5,r=j%2?.023:.057;return [r*sin(a),Y+.034+r*cos(a),z-.053]};
+      for(let j=0;j<10;j++)b.face([0,Y+.034,z-.061],crest(j),crest(j+1),null,j%2?GL:AU,'',1);
+      b.glow(0,Y+.034,z-.069,.124+.033*sin(s*2.1),GL,.38);
       for(const k of signs)rod([k*.385,y,-.02],[k*.108,y+.19,-.02],.006,BR,4)
     }else{
       for(const k of signs){
@@ -552,6 +637,7 @@ export function magic(b,id,t,elapsed=-1){
       }
     }
     if(gem){
+      if(id==='stone')lookingGlass(b,id,s,f);
       const v=tw*u+.34*sin(s);
       const p=(i,y1,r)=>[r*cos(v+i*PI/3),y+y1,r*sin(v+i*PI/3)];
       for(let j=0;j<6;j++){
@@ -597,6 +683,32 @@ export function magic(b,id,t,elapsed=-1){
         ball(x,h,z,.067,.067,.067,[SEA,0xff8456,BLUE][i],7,.24);
         if(i===1)arc(v=>[x+.112*sin(v),h+.029*sin(v),z+.11*cos(v)],.007,GL,10,.42);
         b.glow(x-.029,h+.021,z-.057,.047,IC,.84)
+      }
+    }
+    if(id==='astronomy'&&t.mailStars&&elapsed>=0&&elapsed<16){
+      // A small, self-contained constellation above the existing orrery.
+      // No resources are allocated unless the five-seal reward is active.
+      const wave=ease(elapsed/1.3)*ease((16-elapsed)/2),flap=sin(elapsed*2.5)*.18;
+      const hover=2.18+.87*wave+.072*sin(elapsed*2),spread=.54+.46*wave;
+      const P=(x,h,z=0)=>[x*spread,hover+h*wave,z*wave];
+      const star=(pt,r,c)=>{
+        const g=r*wave*(.92+.08*sin(s*3+pt[0]*6));
+        b.glow(...pt,g*4.6,c,.83*wave);
+        b.glow(...pt,g*1.7,IV,wave);
+        const [x,y,z]=pt;
+        quad([x-g,y,z],[x,y+g*1.35,z],[x+g,y,z],[x,y-g*1.35,z],c,'',1)
+      };
+      const forehead=P(0,.32,-.12),beak=P(0,.023,-.27),tail=P(0,-.64,.2);
+      star(forehead,.067,GL);star(beak,.03,IC);star(tail,.036,IC);
+      for(const k of signs){
+        const brow=P(k*.367,.397,-.119),cheek=P(k*.294,.014,-.115);
+        const eye=P(k*.14,.164,-.24),foot=P(k*.177,-.418,.105);
+        const elbow=P(k*.77,.32+flap,-.048),tip=P(k*1.43,.52+flap*2,.14),wing=P(k*.716,-.185+flap,.215);
+        chain([forehead,brow,cheek,beak],.008*wave,IC,3,1);
+        chain([cheek,elbow,tip,wing,foot,tail],.009*wave,AG,3,1);
+        chain([cheek,foot],.007*wave,IC,3,1);
+        star(brow,.033,IC);star(cheek,.027,IC);star(eye,.045,GL);
+        star(elbow,.034,IC);star(tip,.059,GL);star(wing,.037,IC);star(foot,.026,IC)
       }
     }
     glitter(0,1.15,0,.46,gem?GL:IC);break
@@ -660,12 +772,7 @@ export function magic(b,id,t,elapsed=-1){
   }
   case 'mirror':{
     if(id==='erised'||id==='mirror'){
-      const width=id==='erised'?1.014:1.913;
-      for(let j=0;j<10;j++){
-        const rise=1.135+.227*j;
-        const pos=width*(.71*sin(s*.437+j*.041)+.058*cos(j*.93));
-        b.glow(pos,rise,-.236,.352+f*.418,j%2?IC:BLUE,.047+f*.153);
-      }
+      lookingGlass(b,id,s,f);
       if(f>0)glitter(0,1.986,-.821,.478,GL,18);
       break;
     }
@@ -839,6 +946,7 @@ export function magic(b,id,t,elapsed=-1){
   case 'bottles':{
     const many=kind==='bottles';
     if(many){
+      if(id==='riddle')fireBanks(b,s,f);
       for(const k of signs){
         box(k*.61,.467,0,.154,.934,.714,WOOD,0,'oak');
         box(k*.61,.065,0,.247,.13,.81,BR,0,'oak')

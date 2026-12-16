@@ -1,7 +1,7 @@
-import {mouth} from './willow.js?v=32f04f4ded12';
+import {mouth} from './willow.js?v=e99055d1f7e2';
 // Static, world-space lighting. Interior colour and occlusion are baked on
 // zone entry, so the software and WebGL renderers share the same surfaces.
-import {Mesh,clamp,TAU} from './mesh.js?v=32f04f4ded12';
+import {Mesh,clamp,TAU} from './mesh.js?v=e99055d1f7e2';
 const {min,max,ceil,abs,cos,sin}=Math;
 const panels=new Set(['floor','stone','oak','rug','marble','hallMosaic']);
 const wrap={stone:3.8,marble:3.2,oak:2.1,metal:1.4,gold:1.4,slate:4,bark:2.2};

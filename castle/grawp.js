@@ -1,4 +1,4 @@
-import {rng,TAU,PI,clamp} from './mesh.js?v=32f04f4ded12';
+import {rng,TAU,PI,clamp} from './mesh.js?v=e99055d1f7e2';
 // V, 30. Hand-built, side-lying figure. Coordinates in metres. The shoulder,
 // head, upper and lower leg centres describe a standing height of about 4.9 m.
 // The skin, matted curls and patched hide are generated once on first use.
@@ -44,6 +44,8 @@ export function sleepingGiant(b,cold){
  blocks(-1.4,-.05,1.71,1.68);blocks(-.12,.06,2.17,2);blocks(1.18,-.2,1.92,2.26);
  blocks(-.62,-1.1,1.86,1.08);blocks(-1.47,-.96,1.18,.84);
  blocks(-.27,.91,1.48,.8);blocks(1.79,.82,.79,.75);blocks(-2.3,-.89,.68,.72);
+ const ends=[[-2.91,0,-.19],[2.61,0,1.156]];
+ if(b.collisionOnly){for(const [x,,z] of ends)blocks(x,z,.55,.55);return}
  const put=p=>raw.push(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9]);
  const id=p=>p;
  let space=id;
@@ -261,7 +263,6 @@ export function sleepingGiant(b,cold){
  binding(-.861,.268,-1.459,.184,true);
  binding(-1.884,.213,-1.077,.164,true);
  for(let f=0;f<2;f++)binding(1.62,.285+.507*f,-.015,.199,false);
- const ends=[[-2.91,0,-.19],[2.61,0,1.156]];
  for(let [x,,z] of ends){
    const [a,,d]=toRoom([x,0,z]);
    b.cyl(a,0,d,.295,.209,.721,0x674633,12,'bark');

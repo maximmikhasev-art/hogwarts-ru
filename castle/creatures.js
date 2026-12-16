@@ -16,34 +16,11 @@ const herds={
 const tint=(c,k)=>min(255,Math.round((c>>16)*k))*65536+min(255,Math.round((c>>8&255)*k))*256+min(255,Math.round((c&255)*k));
 const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 
-function figure(b,f,motion,time,distant=false){
- const {scale,coat,hair,x,z,yaw,foot,phase,skin}=f;
- const c=cos(yaw),s=sin(yaw),isFoal=scale<.9;
- // The young unicorn grazes. Its poll is the pivot for
- // the lowered head. Ears and forelock follow it in the animated pass.
- let graze=false;
- const P=([u,v,w])=>{
-   if(graze){
-     const h=v-2.122,d=w+1.131;
-     v=.734+.816*h+.578*d;
-     w=-1.595-.578*h+.816*d;
-   }
-   return [x+scale*(c*u+s*w),scale*v,z+scale*(c*w-s*u)];
- };
- const face=(a,d,g,h,color,e=0)=>b.face(P(a),P(d),P(g),h?P(h):null,color,'',e);
- const orb=(x,y,z,w,h,d,col,n=6,e=0)=>{
-   if(distant)return; // Catchlights, buttons and jewellery are below a pixel.
-   // Align the long axes of small details with the head or torso.
-   const {ox,oy,oz,a}=b;
-   b.frame(...b.global(...P([x,y,z])),a+yaw);
-   b.ball(0,0,0,w*scale,h*scale,d*scale,col,n,e);
-   b.frame(ox,oy,oz,a);
- };
  // Sweep elliptic sections with per-vertex shading from the normal of the
  // loft. This keeps the withers, fetlocks and jaw smooth at grazing angles.
  // Sections [x,y,z,radiusX,radiusDepth,optional tone]. For horizontal
  // sections 'axial', depth is the distance to the top of the back.
- function loft(sections,color,n=10,axial=false){
+export function skinLoft(b,P,distant,sections,color,n=10,axial=false){
    // At the far edge of the woods the figures are only a few dozen pixels
    // high. Reuse the same sections, world transform, pose and smooth shading.
    if(distant){
@@ -74,6 +51,31 @@ function figure(b,f,motion,time,distant=false){
      }
    }
  }
+
+function figure(b,f,motion,time,distant=false){
+ const {scale,coat,hair,x,z,yaw,foot,phase,skin}=f;
+ const c=cos(yaw),s=sin(yaw),isFoal=scale<.9;
+ // The young unicorn grazes. Its poll is the pivot for
+ // the lowered head. Ears and forelock follow it in the animated pass.
+ let graze=false;
+ const P=([u,v,w])=>{
+   if(graze){
+     const h=v-2.122,d=w+1.131;
+     v=.734+.816*h+.578*d;
+     w=-1.595-.578*h+.816*d;
+   }
+   return [x+scale*(c*u+s*w),scale*v,z+scale*(c*w-s*u)];
+ };
+ const face=(a,d,g,h,color,e=0)=>b.face(P(a),P(d),P(g),h?P(h):null,color,'',e);
+ const orb=(x,y,z,w,h,d,col,n=6,e=0)=>{
+   if(distant)return; // Catchlights, buttons and jewellery are below a pixel.
+   // Align the long axes of small details with the head or torso.
+   const {ox,oy,oz,a}=b;
+   b.frame(...b.global(...P([x,y,z])),a+yaw);
+   b.ball(0,0,0,w*scale,h*scale,d*scale,col,n,e);
+   b.frame(ox,oy,oz,a);
+ };
+ const loft=(...args)=>skinLoft(b,P,distant,...args);
  // A tapered, curved lock or narrow strip. A different bend at each
  // station prevents a rigid planar silhouette in side views.
  function lock(path,w,col,angle=0){

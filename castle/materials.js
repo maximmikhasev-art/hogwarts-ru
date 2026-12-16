@@ -1,5 +1,5 @@
 // Repeating, seeded surface patterns. Dimensions correspond to the mesh's metre-based UVs.
-import {PI,TAU,rng,clamp} from './mesh.js?v=32f04f4ded12';
+import {PI,TAU,rng,clamp} from './mesh.js?v=e99055d1f7e2';
 const {sin,cos,abs,pow,sqrt,min}=Math;
 function circle(g,x,y,r,c,stroke=0){
  g.beginPath();g.arc(x,y,r,0,TAU);if(stroke){g.lineWidth=stroke;g.strokeStyle=c;g.stroke()}else{g.fillStyle=c;g.fill()}
@@ -288,3 +288,29 @@ export function leadwork(g,w,h){
  }
 }
 
+
+// A temporary swatch is needed only while WebView decodes the packaged
+// albedo. Match each material's tone and UV scale without generating a second
+// full map, which would be thrown away immediately on the next upload.
+export function loadingSurface(g,w,h,name){
+ const ground={stone:'#c9c5bb',floor:'#bdbcb5',oak:'#cbbfae',marble:'#e0dedb',bark:'#b4b7b4',soil:'#c3c2bf',rock:'#bcbdba'};
+ g.fillStyle=ground[name];g.fillRect(0,0,w,h);
+ const r=rng(176+name.length);
+ if(name==='stone'||name==='floor'){
+  const rows=name==='stone'?[0,7,14,20,29,37,43,51,56,64]:[0,13,26,38,51,64];
+  g.fillStyle='#221b203f';
+  for(let i=0;i<rows.length-1;i++){
+   const y=rows[i],dy=rows[i+1]-y;
+   g.fillRect(0,y,w,1);
+   for(let j=0;j<5;j++)g.fillRect(Math.round((j+(name==='stone'&&i%2?.5:0))*w/5),y,1,dy);
+  }
+ }else if(name==='oak'){
+  g.fillStyle='#311a1052';
+  for(let y=0;y<h;y+=8)g.fillRect(0,y,w,1);
+ }
+ for(let i=0;i<360;i++){
+  g.fillStyle=i%2?'#fff9db2e':'#21170e23';
+  const side=name==='bark';
+  g.fillRect(r()*w|0,r()*h|0,side?1:name==='oak'?9:2,side?6:1);
+ }
+}

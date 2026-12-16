@@ -1,6 +1,6 @@
 // Seamless material swatches for the metre-mapped surfaces. Relief is baked
 // into the colour, so the same courses are visible on both rendering paths.
-import {rng,clamp,TAU} from './mesh.js?v=32f04f4ded12';
+import {rng,clamp,TAU} from './mesh.js?v=e99055d1f7e2';
 const {sin,cos,min,max,abs,floor,sqrt}=Math;
 
 // Periodic, eased value noise. Reuse each field across several finishes,

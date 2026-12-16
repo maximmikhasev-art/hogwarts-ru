@@ -1,8 +1,8 @@
 // «Кубок огня», главы 21 и 28. Same local axes as the Great Hall.
 // The split at z=0 in each long table preserves the cross aisle upstairs.
-import {PI} from './mesh.js?v=32f04f4ded12';
-import {rows as xs,halves as zs,length,service} from './banquet.js?v=32f04f4ded12';
-import {pendant,tavernLamp} from './craft.js?v=32f04f4ded12';
+import {PI} from './mesh.js?v=e99055d1f7e2';
+import {rows as xs,halves as zs,length,service} from './banquet.js?v=e99055d1f7e2';
+import {pendant,tavernLamp} from './craft.js?v=e99055d1f7e2';
 const {cos,sin}=Math;
 const sides=[-1,1];
 const iron=0x392e33,brass=0xe7ac61,light=0xffda99,copper=0xc56939,wood=0x874626,oak=0x67381f;

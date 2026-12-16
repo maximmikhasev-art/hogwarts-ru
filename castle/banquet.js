@@ -1,10 +1,10 @@
 // Зал и кухня. Their long tables share the same axes, seat spacing and
 // service points. Dimensions are model choices. The four lines are described
 // in «Философский Камень», гл. 7 and «Кубок огня», гл. 21.
-import {inFrame} from './lighting.js?v=32f04f4ded12';
-import {Mesh,PI,TAU,rng,clamp} from './mesh.js?v=32f04f4ded12';
-import {escutcheon} from './joinery.js?v=32f04f4ded12';
-import {tapestry,lancet} from './craft.js?v=32f04f4ded12';
+import {inFrame} from './lighting.js?v=e99055d1f7e2';
+import {Mesh,PI,TAU,rng,clamp} from './mesh.js?v=e99055d1f7e2';
+import {escutcheon} from './joinery.js?v=e99055d1f7e2';
+import {tapestry,lancet} from './craft.js?v=e99055d1f7e2';
 const {abs,cos,sin,hypot}=Math;
 const sides=[-1,1],gold=0xf2c471,brass=0xbc7c3f,wood=0x8a4928,oak=0x62311e;
 const houses=[2,0,3,1],colors=[0xa11f30,0xeeb344,0x244b8c,0x15664d];
@@ -95,73 +95,183 @@ function setting(b,x,z,y,s){
  // Keep the hard rim and the underside visually separate from the oak.
  b.face([U-.274,y+.002,z-.252],[U+.274,y+.002,z-.252],[U+.274,y+.002,z+.252],[U-.274,y+.002,z+.252],0xffffff,'foot',4,1,1,.93);
 }
-// Fine cutlery, plate beading and cup rims only resolve near the camera.
-// Reuse the seat grid, regardless of whether the place is occupied.
-// The mesh for each side of a place setting is invariant. Share its
-// two levels of detail within the palette, then translate only visible
-// places. Neither the place grid nor the near/far thresholds move.
+// Tableware is built once per side and enamel colour, then only the
+// nearby settings inside the frustum need their own cached mesh.
+// The simpler silhouettes underneath stay in the immutable hall mesh.
 const placeMeshes=new WeakMap();
-function engraving(tex,s,near){
-  const b=new Mesh(tex).frame(0,0,0,PI/2),y=.935,U=0,Z=0,V=-.121*s,W=.254*s;
+const enamel=[0x8b202e,0xbb7116,0x234879,0x0b594c];
+function spun(b,x,y,z,n){
+ const ring=Array.from({length:n+1},(_,i)=>{
+   const a=i*TAU/n,s=sin(a),c=cos(a);
+   // Broad warm reflections of the candles and a thin cool window stripe.
+   const a1=Math.max(0,.8*s+.6*c),a2=Math.max(0,-.94*s-.342*c);
+   const k=.68+.19*cos(3*a+.6)+.1*s+.44*a1**14+.55*a2**24;
+   return [s,c,k]
+ });
+ const point=(i,r,h)=>[x+ring[i][0]*r,y+h,z+ring[i][1]*r];
+ function band(r,h,R,H,tone,gain=1,flute=0){
+   for(let i=0;i<n;i++){
+     const l=(1+gain*(ring[i][2]-1))*(i%2?1-flute:1);
+     const k=(1+gain*(ring[i+1][2]-1))*(i%2?1:1-flute);
+     const j=b.raw.length,u=b.raw;
+     b.quad(point(i,r,h),point(i+1,r,h),point(i+1,R,H),point(i,R,H),tone);
+     for(let t=0;t<6;t++){
+       const at=j+10*t+5,q=t===0||t===3||t===5?l:k;
+       u[at]*=q;u[at+1]*=q;u[at+2]*=.87*q+.13
+     }
+   }
+ }
+ function disk(r,h,tone){
+   for(let i=0;i<n;i++)b.face([x,y+h,z],point(i,r,h),point(i+1,r,h),null,tone)
+ }
+ return {point,band,disk}
+}
+function closeSetting(b,s,accent){
+ const y=.935,V=-.121*s,W=.254*s;
+ const p=spun(b,0,y,0,32);
+ p.disk(.116,.015,0xf9dfa8);
+ p.band(.116,.015,.128,.020,0xdd9958,.66);
+ p.band(.128,.020,.153,.033,0xffecaa,.5);
+ p.band(.153,.033,.172,.040,accent,.38);
+ p.band(.172,.040,.185,.038,0xffedaa,.47);
+ p.band(.185,.038,.183,.023,0xe49e45,.96);
+ p.band(.183,.023,.136,.005,0x995122,.65);
+ // Inset gilt lozenges and a compass rose in the centre of the dish.
+ for(let i=0;i<32;i+=2){
+   b.quad(p.point(i,.163,.0377),p.point(i+1,.171,.0405),
+          p.point(i+2,.163,.0377),p.point(i+1,.154,.0345),i%4?gold:0xffedac);
+   const h=.0161;
+   b.face(p.point(i,.048,h),p.point(i+1,.021,h),[0,y+h,0],null,0xe5b675);
+   b.face(p.point(i+1,.021,h),p.point(i+2,.048,h),[0,y+h,0],null,0xf1c786)
+ }
+ const cup=spun(b,V,y,W,20);
+ cup.band(.068,.004,.068,.011,0xe09245);
+ cup.band(.068,.011,.024,.034,0xffd575);
+ cup.band(.024,.034,.020,.078,0xeab260);
+ cup.band(.020,.078,.031,.091,0xffe891);
+ cup.band(.031,.091,.062,.129,0xc38748,1,.21);
+ cup.band(.062,.129,.077,.172,0xffcb6f,1,.15);
+ cup.band(.077,.172,.079,.183,accent,.53);
+ cup.band(.079,.183,.080,.216,0xffd684);
+ cup.band(.080,.216,.082,.227,0xc8883e);
+ cup.band(.082,.227,.074,.228,0xfff0bd,.44);
+ cup.band(.074,.228,.069,.218,0x894221);
+ cup.disk(.069,.218,0x60212b);
+ // Arced meniscus with reflected points of light.
+ for(let i=2;i<8;i++)b.quad(cup.point(i,.065,.2186),cup.point(i+1,.065,.2186),
+       cup.point(i+1,.061,.2186),cup.point(i,.061,.2186),i===4?0xffdf9e:0xb95e45);
+ for(let i=0;i<20;i+=2){
+   const a=cup.point(i+1,.081,.182),c=cup.point(i+1,.079,.173);
+   b.face(cup.point(i,.080,.178),a,c,null,0xffe491);
+   b.face(cup.point(i+2,.080,.178),a,c,null,0xc07e38)
+ }
+ // A coloured selvedge and ivory piping on the folded linen.
+ const apex=[V-.016*s,y+.144,-.284*s],fold=[V+.073*s,y+.047,-.269*s];
+ const towards=(p,t)=>p.map((x,i)=>x+(apex[i]-x)*t);
+ for(const [u,v,col] of [[.12,.14,0xffedb7],[.14,.19,accent],[.19,.21,gold]]){
+   for(const z of [.344,.19]){
+     const a=[V+.065*s,y+.006,-z*s];
+     b.quad(towards(a,u),towards(fold,u),towards(fold,v),towards(a,v),col)
+   }
+ }
+}
+function engraving(tex,s,accent){
+ const b=new Mesh(tex).frame(0,0,0,PI/2),y=.935,V=-.121*s,W=.254*s;
+ if(accent)closeSetting(b,s,accent);
+ else {
   for(let i=0;i<8;i++){
-    const a=rim[i],c=rim[i+1],plate=(q,r,h)=>[U+q[0]*r,y+h,Z+q[1]*r];
+    const a=rim[i],c=rim[i+1],plate=(q,r,h)=>[q[0]*r,y+h,q[1]*r];
     b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.181,.022),plate(a,.181,.022),0xac5e24);
-    b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.169,.032),plate(a,.169,.032),i%3?0xffefc2:0xd67e35);
-    b.face(plate(a,.128,.013),plate(c,.128,.013),plate(a,.1,.013),null,i%2?0xe5b461:0xb37c40);
+    b.quad(plate(a,.181,.035),plate(c,.181,.035),plate(c,.169,.032),plate(a,.169,.032),i%3?0xffefc2:0xd67e35)
   }
+  const cup=(q,r,h)=>[V+r*sin(q*TAU/6),y+h,W+r*cos(q*TAU/6)];
   for(let i=0;i<6;i++){
-    const cup=(q,r,h)=>[V+r*sin(q*TAU/6),y+h,W+r*cos(q*TAU/6)];
     b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.075,.204),cup(i,.075,.204),0xffe289);
     b.quad(cup(i,.078,.216),cup(i+1,.078,.216),cup(i+1,.069,.217),cup(i,.069,.217),0xfff4c5)
   }
-  // The scalloped bowl, foot and chased rim resolve only at arm's length.
-  if(near){
-    const q=(i,r,h)=>[V+r*sin(i*PI/6),y+h,W+r*cos(i*PI/6)];
-    const tints=[0xb16e38,0xffe1a2,0xfacd76,0x995022,0x763812,0xa86936,
-                 0xdb9941,0xffe295,0xfff0ca,0xcb8041,0x924c24,0xc79357];
-    for(let i=0;i<12;i++){
-      const band=(r,h,R,H,tone)=>b.quad(q(i,r,h),q(i+1,r,h),q(i+1,R,H),q(i,R,H),tone);
-      band(.028,.085,.06,.125,tints[(i+2)%12]);
-      band(.06,.125,.075,.172,tints[i]);
-      band(.075,.172,.079,.213,tints[i]);
-      band(.079,.213,.079,.22,i%3?0xf7cb7f:0xffedc2);
-      band(.079,.22,.068,.218,0xffebaf);
-      band(.068,.218,.061,.21,0xb3743b);
-      band(.066,.003,.064,.012,tints[i]);
-      band(.064,.012,.028,.029,tints[(i+1)%12]);
-      b.face(q(i,.077,.178),q(i+.41,.079,.195),q(i+1,.077,.178),null,0xf9cf83)
-    }
-    b.cyl(V,y+.055,W,.022,.027,.015,brass,8);
-    b.cyl(V,y+.069,W,.027,.018,.015,0xffde88,8);
-    b.face([V-.165,y+.003,W-.151],[V+.193,y+.003,W-.151],[V+.193,y+.003,W+.23],[V-.165,y+.003,W+.23],0xffffff,'foot',4,1,1,.73)
-  }
-  // A warm gilt bolster and three tines at one side, a blade at the other.
-  for(const q of sides){
-    const p=(d,v)=>[U+s*(.086+.68*d),y+.012,Z+s*q*(.235+v)];
-    b.quad(p(.151,-.013),p(.151,.013),p(.017,.01),p(.017,-.01),0x875022);
-    b.quad(p(.031,-.013),p(.031,.013),p(.007,.013),p(.007,-.013),gold);
-    if(q>0){
-       b.quad(p(.007,-.008),p(.007,.008),p(-.071,.024),p(-.071,-.024),0xefcf8d);
-       for(const t of [-.018,0,.018])b.face(p(-.069,t-.006),p(-.069,t+.006),p(-.148,t),null,0xffedb6)
-    }else b.quad(p(.008,-.024),p(.008,.012),p(-.151,.012),p(-.127,-.024),0xe2d1bd)
-  }
-  return new Float64Array(b.raw)
+ }
+ for(const q of sides){
+   const p=(d,v,h=0)=>[s*(.086+.68*d),y+.012+h,s*q*(.235+v)];
+   b.quad(p(.151,-.013),p(.151,.013),p(.017,.01),p(.017,-.01),0x875022);
+   b.quad(p(.031,-.013),p(.031,.013),p(.007,.013),p(.007,-.013),gold);
+   if(accent){
+     b.quad(p(.15,-.009,.001),p(.15,.009,.001),p(.031,.006,.003),p(.031,-.006,.003),accent);
+     b.quad(p(.149,-.012,.002),p(.149,.012,.002),p(.137,.012,.003),p(.137,-.012,.003),0xffdf97);
+     b.quad(p(.139,-.002,.004),p(.139,.002,.004),p(.033,.002,.004),p(.033,-.002,.004),0xffeca9)
+   }
+   if(q>0){
+     b.quad(p(.007,-.008),p(.007,.008),p(-.071,.024),p(-.071,-.024),0xefcf8d);
+     for(const t of [-.018,0,.018])b.face(p(-.069,t-.006),p(-.069,t+.006),p(-.148,t,.006),null,0xffedb6)
+   }else {
+     b.quad(p(.008,-.024),p(.008,.012),p(-.151,.012),p(-.127,-.024),0xe2d1bd);
+     b.quad(p(.008,-.024,.001),p(.008,-.014,.001),p(-.135,-.014,.002),p(-.127,-.024,.002),0xfff7e1)
+   }
+ }
+ return new Float32Array(b.raw)
 }
-function silverwork(b,m,cam,visible){
+function candlestick(tex){
+ const b=new Mesh(tex).frame(0,0,0,PI/2),turn=spun(b,0,.943,0,16);
+ turn.band(.107,.003,.105,.014,0xb56a35);
+ turn.band(.105,.014,.079,.027,0xffe594);
+ turn.band(.079,.027,.071,.081,0xca8844,1,.22);
+ turn.band(.071,.081,.055,.103,0xffdb86);
+ turn.band(.055,.103,.098,.151,0xde9b4a);
+ turn.band(.098,.151,.104,.168,0xffd572);
+ turn.band(.104,.168,.047,.161,0x9f5b32);
+ turn.band(.047,.161,.046,.529,0xffedbd,.43);
+ // Irregular collar of melted wax, with three long drips.
+ for(let i=0;i<16;i++){
+   const edge=k=>turn.point(k,.048,.507-.011*cos(k*PI/2)-([2,7,13].includes(k)?.103:0));
+   b.quad(edge(i),edge(i+1),turn.point(i+1,.049,.531),turn.point(i,.049,.531),0xfff6d7)
+ }
+ return new Float32Array(b.raw)
+}
+const candleOffsets=[-5,-1.68,1.68,5];
+function stamp(u,a,X,Y,H,cache,key,batches){
+ if(batches){
+   // Keep the solid detail in one immutable draw per nearby place. The
+   // GPU's room pool can then reuse these buffers on the next frame.
+   let mesh=cache.get(key);
+   if(mesh)cache.delete(key);
+   else {
+     mesh=a.slice();
+     for(let i=0;i<mesh.length;i+=10){
+       mesh[i]+=X;mesh[i+1]+=Y;mesh[i+2]+=H
+     }
+   }
+   cache.set(key,mesh);
+   if(cache.size>24)cache.delete(cache.keys().next().value);
+   batches.push(mesh);
+   return
+ }
+ for(let i=0;i<a.length;i+=10)u.push(X+a[i],Y+a[i+1],H+a[i+2],a[i+3],a[i+4],a[i+5],a[i+6],a[i+7],a[i+8],a[i+9])
+}
+function silverwork(b,m,cam,visible,t){
  let samples=placeMeshes.get(b.tex);
  if(!samples)placeMeshes.set(b.tex,samples=[]);
- const x0=m.z-cam.z,z0=cam.x-m.x,u=b.raw;
- for(const x of rows)for(const z of halves){
+ const x0=m.z-cam.z,z0=cam.x-m.x,u=b.raw,cache=samples.nearby??=new Map();
+ for(let row=0;row<rows.length;row++)for(const z of halves){
+   const x=rows[row];
    if(abs(x0-x)>3.79||abs(z0-z)>11.58)continue;
+   const offset=row*100+(z>0?50:0);
    for(let j=0;j<20;j++)for(const s of sides){
      const Z=z+(j-9.5)*spacing,U=x+.535*s,V=x+.414*s,W=Z+.254*s;
      if((U-x0)**2+(Z-z0)**2>9.9225)continue;
      const X=m.x+Z,Y=m.y,H=m.z-U;
      if(!visible(X,Y+1.04,H,.61))continue;
      const near=(V-x0)**2+(W-z0)**2<5.8;
-     const index=(s===1?1:0)+(near?2:0);
-     const a=samples[index]??=engraving(b.tex,s,near);
-     for(let i=0;i<a.length;i+=10)u.push(X+a[i],Y+a[i+1],H+a[i+2],a[i+3],a[i+4],a[i+5],a[i+6],a[i+7],a[i+8],a[i+9])
+     const index=(s===1?1:0)+(near?2+2*row:0);
+     const a=samples[index]??=engraving(b.tex,s,near?enamel[houses[row]]:0);
+     stamp(u,a,X,Y,H,cache,offset+j*2+(s>0?1:0),near&&cam.staticBatches);
+     if(near)b.face([V-.165,.938,W-.151],[V+.193,.938,W-.151],[V+.193,.938,W+.23],[V-.165,.938,W+.23],0xffffff,'foot',4,1,1,.73)
+   }
+   for(let i=0;i<candleOffsets.length;i++){
+     const Z=z+candleOffsets[i];
+     if((x-x0)**2+(Z-z0)**2>9.0||!visible(m.x+Z,m.y+1.23,m.z-x,.63))continue;
+     stamp(u,samples[10]??=candlestick(b.tex),m.x+Z,m.y,m.z-x,cache,offset+40+i,cam.staticBatches);
+     const pulse=.89+.075*sin(5.43*t.sec+x*2+Z*5)+.035*sin(13.21*t.sec-Z);
+     b.glow(x,1.534,Z,.116,0xffd082,.71*pulse);
+     b.face([x-.57,.945,Z-.58],[x+.57,.945,Z-.58],[x+.57,.945,Z+.58],[x-.57,.945,Z+.58],0xffa554,'warm',2,1,1,.30*pulse)
    }
  }
 }
@@ -277,6 +387,11 @@ function tables(b){
    joinery(b,x,z,c);
    for(const s of sides){
      b.box(x+s*.804,.89,z,.029,.035,length+.01,gold);
+     // Eased edge and two flush inlay strips on the two long sides.
+     for(const [d1,h1,d2,h2,tone] of [[.808,.936,.824,.922,0xce884a],[.824,.922,.818,.905,0x703718],
+         [.734,.936,.741,.936,0x6a3518],[.742,.936,.748,.936,0xe0a649]]){
+       b.quad([x+s*d1,h1,z-h],[x+s*d1,h1,z+h],[x+s*d2,h2,z+h],[x+s*d2,h2,z-h],tone)
+     }
      b.box(x+s*1.10,.46,z,.39,.16,length-.1,wood,0,'oak');
      b.box(x+s*.771,.728,z,.082,.13,length-.21,oak,0,'oak');
      for(let k=0;k<20;k++)setting(b,x,z-h+(k+.5)*spacing,.935,s);
@@ -287,7 +402,7 @@ function tables(b){
      b.box(x,.103,z+f,2.463,.17,.238,oak,0,'oak');
      for(const s of sides)b.box(x+s*1.1,.24,z+f,.21,.36,.149,wood,0,'oak')
    }
-   for(const k of [-5,-1.68,1.68,5]){
+   for(const k of candleOffsets){
      b.cyl(x,.943,z+k,.082,.038,.148,brass,6);
      b.cyl(x,1.091,z+k,.044,.043,.383,0xffecb5,5);
      b.cyl(x,1.474,z+k,.051,.005,.148,0xffdd8a,4,'',1);
@@ -518,7 +633,7 @@ export function banquetMotion(b,m,t,used,cam){
  b.frame(m.x,m.y,m.z,m.yaw);
  const visible=inFrame(cam);
  service(b,t,true,visible);
- silverwork(b,m,cam,visible);
+ silverwork(b,m,cam,visible,t);
  if(t.season==='winter')owls(b,t,cam,m,visible);
  const lift=1.516*sin(PI*clamp(1-(t.sec-(used.hall??-60))/6));
  const ca=cos(cam.yaw),sa=sin(cam.yaw),cp=cos(cam.pitch),sp=sin(cam.pitch);

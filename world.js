@@ -49,7 +49,7 @@ function ref(key,more=''){const [a,b]=key.split('.');return `<div class="ref">${
 function dock(){
  const tab=(act,label,ic=act,aria=label)=>`<button data-a="${act}" aria-label="${aria}" aria-haspopup="dialog">${icon(ic,23)}<span>${label}</span></button>`;
  $('ribbon').innerHTML=`<div class="switcher" role="group" aria-label="Режим прогулки">${['2D','3D'].map((m,i)=>`<button data-a="mode:${m}" aria-pressed="${!i}">${m}</button>`).join('')}</div>
- <div class="volumes">${['spells','creatures','potions','people'].map(a=>tab(a,pages[a])).join('')}</div>
+ <div class="volumes" role="group" aria-label="Энциклопедия">${['people','creatures','spells','potions'].map(a=>tab(a,pages[a])).join('')}</div>
  <div class="utility">${tab('marauders','Карта','map','Карта Мародёров')}${tab('sections','Меню')}</div>`;
 }
 function setMode(in3D){
@@ -57,17 +57,45 @@ function setMode(in3D){
  $('walk').hidden=!in3D;world.inert=in3D;world.classList.remove('clean')
 }
 function sections(){
- const items=[
-  ['map','Все места','Поиск по замку и окрестностям','door'],
-  ['forestGuide','Тропы леса','Поляны, логово и одичавший «Форд»','forest'],
-  ['tournament','Турнир волшебников','Тренировка и кубок факультетов','star'],
-  ['lessons','Занятия','Упражнения с палочкой и зельеварение','lessons'],
-  ['journal','Дневник','Заметки и история прогулок','journal'],
-  ['about','Как гулять','Управление и книжные главы','info'],
-  ['audio',sound?'Выключить звук':'Включить звук','Музыка прогулки',sound?'sound':'mute']
- ];
- if(document.fullscreenEnabled)items.push(['full',document.fullscreenElement?'Свернуть':'Во весь экран','Режим просмотра',document.fullscreenElement?'shrink':'expand']);
- return `<div class="sectionList">${items.map(i=>entry(...i)).join('')}</div>`;
+ const group=(label,items,style='')=>`<section class="shelf ${style}"><h3>${label}</h3><div>${items.map(i=>small(...i)).join('')}</div></section>`;
+ return '<div class="shelves">'+group('Замок и окрестности',[
+   ['map','Все места','door'],['marauders','Карта Мародёров','map'],
+   ['inspect','Об этом месте','inspect'],['forestGuide','Тропы леса','forest']
+ ],'explore')+group('Энциклопедия',[
+   ['books','Семь книг · Указатель по главам','inspect'],
+   ['people','Герои','people'],['creatures','Существа','creatures'],
+   ['spells','Заклинания','spells'],['potions','Зелья','potions']
+ ],'reference')+group('Школьная жизнь',[
+   ['lessons','Занятия','lessons'],['journal','Дневник','journal']
+ ],'secondary')+group('Настройки и помощь',[
+   ['about','Как гулять','info'],['audio',sound?'Выключить звук':'Включить звук',sound?'sound':'mute'],
+   /* TV pairing */
+   ...(document.fullscreenEnabled?[['full',document.fullscreenElement?'Свернуть':'Во весь экран',document.fullscreenElement?'shrink':'expand']]:[])
+ ],'secondary')+'</div>';
+}
+// This is an index into the existing citations, not a full chapter transcript.
+// Derive it only when opened, so it needs no network or startup work.
+let byChapter;
+function bookIndex(){
+ if(byChapter)return byChapter;
+ const refs={};
+ const add=(ref,group,to,name)=>{
+  if(!Object.hasOwn(chapters,ref))return;
+  const groups=refs[ref]??={};
+  (groups[group]??=[]).push([to,name]);
+ };
+ for(const [records,group,kind] of [[rooms,'Места','place'],[people,'Герои','person'],[wildlife,'Существа','beast'],[spells,'Заклинания','spell']]){
+  for(const row of records)add(row.ref,group,kind+':'+row.id,row.name);
+ }
+ byChapter=refs;
+ return refs
+}
+function bookRows(volume){
+ const matches=Object.keys(bookIndex()).filter(key=>key.startsWith(volume+'.')).sort((a,b)=>Number(a.split('.')[1])-Number(b.split('.')[1]));
+ return '<ol class="bookIndex">'+matches.map(key=>{
+  const title=chapters[key].replace(/^«(.*)»$/,'$1');
+  return `<li><button data-a="chapter:${key}"><b>${key.split('.')[1]}</b><span>${esc(title)}</span></button></li>`
+ }).join('')+'</ol>'
 }
 // WebKit rate-limits history writes. Coalesce bursts of navigation without losing the last place.
 let stamps=[],pendingBookmark;
@@ -115,9 +143,6 @@ function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
  case 'prev':prev();return;
  case 'close':closePanel();return;
  case 'clean':world.classList.toggle('clean');return;
- case 'tournamentHere':location.assign('./remote/?v=9.1&solo=1'+location.hash);return;
- case 'tournamentTV':location.assign('./tv/?v=10');return;
- case 'tournamentAPK':location.assign('./tv/Hogwarts-TV-v10.apk');return;
  case 'audio':toggleAudio();if(panel.open)render();return;
  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Полноэкранный режим недоступен'));return;
  case 'marauders':closePanel();if(walkController)walkController.map();else enterWalk(at,true);return;
@@ -131,7 +156,17 @@ function action(id){if(!id)return;const [a,b]=id.split(':');switch(a){
 }}
 function release(){if(dispose){const fn=dispose;dispose=null;fn()}}
 function closePanel(){release();stack=[];if(panel.open)panel.close();content.innerHTML=''}
-function prev(){if(stack.length<2){closePanel();return}stack.pop();render()}
+function prev(){
+ if(stack.length<2){
+   const origin=stack[0]?.walkMenu;closePanel();if(origin)walkController?.menu(origin);return
+ }
+ const previous=stack.pop();render();
+ if(['sections','books','book','chapter'].includes(stack.at(-1).id.split(':')[0])){
+   const match=[...content.querySelectorAll('button[data-a]')].find(btn=>btn.dataset.a===previous.id);
+   match?.focus({preventScroll:true})
+ }
+}
+function fromWalkMenu(id){stack.push({id,walkMenu:'show:'+id});render()}
 function show(id){if(stack.length)stack.at(-1).scroll=content.scrollTop;stack.push({id});render()}
 function render(){
  release();const v=stack.at(-1),[key,b]=v.id.split(':');let title=pages[key],kicker='Хогвартс',html='',wide=false,after;const r=R[at];
@@ -174,8 +209,12 @@ function render(){
   if(cls||['snape','slughorn'].includes(b))html+='<div class="actions">'+main(cls?'class:'+cls:'potions','К занятию','lessons')+'</div>';
   html+=connections(p.ref,b);
  }else if(key==='spell'){
-  let s=S[b];title=s.name;kicker=s.group;html=`<p class="para">${esc(s.effect)}</p>${ref(s.ref)}<div class="detail">${s.formula?'Формула · '+esc(s.formula):'В этом описании словесная формула не приведена.'}${s.variants.length?'<br>Другие варианты · '+s.variants.map(esc).join(', '):''}</div>`;
-  if(s.safe)html+='<div class="actions">'+main('try:'+b,'Попробовать','wand')+small('class:'+department(b),departments[department(b)][0],'lessons')+'</div>';
+  const s=S[b],law=window.spellLaw,restricted=law.forbidden(s),caller=stack.at(-2);
+  if(caller?.id==='spells'||caller?.id.startsWith('spell:'))caller.restoreSpell=b;
+  title=s.name;kicker=restricted?law.group:s.group;
+  html=`<p class="para">${esc(s.effect)}</p>${ref(s.ref)}<div class="detail">${s.formula?'Формула · '+esc(s.formula):'В этом описании словесная формула не приведена.'}${s.latin?' · <i lang="en">'+esc(s.latin)+'</i>':''}${s.variants.length?'<br>Другие варианты · '+s.variants.map(esc).join(', '):''}</div>`;
+  if(restricted)html+='<div class="actions">'+small('try:'+b,'Попробовать','wand','action pr-attempt')+'<span class="dim">Запретное заклятие</span></div>';
+  else if(law.canPractise(s))html+='<div class="actions">'+main('try:'+b,'Попробовать','wand')+small('class:'+department(b),departments[department(b)][0],'lessons')+'</div>';
   html+=connections(s.ref,b);
  }else if(key==='lessons'){
   wide=true;title='Занятия';kicker='Учебные классы';
@@ -183,26 +222,35 @@ function render(){
  }else if(key==='class'){
   const [subject,tutor,ids]=departments[b];title=subject;kicker='Занятие';wide=true;
   html=`<img class="banner" src="${roomPic(b)}" alt=""><div class="tags">${small('person:'+tutor,P[tutor].name,'people')}${small('go:'+b,'Посетить место','door')}</div><h3>Упражнения с палочкой</h3><div class="list">${ids.split(' ').map(i=>entry('try:'+i,S[i].name,S[i].group,'wand')).join('')}</div>`;
- }else if(key==='try'&&S[b]?.safe){
+ }else if(key==='try'&&window.spellLaw.forbidden(S[b])){
+  title=S[b].name;kicker=window.spellLaw.group;
+  after=()=>{dispose=window.startLesson(content,S[b],null,prev)};
+ }else if(key==='try'&&window.spellLaw.canPractise(S[b])){
   wide=true;title=S[b].name;kicker=departments[department(b)][0];after=()=>{dispose=window.startLesson(content,S[b],()=>record('casts',b),prev)}
  }else if(key==='potions'){
   wide=true;title='Зельеварение';kicker='Подземелья';html='<div id="brew"></div><div class="actions">'+small('go:potions','В класс зельеварения','door')+'</div>';
   after=()=>{dispose=window.startPotions($('brew'),n=>record('brews',n),()=>{if(stack.at(-2)?.id==='lessons')prev();else{stack.pop();show('lessons')}})}
- }else if(key==='tournament'){
-  title='Турнир волшебников';
-  html='<div class="sectionList">'+
-    entry('tournamentHere','На этом устройстве','Тренировка или турнир по очереди','wand')+
-    entry('tournamentTV','Телевизор и телефон','Откройте на большом экране и отсканируйте QR-код','map')+
-    entry('tournamentAPK','Скачать для Google TV','APK для Android TV и Mi Box','door')+'</div>';
  }else if(key==='sections'){
-  title='Меню';kicker='Хогвартс';html=sections();
+  title='Хогвартс';kicker='Меню';html=sections();
+ }else if(key==='books'){
+  title='Семь книг';kicker='Указатель по главам';
+  html='<p class="dim">Выберите книгу, чтобы найти места, героев и заклинания по главам.</p><ol class="bookIndex volumesIndex">'+
+    names.slice(1).map((name,i)=>`<li><button data-a="book:${i+1}"><b>${['I','II','III','IV','V','VI','VII'][i]}</b><span>${name}</span></button></li>`).join('')+'</ol>';
+ }else if(key==='book'&&names[b]){
+  title=names[b];kicker='Книга '+b;
+  html='<p class="dim">Здесь собраны главы, на которые ссылается энциклопедия.</p>'+bookRows(b);
+ }else if(key==='chapter'&&Object.hasOwn(bookIndex(),b)){
+  const [volume,part]=b.split('.');
+  title=chapters[b];kicker=names[volume]+' · Глава '+part;
+  html=Object.entries(bookIndex()[b]).map(([group,links])=>'<h3>'+group+'</h3><div class="tags">'+links.map(([id,name])=>small(id,name)).join('')+'</div>').join('');
  }else if(key==='journal'){
   title='Дневник';kicker=r.name;
   html=`<p class="dim">Заметки и история прогулок остаются в этом браузере.</p><textarea class="input" id="memo" placeholder="Что запомнилось в этом месте?" aria-label="Заметка о месте">${esc(log.notes[at])}</textarea><div class="actions">${main('note','Сохранить заметку','journal')}<span id="noteStatus" role="status"></span></div>`;
   let notes=Object.keys(log.notes).filter(i=>i!==at&&R[i]);
   if(notes.length)html+='<h3>Другие записи</h3>'+notes.map(i=>'<div class="bookline">'+small('go:'+i,R[i].name)+'<p>'+esc(log.notes[i])+'</p></div>').join('');
   html+='<h3>Последние места</h3><div class="tags">'+log.seen.slice(0,15).filter(i=>R[i]).map(i=>small('go:'+i,R[i].name)).join('')+'</div>';
-  if(log.casts.length)html+='<h3>На занятиях</h3><div class="tags">'+log.casts.filter(i=>S[i]).map(i=>small('try:'+i,S[i].name)).join('')+'</div>';
+  const practised=log.casts.filter(i=>window.spellLaw.canPractise(S[i]));
+  if(practised.length)html+='<h3>На занятиях</h3><div class="tags">'+practised.map(i=>small('try:'+i,S[i].name)).join('')+'</div>';
   if(log.brews.length)html+='<h3>Наблюдения за зельями</h3><p>'+log.brews.map(esc).join(' · ')+'</p>';
  }else if(key==='network'){wide=true;title='Схема путей';kicker=R[v.focus||at].name;html=neighbourhood(v);
  }else if(key==='plan'){title='План вестибюля';kicker='Главный вход';html=plan();
@@ -210,9 +258,15 @@ function render(){
   title='Как гулять';kicker='Хогвартс';
   html=about();
  }
- panel.className=wide?'':'narrow';$('kicker').textContent=kicker;$('modalTitle').textContent=title;$('prev').innerHTML=stack.length>1?circle('prev','Вернуться','back'):'';
+ panel.className=wide?'':'narrow';$('kicker').textContent=kicker;$('modalTitle').textContent=title;$('prev').innerHTML=stack.length>1||v.walkMenu?circle('prev','Вернуться','back'):'';
  content.innerHTML=html;if(!panel.open)panel.showModal();
  after?.();content.scrollTop=v.scroll||0;
+ if(key==='spells'||key==='spell'){
+  const target=v.restoreSpell?'spell:'+v.restoreSpell:'try:'+b;
+  const button=[...content.querySelectorAll('button[data-a]')].find(el=>el.dataset.a===target);
+  if(button){button.focus({preventScroll:true});if(v.restoreSpell)button.scrollIntoView?.({block:'nearest'})}
+  delete v.restoreSpell;
+ }
 }
 
 function routeBlock(from,i,here){
@@ -232,11 +286,24 @@ function directory(mode,v){
  const fauna=mode==='creatures',heroes=mode==='people',map=mode==='map',magic=mode==='spells',here=mode==='here',list=fauna?wildlife:map?rooms:magic?spells:here?findPeople(at):people;
  const filters=[...new Set(list.map(i=>map?i.area:i.group))];
  if(heroes)filters.unshift('Главные герои');
- if(magic)filters.unshift('С упражнением');if(map)filters.unshift('Входы и тайники');
+ const law=magic&&window.spellLaw;
+ if(magic)filters.unshift('С упражнением',law.group);if(map)filters.unshift('Входы и тайники');
  const present=map?`<div class="tags atlasTools">${small('inspect',R[at].name,'path')}${small('network','Схема путей','map')}${small('plan','План входа','inspect')}<button class="mini" id="secrets">Тайники</button></div>`:fauna?`<div class="tags atlasTools">${small('forestGuide','Тропы леса','forest')}</div>`:'';
  content.innerHTML=present+(!here?`<div class="find"><input class="input" id="query" type="search" aria-label="Поиск" placeholder="${map?'Найти место':magic?'Название или действие':fauna?'Существо или имя':'Имя или описание'}"><select class="input" aria-label="Раздел" id="filter"><option value="">${map?'Все места':magic?'Все виды магии':heroes?'Все персонажи':'Все группы'}</option>${filters.map(i=>'<option>'+esc(i)+'</option>').join('')}</select></div>`:'')+'<div id="count" class="dim"></div><div class="list" id="results"></div>';
  const q=$('query'),f=$('filter');
- const listHtml=i=>fauna?entry('beast:'+i.id,i.name,R[i.room].name,'',roomPic(i.room)):map?entry('place:'+i.id,i.name,(i.id===at?'Вы здесь · ':'')+i.area,'',roomPic(i.id),i.id===at):magic?entry('spell:'+i.id,i.name,i.group+(i.safe?' · Практика':''),i.safe?'wand':'spells'):entry('person:'+i.id,i.name,i.group);
+ const shortcuts=[];
+ if(magic){
+  const row=document.createElement('div');
+  row.className='pr-tabs';row.setAttribute('role','group');row.setAttribute('aria-label','Разделы книги заклинаний');
+  for(const [filter,name] of [['','Все'],['С упражнением','Практика'],[law.group,law.group]]){
+   const button=document.createElement('button');
+   button.type='button';button.className='mini';button.textContent=name;
+   button.onclick=()=>{q.value='';f.value=filter;refresh(true)};
+   shortcuts.push([button,filter]);row.append(button)
+  }
+  content.prepend(row);$('results').classList.add('pr-catalogue');
+ }
+ const listHtml=i=>fauna?entry('beast:'+i.id,i.name,R[i.room].name,'',roomPic(i.room)):map?entry('place:'+i.id,i.name,(i.id===at?'Вы здесь · ':'')+i.area,'',roomPic(i.id),i.id===at):magic?entry('spell:'+i.id,i.name,law.forbidden(i)?law.group:i.group+(law.canPractise(i)?' · Практика':''),law.canPractise(i)?'wand':'spells'):entry('person:'+i.id,i.name,i.group);
  function alignSearch(){
   // Lift the field above the keyboard and show the first matches below it.
   const shortcuts=content.querySelector?.('.atlasTools');
@@ -245,15 +312,18 @@ function directory(mode,v){
  function refresh(reset=false){
   if(reset){v.q=q?.value||'';v.f=f?.value||''}
   const needle=normal(v.q||'');
+  for(const [button,filter] of shortcuts)button.setAttribute('aria-pressed',String(filter===(v.f||'')));
   const filtered=list.filter(i=>{
    if(v.f){
     if(heroes&&v.f==='Главные герои'){if(!protagonists.includes(i.id))return false}
     else if(map&&v.f==='Входы и тайники'){if(!special[i.id]&&!['Тайные ходы','Тайные комнаты','Защита философского камня'].includes(i.area)&&!['mirror','shack','shortcut','kitchen'].includes(i.id))return false}
-    else if(magic&&v.f==='С упражнением'){if(!i.safe)return false}
+    else if(magic&&v.f==='С упражнением'){if(!law.canPractise(i))return false}
+    else if(magic&&v.f===law.group){if(!law.forbidden(i))return false}
     else if(v.f!==(map?i.area:i.group))return false
    }
    if(!needle)return true;
-   const source=normal([i.name,i.area,i.group,i.id==='anglia'?'Фордик Ford Anglia машина Уизли':'',...(i.cast||[]).map(k=>P[k].name),i.role,i.desc,i.detail,i.lore,i.effect,i.formula,...(i.variants||i.aliases||[])].join(' '));return needle.split(' ').every(w=>source.includes(w))
+   const dark=magic&&law.forbidden(i)?[law.group,'запретные заклинания непростительное заклятие Азкабан',i.latin]:[];
+   const source=normal([i.name,i.area,i.group,i.id==='anglia'?'Фордик Ford Anglia машина Уизли':'',...(i.cast||[]).map(k=>P[k].name),i.role,i.desc,i.detail,i.lore,i.effect,i.formula,...dark,...(i.variants||i.aliases||[])].join(' '));return needle.split(' ').every(w=>source.includes(w))
   });
   if(heroes&&v.f==='Главные герои')filtered.sort((a,b)=>protagonists.indexOf(a.id)-protagonists.indexOf(b.id));
   if(needle)filtered.sort((a,b)=>Number(normal(b.name).includes(needle))-Number(normal(a.name).includes(needle)));
@@ -281,7 +351,7 @@ function step(first=false){
 function about(){return `<h3>Два вида одного места</h3><p>В 2D коснитесь иллюстрации, чтобы убрать подписи. Повторное касание вернёт их. Нажмите на название места, чтобы открыть его историю и все выходы.</p>
 <h3>Прогулка в 3D</h3><p>Ведите за круг для движения, по пейзажу для обзора. На компьютере двигайтесь клавишами W A S D, поворачивайтесь мышью с зажатой кнопкой. Часы открывают выбор времени, погоды и сезона.</p>
 <h3>Как найти дорогу</h3><p>В меню откройте «Все места». В 3D можно проложить путь и нажать «Идти». Карта Мародёров открывается в 3D и показывает, где сейчас находятся обитатели замка.</p>
-<h3>По семи книгам</h3><p>Место и глава указаны в карточках. Здесь соседствуют события разных лет. Встречи, расстояния, размеры комнат и расстановка мебели — художественная реконструкция. Часть переходов сокращена.</p>`}
+<h3>По семи книгам</h3><p>Откройте «Семь книг» в меню и выберите главу. Из неё можно перейти к местам, героям и заклинаниям, а из карточки места — прямо в замок.</p><p>Здесь соседствуют события разных лет. Встречи, расстояния, размеры комнат и расстановка мебели — художественная реконструкция. Часть переходов сокращена.</p>`}
 function plan(){
  const slot=(i,n)=>`<button class="floor ${at===i?'current':''}" data-a="place:${i}" style="grid-area:${n}">${icon(i==='stairs'?'stairs':i==='grounds'?'forest':i==='pear'?'secret':'door',25)}${R[i].name}</button>`;
  return `<p class="dim">Взгляд от входа в замок. Схема передаёт расположение проходов относительно вестибюля, размеры условны.</p><div class="plan">${slot('stairs','st')}${slot('pear','kit')}${slot('hall','hall')}${slot('entrance','in')}${slot('antechamber','ant')}${slot('grounds','gr')}</div>${main('walk','Войти в трёхмерную модель','cube')}<h3>Ориентиры в тексте</h3>${['stairs','hall','antechamber','pear'].map(i=>routeBlock('entrance',i,false)).join('')}`
@@ -302,8 +372,9 @@ async function enterWalk(start,openMap=false){
    controller.resume()
   }else{
    $('walkHost').innerHTML='<div class="loading">Открываем дубовые двери…</div>';
-   const w=await import('./castle/walk.js?v=10');if(token!==walkGeneration)return;
-   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,icon,tone,busy:()=>panel.open||$('walk').hidden,
+   const w=await import('./castle/walk.js?v=e99055d1f7e2');if(token!==walkGeneration)return;
+   await w.prepareWalk();if(token!==walkGeneration)return;
+   walkController=w.startWalk($('walkHost'),start,{R,P,special,departments,show,fromWalkMenu,icon,tone,busy:()=>panel.open||$('walk').hidden,
      toggleAudio,sound:()=>sound,full:()=>action('full'),setPlace});
   }
   if(openMap)walkController.map()
@@ -346,7 +417,7 @@ function motes(){
  }requestAnimationFrame(loop)
 }
 async function boot(){
- [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json?v=32f04f4ded12').then(r=>r.json())));
+ [rooms,people,spells,routes,chapters]=await Promise.all(['rooms','people','spells','routes','chapters'].map(f=>fetch('data/'+f+'.json?v=e99055d1f7e2').then(r=>r.json())));
  R=index(rooms);P=index(people);S=index(spells);
  $('x').innerHTML=icon('close',19);
  dock();

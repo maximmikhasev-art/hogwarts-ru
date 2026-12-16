@@ -1,6 +1,6 @@
 // Two engraved spreads, damask and gilded motifs. Keep the sheets small
 // and sample only a strip at a time where the fabric or page bends.
-import {rng} from './mesh.js?v=32f04f4ded12';
+import {rng} from './mesh.js?v=e99055d1f7e2';
 const {PI,cos,sin}=Math, tau=PI*2;
 function brush(g){
  const path=(nodes,c,w=0)=>{
@@ -158,7 +158,120 @@ function emblems(g,w,h){
   g.restore();
  }
 }
+// The upper quarter is a strip of sixteen individual leather bindings.
+// The other three rows are full-width strips for recessed shelves. A single
+// texture can then cover both the relief and the long runs in the distance.
+function bindery(g,w,h){
+ const rand=rng(887109),{ray,ring,star,leaf,arc}=brush(g);
+ g.fillStyle='#201316';g.fillRect(0,0,w,h);
+ const colors=['#963f32','#41645d','#886448','#5e3642','#395065','#855126','#a75131','#4c354d',
+               '#643126','#336164','#9b6043','#242f4a','#764528','#683945','#635f3f','#8c3538'];
+ const metallic=['#fbda99','#e9ba6f','#d9b47e','#e8c190'];
+ const spine=(x,y,b,d,k)=>{
+   const c=colors[k],foil=metallic[k%4],dark='#1c0e16',shade='#230f18a3';
+   g.save();g.translate(x,y);g.scale(b/64,d/256);
+   g.fillStyle=c;g.fillRect(0,0,64,256);
+   const gleam=g.createLinearGradient(0,0,64,0);
+   for(const [u,v] of [[0,'#190c15b8'],[.07,'#ffe8a73c'],[.12,'#240e1166'],[.31,'#ffebb02b'],[.58,'#fffff000'],[.91,'#230f1590'],[1,'#09090ae3']])gleam.addColorStop(u,v);
+   g.fillStyle=gleam;g.fillRect(0,0,64,256);
+   for(let i=0;i<105;i++){
+      g.fillStyle=i%2?'#290e1333':'#f4d09923';
+      g.fillRect(rand()*61,rand()*256,1+rand()*2,1+rand()*4);
+   }
+   const edge=k%3===1?9:11;
+   for(const u of [edge,64-edge])ray(u,11,u,244,foil,1);
+   for(const v of k%3===2?[13,54,117,202,240]:[14,39,111,214,241]){
+     ray(3,v+4,61,v+4,shade,5);
+     ray(3,v,61,v,foil,2.5);
+     ray(7,v-4,57,v-4,'#ffe0a288',1);
+   }
+   const label=k%3===2?65:52;
+   g.fillStyle=['#361726','#203036','#63371c'][k%3];g.fillRect(10,label,44,44);
+   g.strokeStyle=foil;g.lineWidth=1.3;g.strokeRect(11,label+1,42,42);
+   const roman=['I','II','III','IV','V','VI','VII','VIII'];
+   g.font='bold 14px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+   g.fillStyle=foil;g.fillText(roman[k%8],32,label+23,34);
+   for(const v of [label+9,label+35])ray(21,v,43,v,foil,1);
+   const Y=k%3===2?157:162;
+   ring(32,Y,16,shade);ring(32,Y,16,foil,1.5);
+   if(k%4===1){
+     arc(32,Y,10,.28,5.41,foil,2.4);star(36,Y,7,foil,5);
+   }else if(k%4===2){
+     leaf(28,Y+8,-1.1,20,foil);ray(27,Y+10,37,Y-10,shade,1.2);
+   }else{
+     star(32,Y,13,foil,k%4?8:5);ring(32,Y,2.6,dark);
+   }
+   for(const s of [-1,1]){
+     star(32,Y+s*26,5,foil);
+     arc(32,Y+s*28,9,s>0?.16:Math.PI+.16,s>0?Math.PI-.16:2*Math.PI-.16,foil,1.2);
+   }
+   // Wear at the cap and tail and a recessed join along each edge.
+   for(let n=0;n<12;n++)ray(5+rand()*51,251,7+rand()*49,252+rand()*3,'#fff3b446',1);
+   g.fillStyle='#130c1466';g.fillRect(0,0,64,5);g.fillRect(0,249,64,7);
+   g.restore();
+ };
+ for(let i=0;i<16;i++)spine(i*64,0,64,256,i);
+ // Resample the sixteen originals into rows in one pixel pass. This avoids
+ // redrawing thousands of tiny paths when the library first becomes visible.
+ const originals=new Uint32Array(g.getImageData(0,0,w,256).data.buffer);
+ const strip=g.createImageData(w,256),pixels=new Uint32Array(strip.data.buffer);
+ const index=new Uint16Array(64);
+ for(let j=1;j<4;j++){
+   let x=1,prev=-1;
+   const row=j*256;
+   pixels.fill(originals[0]);
+   while(x<w-19){
+     const b=Math.min(w-1-x,21+Math.floor(rand()*34)),d=Math.floor(142+rand()*101);
+     const k=(prev+1+Math.floor(rand()*15))%16;
+     for(let i=0;i<b;i++)index[i]=k*64+Math.floor((i+.5)*64/b);
+     for(let y=0;y<d;y++){
+       const offset=(252-d+y)*w+x,src=Math.floor((y+.5)*256/d)*w;
+       for(let i=0;i<b;i++)pixels[offset+i]=originals[src+index[i]];
+     }
+     prev=k;x+=b+1+Math.floor(rand()*3);
+   }
+   g.putImageData(strip,0,row);
+   const shadow=g.createLinearGradient(0,row,0,row+256);
+   shadow.addColorStop(0,'#100911ca');shadow.addColorStop(.48,'#15101a18');shadow.addColorStop(.93,'#150d1860');shadow.addColorStop(1,'#120a0ee6');
+   g.fillStyle=shadow;g.fillRect(0,row,w,256);
+ }
+}
+// One panel, wrapped around the lantern. The opaque came and glass share a
+// single batch. Architectural bronze rims are drawn separately at either end.
+function lancetGlass(g,w,h){
+ const {ray,star,path,ring}=brush(g);
+ const l=g.createRadialGradient(61,146,7,61,132,151);
+ for(const [v,c] of [[0,'#fffdee'],[.39,'#fff6d4'],[.74,'#f2c17d'],[1,'#9f5f46']])l.addColorStop(v,c);
+ g.fillStyle=l;g.fillRect(0,0,w,h);
+ const lead='#311b1a',bead='#a17340';
+ for(const side of [-1,1]){
+   const x=side>0?118:10;
+   for(const v of [0,1]){
+     g.save();if(v){g.translate(0,h);g.scale(1,-1)}
+     path([[64,2],[x,2],[x,94],[x-side*12,65],[64,23]],'#91402a');
+     const b=[[64,22],[64+side*32,49],[x,84]];
+     path(b,lead,7);path(b,bead,2);
+     ring(64+side*29,23,8,bead);ring(64+side*29,23,4,'#f7dd8e');
+     g.restore();
+   }
+   ray(x,0,x,h,lead,13);ray(x-1,0,x-1,h,bead,3);
+   ray(x+side*6,0,x+side*6,h,lead,6);
+ }
+ path([[64,57],[99,123],[64,199],[29,123],[64,57]],'#814625b5',3);
+ ring(64,124,25,'#ffc96890');ring(64,124,25,'#86462d',3);
+ star(64,124,21,'#fff9e9',8);star(64,124,11,'#e7a444',8);
+ for(const y of [7,249]){ray(0,y,w,y,lead,13);ray(0,y,w,y,bead,3)}
+}
 export function scholarlyMaterials(base,tile){
+ // Defer the book and glass sheets to first use. Replace each accessor
+ // with its own canvas so context restoration and palette disposal still work.
+ for(const [name,w,h,paint] of [['bindery',1024,1024,bindery],['lancetGlass',128,256,lancetGlass]]){
+   Object.defineProperty(base,name,{configurable:true,get(){
+     const value=tile(w,h,paint);
+     Object.defineProperty(base,name,{value,enumerable:true});
+     return value
+   }});
+ }
  base.folioArt=tile(1024,352,illuminated);
  base.woodcut=tile(512,64,carvings);
  base.quilt=tile(256,256,textile);

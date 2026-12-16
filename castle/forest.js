@@ -1,7 +1,7 @@
 // Glades east of the old woodland. Coordinates within a glade are in metres.
 // The weathered two-door car is modelled in its own frame, nose along -Z.
-import {rng,TAU,PI} from './mesh.js?v=32f04f4ded12';
-import {forestCreatures,forestCreatureMotion} from './creatures.js?v=32f04f4ded12';
+import {rng,TAU,PI} from './mesh.js?v=e99055d1f7e2';
+import {forestCreatures,forestCreatureMotion} from './creatures.js?v=e99055d1f7e2';
 const {cos,sin,abs,min,max}=Math;
 const sides=[-1,1], boot=[3.58,4.78,-.386];
 const blue=0x73b0cb, lightBlue=0xa8d5e6, navy=0x356478, ink=0x142632, tyre=0x232523,
@@ -311,29 +311,123 @@ function anglia(b,season){
  }
 }
 
+// A few small, three-dimensional botanical groups kept entirely in the
+// non-colliding near mesh. Their seed never advances the tree/animal RNG.
+function woodlandBank(b,x,z,season,R){
+ const spring=season==='spring',autumn=season==='autumn',winter=season==='winter';
+ const hue=spring?0x82ac5d:autumn?0x968547:winter?0x457064:0x709444;
+ const phase=R()*TAU,h=.31+R()*.18;
+ for(let i=0;i<7;i++){
+   const a=phase+i*2.4,U=cos(a),V=sin(a),l=h*(.57+.58*R()),height=l*(winter?.52:.65+R()*.5);
+   const p=(f,y,q)=>[x+l*f*U-l*q*V,.016+height*y,z+l*f*V+l*q*U];
+   const A=p(0,0,0),B=p(.33,.79,0),C=p(.83,.62+.42*R(),0);
+   for(const sign of sides)b.face(A,p(.31,.67,.11*sign),C,B,hue,'leaves',0,.21,.37,sign>0?.89:1.13)
+ }
+ const stalks=spring||winter||R()<.65?2:3;
+ for(let j=0;j<stalks;j++){
+   const a=phase+j*2.4,U=cos(a),V=sin(a),X=x+.166*U,Z=z+.166*V;
+   const y=.018+h*(.96+R()*.46)*(autumn?.55:1);
+   const cx=X+U*.063,cz=Z+V*.063;
+   b.beam(X,.016,Z,cx,y,cz,autumn?.024:.009,autumn?0xe1bf8d:winter?0x81584a:0x6b8745,autumn?5:3);
+   if(autumn){
+     // Radial gills under a rolled edge and a domed, patchily coloured cap.
+     const radius=.077+.072*R();
+     const ring=(n,r,v)=>[cx+radius*r*sin(n*PI/5),y+v*radius,cz+radius*r*cos(n*PI/5)];
+     for(let n=0;n<10;n++){
+       const A=ring(n,1,0),B=ring(n+1,1,0),C=ring(n,.69,.39),D=ring(n+1,.69,.39);
+       b.face(A,B,[cx,y-.058,cz],null,n%2?0xd7b078:0xaa7848);
+       b.face(A,B,D,C,0xbe4920,'',0,1,1,.91+.19*cos(n*PI/5));
+       b.face(C,D,[cx,y+.57*radius,cz],null,0xf88835,'',0,1,1,1+.12*cos(n*PI/5));
+     }
+   }else if(winter){
+     // Rowan berries above the frost and split evergreen leaves.
+     for(let n=0;n<3;n++){
+       const u=cos(a+n*TAU/3),v=sin(a+n*TAU/3),X=cx+.035*u,Z=cz+.035*v;
+       const p=[X,y+.032,Z],q=[X,y-.037,Z];
+       for(let k=0;k<4;k++){
+         const point=m=>[X+.037*sin(m*PI/2),y,Z+.037*cos(m*PI/2)];
+         b.face(p,point(k+1),point(k),null,k===1?0xff926e:0xe54939);
+         b.face(q,point(k),point(k+1),null,0x9b2822)
+       }
+     }
+     b.face([cx-.09*U,y+.027,cz-.09*V],[cx-.047*V,y+.037,cz+.047*U],
+        [cx+.08*U,y+.04,cz+.08*V],[cx+.032*V,y+.037,cz-.032*U],0xe0ecfd,'snow')
+   }else if(spring){
+     // Pendant bluebells bend towards the ground.
+     for(let n=0;n<3;n++){
+       const yy=y-n*.088,tx=cx+U*(.074-n*.025),tz=cz+V*(.074-n*.025);
+       const stem=(yy-.016)/(y-.016);
+       b.beam(X+stem*(cx-X),yy,Z+stem*(cz-Z),tx,yy+.021,tz,.006,0x92b357,3);
+       const p=(k,r,v)=>[tx+r*sin(k*TAU/5),yy+v,tz+r*cos(k*TAU/5)];
+       for(let k=0;k<5;k++){
+         b.face([tx,yy+.021,tz],p(k,.035,-.041),p(k+1,.035,-.041),null,0x897ff7,'',0,1,1,.98+.2*cos(k*TAU/5));
+         b.face(p(k,.035,-.041),p(k+1,.035,-.041),p(k+.5,.049,-.06),null,0xd9c6ff)
+       }
+     }
+   }else{
+     const p=(n,r,v)=>[cx+r*sin(n*TAU/7),y+v,cz+r*cos(n*TAU/7)];
+     for(let k=0;k<7;k++){
+       b.quad([cx,y,cz],p(k-.49,.054,.017),p(k,.086,.044),p(k+.5,.058,.028),k%2?0xffbf42:0xffe57c);
+       b.face([cx,y+.025,cz],p(k,.03,.012),p(k+1,.03,.012),null,0x8b4930)
+     }
+   }
+ }
+}
+
+// The tracks are a shallow pair of split hoof marks, catching light on
+// one side. Their small arch lies wholly on the snow, clear of collisions.
+function hoofprint(b,x,y,z,a){
+ const u=cos(a),v=sin(a);
+ for(const s of sides){
+   const p=(i,t)=>[x+i*u-s*(t+.027)*v,y,z+i*v+s*(t+.027)*u];
+   const A=p(-.069,-.017),B=p(.037,-.023),C=p(.073,-.013),D=p(.016,.024),E=p(-.057,.018);
+   b.quad(A,B,D,E,0x8296ad);
+   b.face(B,C,D,null,0x748b9f);
+   b.quad(C,p(.077,-.013),p(.017,.033),D,0xd9e6ed)
+ }
+}
+
 // Walkable trails meet at the edge of each tile. Dead ends taper into the
 // undergrowth. Their own seed keeps all tree positions independent of detail.
 export function bridleway(b,season,grasses,axis,from,to){
- const winter=season==='winter',autumn=season==='autumn',R=rng(547*b.ox+73*b.oz+axis);
+ const winter=season==='winter',autumn=season==='autumn',seed=547*b.ox+73*b.oz+axis;
+ const R=rng(seed),plants=rng(seed^115873);
  const bank=(d,s)=>{
    const offset=.73*sin(d*PI/8)+.295*sin(d*PI/4);
    const fade=min(1,from>-16?(d-from+.07)*.184:1,to<16?(to-d+.07)*.184:1);
    const w=fade*(.8+.138*cos(PI*d/4+s));
    return axis?[offset+s*w,.023,d]:[d,.029,offset+s*w];
  };
+ // Carry soil or snow UVs continuously from one strip to the next.
  for(let i=from;i<to;i++){
-   b.quad(bank(i,-1),bank(i+1,-1),bank(i+1,1),bank(i,1),winter?0xa1b5c3:0x816847,winter?'snow':'grass',0,.61,1.2);
+   const A=bank(i,-1),B=bank(i+1,-1),C=bank(i+1,1),D=bank(i,1);
+   const idx=b.raw.length;
+   b.quad(A,B,C,D,winter?0xb8cbe0:0xa78c65,winter?'snow':'soil',0,.463,.76);
+   if(idx===b.raw.length)continue; // Non-rendering map survey.
+   for(let p=idx;p<b.raw.length;p+=10)b.raw[p+3]+=(i+16)*.463;
    if(b.distant)continue;
    for(const k of sides){
-     const [x,y,z]=bank(i,k);
+     const [x,y,z]=k===-1?A:D;
      if(i%2===0)grasses(b,x,z,.64,R,4,false,winter);
-     for(let j=0;j<6;j++){
-       const u=x+R()-.5,v=z+R()-.5,q=.052+R()*.079,a=R()*TAU;
+     // Two folded leaves replace six flat diamond-shaped flakes at
+     // four fewer triangles per metre on each side. Pale edges follow the upturned half.
+     for(let j=0;j<2;j++){
+       const u=x+R()-.5,v=z+R()-.5,q=.052+R()*.089,a=R()*TAU;
        const pt=(s,h,f)=>[u+q*(s*cos(a)-f*sin(a)),y+h,v+q*(f*cos(a)+s*sin(a))];
-       if(!winter)b.quad(pt(-1,.004,0),pt(.18,.011,-.396),pt(.84,.012,0),pt(.07,.007,.4),
-         autumn?[0xa3763c,0xc09445,0x794231][j%3]:[0x674d2b,0x705430,0x8a803b][j%3],'leaves');
-       else b.quad(pt(-1,.003,0),pt(0,.008,-.48),pt(.89,.005,.07),pt(.22,.006,.58),0xbdcfd9,'snow');
+       const start=pt(-1,.006,0),tip=pt(1,.016,0),rib=pt(.13,.012,0);
+       const t=(i+18+j)%3;
+       const c=winter?0xd5e7ed:autumn?[0xa84726,0xe5a13f,0xe16728][t]:[0x845534,0xb79742,0x7b903d][t];
+       for(const s of sides)b.face(start,pt(-.07,.028+.01*s,s*.483),tip,rib,c,
+         winter?'snow':'leaves',0,.14,.23,s>0?1.1:.78)
      }
+     if(i>from+1&&i<to-1&&abs(i)>1&&((i+32+(k>0?3:0))%7===0)){
+       woodlandBank(b,x+(axis?.31*k:0),z+(axis?0:.31*k),season,plants)
+     }
+   }
+   if(winter&&i>from+3&&i<to-2&&abs(i)>1){
+     const x=(A[0]+B[0]+C[0]+D[0])/4,z=(A[2]+B[2]+C[2]+D[2])/4;
+     const side=.21*sin(i*.62);
+     for(const s of sides)hoofprint(b,x+(axis?side+s*.09:s*.161),A[1]+.003,z+(axis?s*.161:side+.09*s),axis?PI/2:0);
    }
  }
 }
@@ -431,7 +525,43 @@ export function gladeMotion(b,id,t){
      }
    });
  }else forestCreatureMotion(b,id,t);
- if(t.season!=='winter')for(let j=0;j<17;j++){
-   b.glow(6.16*sin(j*4.5)+.65*cos(t.sec+j),.55+1.44*(.5+.5*sin(t.sec*.471+j)),5.98*cos(j*.92)+.41*sin(j+t.sec*.423),.086+sin(t.sec*.72+j)*.042,0xffdd8e,.783);
+ trailFlight(b,id,t)
+}
+
+// Local, fully 3D flutter. Wings hinge about the line of flight. The flock
+// traces slow loops beside the trail, reducing to a speck before culling.
+export function trailFlight(b,id,t){
+ if(t.season==='winter'||t.weather==='storm'||t.weather==='rain'||t.weather==='snow')return;
+ const woodland=id==='forest'||id==='deep'||id==='lair';
+ const localTime=t.sec+(.73*b.ox+.07*b.oz);
+ const day=Math.max(0,Math.min(1,((t.daylight??1)-.26)*2.65));
+ if(!woodland&&day<1)for(let j=0;j<17;j++){
+    const breath=.5+.5*sin(localTime*1.7+j*2.27);
+    b.glow(6.16*sin(j*4.5)+.65*cos(t.sec+j),.55+1.44*(.5+.5*sin(t.sec*.471+j)),
+      5.98*cos(j*.92)+.41*sin(j+t.sec*.423),.062+.075*breath,0xffdf8e,(1-day)*(.17+.71*breath))
+ }
+ if(!day||t.season==='autumn')return;
+ const cam=b.cam;
+ for(let i=0;i<4;i++){
+   const j=localTime*(.63+.081*i)+i*4.63,turn=1.7*j;
+   const x=(woodland?1.8+3.44*i:(i%2?1:-1)*(1.33+.34*i))+1.44*cos(j);
+   const z=(woodland?(i%2?1.38:-1.38):-4.4+2.6*i)+.73*sin(turn);
+   const y=.69+.32*sin(.78*j)+.108*sin(3.2*j);
+   const distance=cam?Math.hypot(b.ox+x-cam.x,b.oz+z-cam.z):0;
+   if(distance>=12)continue;
+   const r=.077*day*min(1,(12-distance)*.24);
+   const yaw=Math.atan2(-1.44*sin(j),1.241*cos(turn)),C=cos(yaw),S=sin(yaw);
+   const beat=.29+.84*sin(35*t.sec+2.29*i+.64*sin(j));
+   const p=(a,q,h=0)=>[x+r*(a*C+q*S),y+h*r,z+r*(q*C-a*S)];
+   const front=p(0,.48),rear=p(0,-.54),centre=p(0,0);
+   b.face(front,p(.07,0),rear,p(-.07,0),0x34292e);
+   for(const d of sides){
+     const wing=(a,q)=>p(d*a*cos(beat),q,a*sin(beat));
+     const tip=wing(1,.76),edge=wing(.85,.084),tail=wing(.54,-.61);
+     const color=i%2?0xf9ad48:0x90c7ff;
+     b.face(front,wing(.78,.644),edge,centre,color);
+     b.face(wing(.78,.644),tip,edge,null,0x4a3044);
+     b.face(centre,edge,tail,rear,i%2?0xe67a30:0x5b8dd5);
+   }
  }
 }

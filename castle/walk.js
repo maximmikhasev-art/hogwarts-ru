@@ -1,18 +1,23 @@
-import {detailAt} from './details.js?v=32f04f4ded12';
-import {gestures} from './gestures.js?v=32f04f4ded12';
-import {follow} from './follow.js?v=32f04f4ded12';
-import {Mesh} from './mesh.js?v=32f04f4ded12';
-import {buildZone} from './structure.js?v=10';
-import {measure,prepare} from './measured.js?v=32f04f4ded12';
-import {createTracker} from './residents.js?v=10';
-import {createMap} from './marauders.js?v=32f04f4ded12';
-import {veiled,bookVisible} from './parchment.js?v=32f04f4ded12';
-import {PI,TAU,clamp} from './mesh.js?v=32f04f4ded12';
-import {createScene,angle} from './scene.js?v=10';
-import {layout,labelFloor,tunnels,offsite,throughArch,reverseArrival} from './plan.js?v=32f04f4ded12';
-import {mouth,floorDepth} from './willow.js?v=32f04f4ded12';
-import {artifacts} from './magic.js?v=32f04f4ded12';
-import {timetable,schedules,residentLine} from './residents.js?v=10';
+import {inReach,hitCup} from './portkey.js?v=e99055d1f7e2';
+import {detailAt} from './details.js?v=e99055d1f7e2';
+import {gestures} from './gestures.js?v=e99055d1f7e2';
+import {follow} from './follow.js?v=e99055d1f7e2';
+import {Mesh} from './mesh.js?v=e99055d1f7e2';
+import {buildZone} from './structure.js?v=e99055d1f7e2';
+import {measure,prepare} from './measured.js?v=e99055d1f7e2';
+import {createTracker} from './residents.js?v=e99055d1f7e2';
+import {createMap} from './marauders.js?v=e99055d1f7e2';
+import {veiled,bookVisible} from './parchment.js?v=e99055d1f7e2';
+import {PI,TAU,clamp} from './mesh.js?v=e99055d1f7e2';
+import {prepareSeason} from './modelbank.js?v=e99055d1f7e2';
+import {createScene,angle} from './scene.js?v=e99055d1f7e2';
+import {layout,labelFloor,tunnels,offsite,throughArch,reverseArrival} from './plan.js?v=e99055d1f7e2';
+import {mouth,floorDepth} from './willow.js?v=e99055d1f7e2';
+import {artifacts} from './magic.js?v=e99055d1f7e2';
+import {createSoundscape} from './soundscape.js?v=e99055d1f7e2';
+import {secretPose} from './secrets.js?v=e99055d1f7e2';
+import {createLetters,deskNotes,deskMessage,deskIndex,houseLetter} from './letters.js?v=e99055d1f7e2';
+import {timetable,schedules,residentLine} from './residents.js?v=e99055d1f7e2';
 
 const {cos,sin,hypot,atan2,abs}=Math;
 const seasons={winter:'Зима',spring:'Весна',summer:'Лето',autumn:'Осень'};
@@ -32,6 +37,14 @@ const hint={
 const chooser=(name,items,value)=>`<select data-field="${name}" aria-label="${{season:'Время года',weather:'Погода',speed:'Ход времени',pace:'Скорость ходьбы',sensitivity:'Чувствительность обзора'}[name]}">${Object.entries(items).map(([key,val])=>`<option value="${key}" ${key==value?'selected':''}>${val}</option>`).join('')}</select>`;
 const paces={'1.4':'Спокойно · 1,4 м/с','1.7':'Бодро · 1,7 м/с','3.65':'Бег · 3,65 м/с'};
 const escapeHtml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+export async function prepareWalk(){
+ const loading=prepareSeason('winter');
+ if(!loading)return;
+ // Keep the loading screen responsive. Missing assets fall back to ordinary meshes.
+ let timeout;
+ await Promise.race([loading,new Promise(r=>{timeout=setTimeout(r,1500)})]);
+ clearTimeout(timeout)
+}
 export function startWalk(host,initial,bridge){
  const {icon,R,P,special,departments}=bridge;
  const btn=(act,label,glyph='',cls='')=>`<button type="button" class="wc-btn ${cls}" data-w="${act}">${glyph?icon(glyph,19):''}<span>${label}</span></button>`;
@@ -67,6 +80,7 @@ export function startWalk(host,initial,bridge){
    p.yaw=atan2(d.x-p.x,d.z-p.z);p.pitch=.034;
    if(next)guide(next);
    if(d.finish==='fruit')used.pear=t.sec;
+   ambient.cue('gate',d);
    for(const [i,h] of [329,494,659].entries())bridge.tone(h,.034,1,.122*i);
    notify(({fruit:'Груша превращается в ручку. За картиной открывается кухня.',portrait:'Портрет отворился. Впереди гостиная Гриффиндора.',witch:'За статуей открылся проход.',knocker:'За дверью лестница в башню Когтеврана.',oak:'Люк открыт. Спуск ведёт к дьявольским силкам.',pipe:'Открылась труба. Спуск ведёт под озеро.',arras:'За гобеленом виден потайной проход.'})[d.finish]||'Проход открыт.');
    return true
@@ -83,6 +97,59 @@ export function startWalk(host,initial,bridge){
  }catch{}
  let automatic=false,lookFreeUntil=0,stuck=0,quickItems=[];
  let kb=new Set(),frameId,disposed=false,last=0,lastHud='',lastMain='',displayId,wasZone,p;
+ let desk=[],note=null,letterEnd=0;
+ const tv=!!document.documentElement?.dataset?.castleStart;
+ const prefs=document.documentElement?.dataset||{};
+ const saved=(prefs.tvExtras||'').split(',');
+ const known=new Set(saved.filter(id=>houseLetter(id)));
+ const events={
+  meal:{title:'Четыре минуты до ужина',hint:'Проследите за блюдом на кухне и найдите его в Большом зале.',rooms:['kitchen','hall'],next:'К ужину в Большой зал',end:'У четырёх столов на кухне есть двойники этажом выше. Золотая звезда показала, где оказалось то самое блюдо.'},
+  echo:{title:'Стук под озером',hint:'В полночь постучите по стеклу в гостиной Слизерина. Сосчитайте ответные круги.',rooms:['slytherin','slytherin'],next:'Постучать ещё раз',end:'На второй стук из глубины пришли три круга. Следом всплыла серебряная ложка.'},
+  track:{title:'Следы на развилке',hint:'На зимней тропе найдите следы у камня. Вернитесь в ту же точку весной.',rooms:['forest','forest'],next:'Вернуться весной',end:'Парные отпечатки исчезли со снегом. Цветы повторили их путь к камню.'}
+ };
+ const solved=new Set(saved.filter(k=>Object.hasOwn(events,k)));
+ function shell(msg){if(tv&&window!==parent)parent.postMessage(msg,'*')}
+ // Preserve only a named location and the physical camera. A saved pose must
+ // still be walkable in this build, after the room has populated its blocks.
+ const keepPose=tv&&prefs.tvPacked==='1';
+ let poseReady=false,poseStamp=-Infinity,sentPose=null;
+ function validCamera(q){
+   return Number.isFinite(q.x)&&Number.isFinite(q.z)&&Number.isFinite(q.yaw)&&abs(q.yaw)<=TAU*2&&
+     Number.isFinite(q.pitch)&&q.pitch>=-1.22&&q.pitch<=1.39
+ }
+ function takePose(){
+   if(!keepPose||!prefs.tvPose)return null;
+   const raw=prefs.tvPose;
+   delete prefs.tvPose;
+   try{
+     if(typeof raw!=='string'||raw.length>512)return null;
+     const q=JSON.parse(raw);
+     if(typeof q?.id==='string'&&(Object.hasOwn(R,q.id)||q.id==='graveyard')&&plan.zone(q.id)&&validCamera(q))return q;
+   }catch{}
+   return null
+ }
+ function savePose(force=false){
+   if(!keepPose||!poseReady||disposed||(!force&&t.sec-poseStamp<1)||t.secret||beforeStory||descent||
+     (open==='letter'&&t.sec<letterEnd))return;
+   if(!displayId||(!Object.hasOwn(R,displayId)&&displayId!=='graveyard')||plan.zone(displayId)!==p.m)return;
+   const q=sentPose;
+   if(q&&displayId===q.id&&p.x===q.x&&p.z===q.z&&p.yaw===q.yaw&&p.pitch===q.pitch)return;
+   poseStamp=t.sec;
+   if(!validCamera(p)||plan.allowed(p.m,p.x,p.z)!==p.m)return;
+   sentPose={id:displayId,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch};
+   shell({kind:'castle-pose',pose:sentPose})
+ }
+ if(keepPose){
+   on(window,'pagehide',()=>savePose(true));
+   on(document,'visibilitychange',()=>{if(document.hidden)savePose(true)})
+ }
+ function award(set,key){if(!set.has(key)){set.add(key);shell({kind:'castle-extra',key})}}
+ const ambient=createSoundscape({enabled:tv&&prefs.tvAudio!=='0'});
+ let parked=false;
+ function listenForSound(e){if(!parked&&!document.hidden&&!e.repeat&&e.isTrusted)ambient.unlock()}
+ for(const e of ['keydown','pointerdown','pointerup','click'])on(window,e,listenForSound,{capture:true});
+ on(window,'pagehide',ambient.pause);on(window,'pageshow',()=>{if(!parked&&!document.hidden)ambient.resume()});
+ const mail=createLetters(on,btn,R,done=>{t.mailStars=done;lastHud=''});
  host.innerHTML=`<canvas class="wc-scene" tabindex="0" aria-label="Трёхмерная прогулка по Хогвартсу"></canvas>
  <div class="wc-vignette"></div>
  <div class="wc-head"><button class="wc-title" data-w="place"><small></small><strong></strong><em></em></button>
@@ -149,12 +216,16 @@ export function startWalk(host,initial,bridge){
    prepare(plan,t,buildZone,Mesh);lastSeason=t.season;lastPath=null
  }
  function map(full=false){
+   if(p.m.id==='graveyard'){graveyardPage();return}
+   stopStory();scene.resetMeter?.();
    survey();reset();sheet.hidden=true;open='map';parchment.hidden=false;
    atlasMap.start({id:routeId,who:whoId},full||fullRoute);
    bridge.tone(620,.02,.65);bridge.tone(930,.02,.65,.12)
  }
  function stopGuide(){setAuto(false);routeId=null;whoId='';goal=null;fullRoute=false;nav.hidden=true;lastHud='';lastPath=null}
  function guide(id,who='',full=true){
+   if(p.m.id==='graveyard'){graveyardPage();return}
+   stopStory();
    survey();stopGuide();
    routeId=id||null;whoId=who||'';fullRoute=full;followStamp=-1;
    if(id&&veiled.has(id))unlock();
@@ -191,9 +262,13 @@ export function startWalk(host,initial,bridge){
    if(value){until=-1;kb.clear();input.clear()}
  }
  function reset(){kb.clear();input.clear();setAuto(false)}
- function close(focus=true){if(open==='map'){parchment.hidden=true;parchment.replaceChildren()}open='';sheet.hidden=true;paper.innerHTML='';reset();if(focus)canvas.focus({preventScroll:true})}
- function atlas(id){close(false);bridge.show(id)}
+ function close(focus=true){if(open)scene.resetMeter?.();if(open==='map'){parchment.hidden=true;parchment.replaceChildren()}open='';sheet.hidden=true;paper.innerHTML='';reset();if(focus)canvas.focus({preventScroll:true})}
+ function atlas(id){
+   const opener=open==='more'&&bridge.fromWalkMenu?bridge.fromWalkMenu:bridge.show;
+   close(false);opener(id)
+ }
  function enterZone(id){
+  if(t.secret&&p.m.id!==events[t.secret.id].rooms[t.secret.phase])stopStory();
   if(['willow','tunnel'].includes(wasZone?.id)&&!['willow','tunnel'].includes(p.m.id))delete t.willowStill;
   // No one should be trapped on the far side of a hidden threshold,
   // including when opening that room directly from a saved link.
@@ -210,21 +285,32 @@ export function startWalk(host,initial,bridge){
   // destination in the URL instead of assigning the marble staircase.
   const page=R[id]?id:R[p.m.id]?p.m.id:p.m.id==='rise1'?'stairs':null;
   if(page){displayId=page;bridge.setPlace(page)}
-  else document.title=p.m.name+' · Хогвартс в 3D';
-  lastMain=lastHud='';person=object=null;people=[];
+  else{
+    // This episode has a private saved pose and no direct atlas bookmark.
+    if(p.m.id==='graveyard'){
+      displayId='graveyard';
+      notify('Волан-де-Морт вернулся. Пожиратели смерти собрались вокруг него. Чтобы вернуться, коснитесь Кубка.',7.8)
+    }
+    document.title=p.m.name+' · Хогвартс в 3D'
+  }
+  if(p.m.id==='maze')notify('Кубок спрятан в центре. План изгородей есть на Карте Мародёров.',5.1);
+  lastMain=lastHud='';person=object=note=null;people=[];desk=deskNotes(p.m,plan);
+  if(mail.has(p.m.id)&&!mail.found(p.m.id))notify(p.m.id==='mcgonagall'?'Свиток ждёт под пером.':'Найдите парящий конверт с золотой звездой.',4);
   if(p.m.id==='level8'&&plan.revealed&&!routeId&&!whoId)unlock(false)
+  if(page||p.m.id==='graveyard')savePose(true)
  }
- function jump(id){
+ function jump(id,arrival){
   if(!plan.zone(id))return;
-  descent=null;stopGuide();close();const m=plan.zone(id);unlock(veiled.has(m.id));
-  const start=plan.spawn(id);
+   if(t.secret)stopStory();
+   descent=null;stopGuide();close();const m=plan.zone(id);unlock(veiled.has(m.id));
+  const start=arrival||plan.spawn(id);
   p={...start,m,pitch:m.type==='hall'?.18:m.type==='foyer'?.20:m.type==='ramp'?.29:id==='grounds'?.39:id==='willow'?.31:id==='pitch'?.45:id==='kitchen'?.13:.025,fov:zoom};
   p.pitch=start.pitch??p.pitch;
   if(id==='duel')p.pitch=-.09;
   if(id==='goblet')p.pitch=-.08;
   scene.zone(m,t);
   Object.assign(p,reverseArrival(plan,id,displayId));
-  status.hidden=true;enterZone(id)
+  status.hidden=true;action='';enterZone(id)
  }
  const levelOf=id=>stage(plan.zone(id));
  const rows=Object.values(R).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
@@ -236,7 +322,8 @@ export function startWalk(host,initial,bridge){
    get('.wc-roomlist').innerHTML=items.map(r=>`<div class="wc-row"><div><b>${r.name}</b><small>${levelOf(r.id)}${r.id===displayId&&plan.zone(displayId)===p.m?' · вы здесь':''}</small></div>${plan.zone(r.id)===p.m?'':btn('route:'+r.id,'Путь','path')}${btn('jump:'+r.id,'Перейти')}</div>`).join('')||'<p>Совпадений нет. Измените запрос или этаж.</p>'
  }
  function dialog(kind,name,html){
-   reset();open=kind;sheet.hidden=false;sheet.setAttribute('aria-label',name);get('.wc-booktop h2').textContent=name;paper.innerHTML=html;
+   sheet.dataset.kind=kind;
+   scene.resetMeter?.();reset();open=kind;sheet.hidden=false;sheet.setAttribute('aria-label',name);get('.wc-booktop h2').textContent=name;paper.innerHTML=html;
    paper.scrollTop=0;get('.wc-booktop button').focus({preventScroll:true})
  }
  function guidebook(){
@@ -267,14 +354,30 @@ export function startWalk(host,initial,bridge){
   <p class="wc-note">В режиме «По сезону» погода меняется каждые четыре школьных часа. Выйдите на улицу, чтобы увидеть небо и осадки.</p>
   <div class="wc-pills">${btn('close','Продолжить прогулку','door','wc-gold')}${btn('jump:grounds','Перед замком','entrance')}</div>`)
  }
- function main(){
-  dialog('more','Прогулка по замку',`<div class="wc-grid">${[
-   ['list','Все места','door'],['show:forestGuide','Тропы леса','forest'],['schedule','Расписание','lessons'],['show:lessons','Занятия','wand'],
-   ['show:tournament','Турнир волшебников','star'],['time','Время и погода','star'],['show:journal','Дневник','journal'],['controls','Управление','eye'],['show:about','Как гулять','info'],
-   ['light',lit?'Нокс':'Люмос','wand'],['audio',bridge.sound()?'Выключить звук':'Включить звук',bridge.sound()?'sound':'mute'],
-   ...(document.fullscreenEnabled?[['wide',document.fullscreenElement?'Свернуть':'Во весь экран','expand']]:[])
-  ].map(i=>btn(...i)).join('')}</div>
-  <p class="wc-note">${touch()?'Ведите за центр круга, чтобы идти. Для обзора проведите пальцем по замку.':'W A S D · идти　 Мышь · обзор　 E · действие　 M · карта'}</p>`)
+ function main(returnTo=''){
+  const group=(label,items,style='')=>`<section class="shelf ${style}"><h3>${label}</h3><div>${items.map(i=>btn(...i)).join('')}</div></section>`;
+  dialog('more','Хогвартс','<div class="shelves">'+group('Замок и окрестности',[
+    ['list','Все места','door'],['map','Карта Мародёров','map'],
+    ['place','Об этом месте','inspect'],['show:forestGuide','Тропы леса','forest']
+  ],'explore')+group('Энциклопедия',[
+    ['show:books','Семь книг · Указатель по главам','inspect'],
+    ['show:people','Герои','people'],['show:creatures','Существа','creatures'],
+    ['show:spells','Заклинания','spells'],['show:potions','Зелья','potions']
+  ],'reference')+group('Школьная жизнь',[
+    ['schedule','Расписание','lessons'],['show:lessons','Занятия','wand'],
+    ['mail',mail.label(),'journal'],['show:journal','Дневник','journal'],
+    ['stories','Тайны · '+solved.size+'/3','star'],['light',lit?'Нокс':'Люмос','wand']
+  ],'secondary')+group('Настройки и помощь',[
+    ['controls','Управление','eye'],['show:about','Как гулять','info'],
+    ['time','Время и погода','star'],['audio',ambient.enabled()?'Звуки мира · Вкл':'Звуки мира · Выкл',ambient.enabled()?'sound':'mute'],
+    /* TV pairing */
+    ...(document.fullscreenEnabled?[['wide',document.fullscreenElement?'Свернуть':'Во весь экран','expand']]:[])
+  ],'secondary')+`</div>
+  <p class="wc-note">${touch()?'Ведите за центр круга, чтобы идти. Для обзора проведите пальцем по замку.':'W A S D · идти　 Мышь · обзор　 E · действие　 M · карта'}</p>`);
+  if(typeof returnTo==='string'&&returnTo){
+   const previous=get(`.shelves [data-w="${returnTo==='show:inspect'?'place':returnTo}"]`);
+   previous?.focus({preventScroll:true});previous?.scrollIntoView?.({block:'nearest'})
+  }
  }
  function controls(){
    dialog('controls','Управление',`<div class="wc-prefs">
@@ -310,13 +413,144 @@ export function startWalk(host,initial,bridge){
  }
 
 
+ function readLetter(id,first=false){
+   const page=mail.read(id);if(!page)return;
+   letterEnd=first?t.sec+1.55:0;
+   dialog('letter',...page)
+ }
+ function approachMail(id,stars=false){
+   if(stars?!mail.done()||id!=='astronomy':!mail.has(id))return;
+   if(p.m.id!==id)jump(id);else {stopGuide();close()}
+   const m=p.m,item=m.stations.find(o=>o.id===id);
+   if(!item)return;
+   // Leave a clear space between the camera and the stand. Check furniture
+   // with the actual collision model, including the portrait-room benches.
+   const dist=stars?3.85:2.38;
+   let pose=null;
+   outer:for(const d of [dist,3.12,2.62,1.84])for(const turn of [0,-.34,.34,-.68,.68,-1.1,1.1]){
+     const yaw=m.yaw+turn,dx=sin(yaw),dz=cos(yaw);
+     const x=item.x-dx*d,z=item.z-dz*d;
+     if(plan.allowed(m,x,z)!==m)continue;
+     let free=true;
+     for(let k=.87;k<d;k+=.18)if(plan.allowed(m,item.x-k*dx,item.z-k*dz,.06)!==m){free=false;break}
+     if(free){pose={x,z,y:plan.yAt(m,z),yaw};break outer}
+   }
+   if(pose)Object.assign(p,pose);
+   p.yaw=atan2(item.x-p.x,item.z-p.z);
+   p.pitch=atan2(stars?.81:-.16,Math.max(1,hypot(item.x-p.x,item.z-p.z)));
+   input.resetLens();lastHud='';
+   if(stars){use(item);return}
+   notify((tv?'ОК · ':'')+artifacts[id].verb,3)
+ }
  function use(item){
   if(!item)return;
   if(item.id==='pear'&&p.m.id==='pear'&&p.m.gates?.[0].closed){openGate();return}
   const art=artifacts[item.id];if(!art)return;
   used[item.id]=t.sec;notify(art.result);
   p.yaw=atan2(item.x-p.x,item.z-p.z);p.pitch=atan2(-.32,Math.max(1,hypot(p.x-item.x,p.z-item.z)));
+  ambient.cue(mail.has(item.id)?'letter':'find',item);
   for(const [j,f] of [587,880,1175].entries())bridge.tone(f,.04,1.3,j*.125)
+  if(mail.has(item.id)){
+    mail.record(item.id);readLetter(item.id,true);
+    until=-1;status.hidden=true
+  }else if(item.id==='astronomy'&&mail.done()){
+    p.pitch=atan2(.81,Math.max(1,hypot(item.x-p.x,item.z-p.z)));
+    notify('Почтальон · Созвездие пяти печатей',3.6);
+    bridge.tone(1568,.035,1.8,.48)
+  }
+ }
+ function openDesk(id){
+   const d=houseLetter(id);if(!d)return;
+   ambient.cue('letter');letterEnd=0;
+   dialog('letter',d.title,deskMessage({archiveId:id},R[id.slice(0,-1)].name,btn))
+ }
+ function seekDesk(id){
+   const d=houseLetter(id);if(!d)return;
+   jump(id.slice(0,-1));
+   const n=desk.find(x=>x.archiveId===id);if(!n)return;
+   for(const r of [1.7,2.05,2.39,2.84])for(let j=0;j<16;j++){
+     const a=p.m.yaw+j*Math.PI/8,x=n.x-r*sin(a),z=n.z-r*cos(a);
+     if(plan.allowed(p.m,x,z)!==p.m)continue;
+     Object.assign(p,{x,z,y:plan.yAt(p.m,z),yaw:a,pitch:atan2(-.72,r)});
+     input.resetLens();lastHud='';notify('ОК · Читать письмо на столе',3);return
+   }
+   notify('Письмо лежит на столе с печатью.',4)
+ }
+ let beforeStory;
+ function stopStory(){
+   if(!beforeStory)return;action='';
+   delete t.secret;delete host.dataset.observation;shell({kind:'castle-observation',active:false});
+   const saved=beforeStory;beforeStory=null;
+   speed=saved.speed;annual=saved.annual;climate=saved.climate;
+   t.hour=saved.hour;t.season=saved.season;t.weather=saved.weather;
+   lastHud=lastMain='';until=-1;status.hidden=true
+ }
+ function stories(){
+   const current=t.secret;
+   const rows=Object.entries(events).map(([id,d])=>`<div class="wc-row"><div><b>${solved.has(id)?'★ ':''}${d.title}</b><small>${d.hint}</small></div>${btn('story:'+id,solved.has(id)?'Повторить':id==='echo'?'Постучать':'Начать','star','wc-gold')}</div>`).join('');
+   dialog('stories','Тайны · '+solved.size+' из 3',`<p class="wc-note">Игровые наблюдения. Время и сезон изменятся на время наблюдения. ОК — продолжить. Назад — завершить и остаться здесь.</p>${current?`<div class="wc-pills">${btn('close','Продолжить')}${btn('storyEnd','Завершить наблюдение')}</div>`:''}${rows}`)
+ }
+ function startStory(id,phase){
+   const spec=events[id];
+   if(!phase)stopStory();
+   if(!beforeStory)beforeStory={speed,annual,climate,hour:t.hour,weather:t.weather,season:t.season};
+   delete t.secret;
+   speed=0;annual=false;climate=t.weather='clear';
+   t.hour=id==='meal'?(phase?18.5:18+26/60):id==='echo'?0:11.3;
+   if(id==='track')t.season=phase?'spring':'winter';
+   jump(spec.rooms[phase]);input.resetLens();
+   Object.assign(p,secretPose(id,phase,p.m,plan));
+   t.secret={id,phase,sec:t.sec,x:p.x,z:p.z};
+   action='storyStep';host.dataset.observation=id;shell({kind:'castle-observation',active:true});
+   ambient.cue(id==='echo'?'gate':'find');
+   notify(phase?['Отыщите золотую звезду на столе.','Сосчитайте круги и загляните в глубину стекла.','Присмотритесь к цветам у камня.'][['meal','echo','track'].indexOf(id)]:spec.hint,3.6);
+   lastHud=lastMain=''
+ }
+ function advanceStory(){
+   const q=t.secret;if(!q)return;
+   const wait=q.phase?3.4:q.id==='meal'?4.9:q.id==='echo'?.65:2.7;
+   if(t.sec-q.sec<wait){notify('Понаблюдайте ещё немного…',1.1);return}
+   if(!q.phase){startStory(q.id,1);return}
+   const quiz={
+    meal:['Что появилось под золотой звездой?',['Жаркое','Чайник','Тыква']],
+    echo:['Сколько кругов появилось в ответ?',['Один','Три','Пять']],
+    track:['Что выросло на месте следов?',['Папоротник','Грибы','Цветы']]
+   }[q.id];
+   dialog('answer',events[q.id].title,`<p>${quiz[0]}</p><div class="wc-pills">${quiz[1].map((label,i)=>btn('storyAnswer:'+i,label)).join('')}${btn('storyReplay','Посмотреть ещё раз')}</div>`)
+ }
+ function storyReply(value){
+   const q=t.secret;if(!q||!q.phase||open!=='answer')return;
+   if(String(['meal','echo','track'].indexOf(q.id))!==value){
+     close();q.sec=t.sec;notify('Взгляните ещё раз. Подсказка рядом.',2);return
+   }
+   const id=q.id;
+   award(solved,id);stopStory();ambient.cue('find');
+   dialog('solved','★ '+events[id].title,`<p>${events[id].end}</p><p class="wc-note">Найдено тайн · ${solved.size} из 3</p><div class="wc-pills">${btn('stories','Все тайны','star')}${btn('story:'+id,'Повторить')}${btn('close','Продолжить прогулку')}</div>`)
+ }
+
+ function graveyardPage(){
+   if(p.m.id!=='graveyard')return;
+   const near=inReach(p);
+   dialog('portkey','За пределами карты',
+     '<p>Кубок оказался порталом. Перед вами кладбище в Литтл-Хэнглтоне. У могилы отца Тёмный Лорд вновь обрёл тело и призвал Пожирателей смерти.</p>'+
+     '<p class="wc-note">«Гарри Поттер и Кубок огня» · главы 32–34</p>'+
+     '<p>Карта Мародёров здесь не действует. Чтобы вернуться на поле у входа в лабиринт, ещё раз коснитесь Кубка.</p>'+
+     '<div class="wc-pills">'+btn('close','Осмотреться','eye')+btn(near?'portkey':'findCup',near?'Коснуться Кубка':'Подойти к Кубку','wand','wc-gold')+'</div>')
+ }
+ function takeCup(){
+   if(!inReach(p))return;
+   const returning=p.m.id==='graveyard';
+   input.resetLens();
+   if(returning){
+     // The home landing is on the pitch, three metres in front of the gate.
+     const field=plan.zone('pitch');
+     jump('pitch',{...plan.pos(field,-13,0),yaw:-PI/2,pitch:.16});
+     notify('Кубок вернул вас к входу в лабиринт.',4.5)
+   }else jump('graveyard');
+   for(const [i,f] of (returning?[294,440,659]:[554,277,138]).entries())bridge.tone(f,.047,.88,i*.073);
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     get('.wc-vignette')?.animate?.([{backgroundColor:'#84c8eb91'},{backgroundColor:'#84c8eb00'}],{duration:530,easing:'ease-out'})
+   }
  }
  function doAction(a){
   if(!a)return;
@@ -324,14 +558,42 @@ export function startWalk(host,initial,bridge){
   switch(op){
    case 'close':close();break;
    case 'show':atlas(a.slice(5));break;
-   case 'time':timeMenu();break;
-   case 'set':t.hour=Number(v);timeMenu();break;
+   case 'portkey':takeCup();break;
+   case 'findCup':
+     if(p.m.id==='graveyard'){
+       close();input.resetLens();
+       Object.assign(p,plan.spawn('graveyard'));
+       p.yaw=atan2(p.m.x-.92-p.x,p.m.z-4.4-p.z);
+       lastHud='';action='';savePose(true);notify('Коснитесь Кубка, чтобы вернуться.',3)
+     }
+     break;
+   case 'graveyard':graveyardPage();break;
+   case 'time':if(p.m.id==='graveyard')graveyardPage();else{stopStory();timeMenu()}break;
+   case 'set':stopStory();t.hour=Number(v);timeMenu();break;
    case 'more':main();break;
+   case 'mail':dialog('mail','Книжная почта',mail.index()+deskIndex(known,R,btn));break;
+   case 'folio':if(known.has(v))openDesk(v);break;
+   case 'seek':seekDesk(v);break;
+   case 'stories':stories();break;
+   case 'story':if(Object.hasOwn(events,v))startStory(v,0);break;
+   case 'storyReplay':if(t.secret){const q=t.secret;startStory(q.id,q.phase)}break;
+   case 'storyStep':advanceStory();break;
+   case 'storyEnd':stopStory();close();break;
+   case 'storyAnswer':storyReply(v);break;
+   case 'readMail':readLetter(v);break;
+   case 'postRoute':if(mail.has(v)){guide(v);setAuto(true)}break;
+   case 'postVisit':approachMail(v);break;
+   case 'starOwl':approachMail('astronomy',true);break;
+   case 'desk':{
+     const n=desk.find(x=>x.id===v);
+     if(n){award(known,n.archiveId);openDesk(n.archiveId)}
+     break
+   }
    case 'map':map();break;
    case 'reveal':openGate();break;
    case 'list':guidebook();break;
    case 'jump':jump(v);break;
-   case 'meal':t.hour=Number(v);jump('hall');break;
+   case 'meal':stopStory();t.hour=Number(v);jump('hall');break;
    case 'schedule':schedule();break;
    case 'route':guide(v);break;
    case 'routeoff':stopGuide();break;
@@ -339,8 +601,8 @@ export function startWalk(host,initial,bridge){
    case 'controls':controls();break;
    case 'lens':input.resetLens();break;
    case 'near':dialog('near','Что рядом',`<div class="wc-choices">${quickItems.map(item=>btn(...item)).join('')}</div>`);break;
-   case 'place':if(plan.zone(displayId)===p.m)atlas('inspect');else map();break;
-   case 'attend':{const q=timetable[Number(v)];t.hour=q.start+5/60;jump(q.id);notify(P[q.teacher].name+' · '+q.title,3);break}
+   case 'place':if(p.m.id==='graveyard')graveyardPage();else if(plan.zone(displayId)===p.m)atlas('inspect');else map();break;
+   case 'attend':{stopStory();const q=timetable[Number(v)];t.hour=q.start+5/60;jump(q.id);notify(P[q.teacher].name+' · '+q.title,3);break}
    case 'study':study();break;
    case 'talk':talk(people.find(q=>q.id===v)||person);break;
    case 'object':use(p.m.stations.find(o=>o.id===v)||object);break;
@@ -368,7 +630,7 @@ export function startWalk(host,initial,bridge){
    case 'bow':close();Object.assign(p,plan.pos(p.m,8.8,.3),{pitch:.035});t.bow=t.sec;notify('Гиппогриф отвечает на поклон.');break;
    case 'light':lit=!lit;lastHud='';close();notify(lit?'Люмос':'Нокс');bridge.tone(lit?880:440,.042,1);break;
    case 'wide':bridge.full();close();break;
-   case 'audio':bridge.toggleAudio();main();break
+   case 'audio':ambient.setEnabled(!ambient.enabled());shell({kind:'castle-ambient',on:ambient.enabled()});main('audio');break
   }
  }
  function condition(){
@@ -419,15 +681,18 @@ export function startWalk(host,initial,bridge){
   }
   if(e.repeat)return;
   let a={KeyE:action,KeyM:'map',KeyT:'time',KeyL:'light',KeyJ:'schedule',KeyH:'more'}[e.code];
-  if(e.code==='KeyE'&&!a)notify('Подойдите к волшебному предмету или к собеседнику.');
+  if(e.code==='KeyE'&&!a){
+    if(tv)a='more';else notify('Подойдите к волшебному предмету или к собеседнику.')
+  }
   if(a){e.preventDefault();doAction(a)}
  });
  on(window,'keyup',e=>kb.delete(e.code));
- on(window,'blur',reset);on(document,'visibilitychange',reset);
+ on(window,'blur',reset);on(document,'visibilitychange',()=>{reset();scene.resetMeter?.();if(document.hidden||parked)ambient.pause();else ambient.resume()});
  function aim(e){
    const box=canvas.getBoundingClientRect();
    const x=e.clientX-box.left-box.width*.5,y=box.top+box.height*.5-e.clientY;
    let nearest=null,best=1;
+   if(hitCup(p,x,y,canvas.clientHeight)){takeCup();return}
    if(p.m.id==='willow'&&p.z>mouth.z&&hypot(p.x-mouth.x,p.z-mouth.z)<6){
      const still=t.willowStill!=null;
      const dx=mouth.x-(still?0:1.22)-p.x,dz=mouth.z+(still?0:.625)-p.z;
@@ -439,14 +704,14 @@ export function startWalk(host,initial,bridge){
        }
      }
    }
-   for(const q of [...p.m.stations,...people]){
+   for(const q of [...p.m.stations,...desk,...people]){
     const station=!!artifacts[q.id]&&p.m.stations.includes(q);
-    let dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y+(station?-.36:-.65),dist=hypot(dx,dz);
+    let dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y+(q.desk?-.926:station?-.36:-.65),dist=hypot(dx,dz);
     if(dist>11||!inZone(q))continue;
     const a=dx*cos(p.yaw)-dz*sin(p.yaw),f=dx*sin(p.yaw)+dz*cos(p.yaw),z=f*cos(p.pitch)+dy*sin(p.pitch);
     if(z<.05)continue;
-    const k=canvas.clientHeight/(2*Math.tan(p.fov/2)*z),u=(x-a*k)/(.52*k+11),v=(y-(dy*cos(p.pitch)-f*sin(p.pitch))*k)/(.87*k+11);
-    if(hypot(u,v)<best){nearest=(station?'object:':'talk:')+q.id;best=hypot(u,v)}
+    const k=canvas.clientHeight/(2*Math.tan(p.fov/2)*z),u=(x-a*k)/((q.desk?.17:.52)*k+11),v=(y-(dy*cos(p.pitch)-f*sin(p.pitch))*k)/((q.desk?.12:.87)*k+11);
+    if(hypot(u,v)<best){nearest=(q.desk?'desk:':station?'object:':'talk:')+q.id;best=hypot(u,v)}
    }
    if(nearest){setAuto(false);doAction(nearest)}
  }
@@ -526,10 +791,13 @@ export function startWalk(host,initial,bridge){
  function hud(route){
   const id=p.m.id;
   lesson=timetable.find(q=>q.id===id&&t.hour>=q.start&&t.hour<q.end);
-  person=nearby(people,4.25,person);object=nearby(p.m.stations,5.35,object);
+  person=nearby(people,4.25,person);object=nearby(p.m.stations,5.35,object);note=desk.length?nearby(desk,3.15,note):null;
   if(id==='pear'&&!p.m.gates[0].closed)object=null;
   const beside=id==='willow'&&hypot(p.x-mouth.x,p.z-mouth.z)<6;
-  let key=[id,routeId,displayId,lit,p.z>mouth.z+2,!!descent,beside,t.willowStill!=null,lesson?.start,person?.id,object?.id].join('|');
+  const leaf=p.m.gates?.[0];
+  const closePortrait=tv&&id==='fatlady'&&leaf?.closed&&hypot(p.x-leaf.x,p.z-leaf.z)<2.5;
+  const cupReady=inReach(p);
+  let key=[id,routeId,displayId,lit,cupReady,p.z>mouth.z+2,!!descent,beside,t.willowStill!=null,lesson?.start,person?.id,object?.id,note?.id,closePortrait].join('|');
   if(key!==lastHud){
    lastHud=key;
    title.querySelector('small').textContent=stage(p.m);
@@ -547,8 +815,7 @@ export function startWalk(host,initial,bridge){
        if(p.z>mouth.z+2)links.push(['resumeTree','Оживить иву','wand'])
      }
    }else{
-     const leaf=p.m.gates?.[0];
-     if(leaf?.closed&&!(object?.id==='pear'))links.push(['reveal',gateNames[leaf.finish],'secret']);
+     if(!closePortrait&&leaf?.closed&&!(object?.id==='pear'))links.push(['reveal',gateNames[leaf.finish],'secret']);
      if(special[id]&&(!leaf||leaf.closed))links.push(['show:discover:'+id,'Исследовать вход','secret'])
    }
    if(['forest','centaurs','anglia','unicorn','lair','clearing'].includes(id))links.push(['show:forestGuide','Тропы леса','forest']);
@@ -562,13 +829,21 @@ export function startWalk(host,initial,bridge){
      const home=tunnels[id][0];
      links.push(['route:'+home,R[home].name,'path'],['jump:'+exitId,R[exitId].name,'secret'])
    }
+   if(id==='graveyard')links.push(['graveyard','О месте','journal']);
    if(id==='shack')links.push(['route:willow','Обратно под иву','secret']);
    if(id==='requirement')links.push(['route:portrait','К проходу за портретом','secret']);
    // Return along a real stair, threshold or shaft, preserving any closed doors.
    const back={borgin:'cabinet',pipe:'bathroom',chamber:'pipe',kitchen:'pear',hidden:'requirement'}[id];
    if(back)links.push(['route:'+back,R[back].name,'path']);
    let buttons=[];
-   if(object)buttons.push(['object:'+object.id,artifacts[object.id].verb,'wand']);
+   if(cupReady)buttons.push(['portkey',id==='maze'?'Коснуться Кубка':'Кубок · Вернуться на поле','wand']);
+   else if(id==='graveyard')buttons.push(['findCup','Подойти к Кубку','wand']);
+   if(t.secret)buttons.push(['storyStep',t.secret.phase?'Проверить находку':events[t.secret.id].next,'star']);
+   else if(['kitchen','forest','slytherin','hall'].includes(id))links.push(['stories','Тайны · '+solved.size+'/3','star']);
+   if(closePortrait)buttons.push(['reveal',gateNames[leaf.finish],'secret']);
+   if(note)buttons.push(['desk:'+note.id,'Читать записку на столе','journal']);
+   if(object)buttons.push(['object:'+object.id,object.id==='astronomy'&&mail.done()?'Зажечь созвездие':artifacts[object.id].verb,'wand']);
+   else if(mail.has(id)&&!mail.found(id))buttons.push(['postVisit:'+id,id==='mcgonagall'?'Подойти к перу':'Подойти к письму','journal']);
    if(person&&P[person.id])buttons.push(['talk:'+person.id,P[person.id].name,'people']);
    action=buttons[0]?.[0]||links[0]?.[0]||'';
    quickItems=[...buttons,...links];
@@ -576,7 +851,7 @@ export function startWalk(host,initial,bridge){
    const mainItem=quickItems.find(([a])=>['reveal','object:pear','still','crawl'].includes(a))||quickItems[0];
    quickActions.innerHTML=mainItem?btn(...mainItem,buttons.includes(mainItem)?'wc-gold':'')+
      (quickItems.length>1?btn('near','Ещё','', 'wc-options'):''):'';
-   target.innerHTML=buttons.map(([a,l,g],i)=>btn(a,(!i?'<kbd>E</kbd> ':'')+l,g,!i?'wc-gold':'')).join('');
+   target.innerHTML=buttons.map(([a,l,g],i)=>btn(a,(!i?(tv?'<kbd>ОК</kbd> ':'<kbd>E</kbd> '):'')+l,g,!i?'wc-gold':'')).join('');
    const stableKey=JSON.stringify(links);
    if(local.dataset.items!==stableKey){
     local.dataset.items=stableKey;local.innerHTML=links.map(i=>btn(...i)).join('')
@@ -585,7 +860,11 @@ export function startWalk(host,initial,bridge){
   let stamp=[clock(t.hour),t.weather,t.season,speed].join();
   if(stamp!==lastMain){
    lastMain=stamp;clockBtn.firstChild.textContent=(speed?'':'Ⅱ ')+clock(t.hour);
-   clockBtn.lastChild.textContent=seasons[t.season]+' · '+climates[t.weather]
+   clockBtn.lastChild.textContent=seasons[t.season]+' · '+climates[t.weather];
+   if(id==='graveyard'){
+     clockBtn.firstChild.textContent='Ночь';
+     clockBtn.lastChild.textContent='Кубок огня'
+   }
   }
   nav.hidden=!route;
   if(route){
@@ -603,32 +882,49 @@ export function startWalk(host,initial,bridge){
   if(disposed)return;
   const elapsed=last?Math.min(.3,(now-last)/1000):0;last=now;
   frameId=requestAnimationFrame(frame);
-  if(document.hidden||bridge.busy()){if(kb.size||input.active||automatic)reset();return}
-  if(open&&open!=='time'&&open!=='map')return;
+  if(document.hidden||bridge.busy()){scene.resetMeter?.();if(kb.size||input.active||automatic)reset();return}
+  if(open&&open!=='time'&&open!=='map'){
+    if(open==='letter'&&t.sec<letterEnd){
+      t.sec+=elapsed;scene.draw(p,t,used,null,lit)
+    }
+    return
+  }
   t.sec+=elapsed;
   if(!open||open==='map'){
-    t.hour+=elapsed*speed/120;
+    if(p.m.id!=='graveyard')t.hour+=elapsed*speed/120;
     if(t.hour>=24){
       t.hour-=24;t.day++;
       if(annual)t.season=Object.keys(seasons)[(Object.keys(seasons).indexOf(t.season)+1)%4];
       condition()
     }
-    if(!open)advance(Math.min(.255,elapsed))
+    if(t.secret){
+      const q=t.secret;
+      if(q.id==='meal')t.hour=q.phase?18.5:18+26/60+(.4960-26/60)*Math.min(1,(t.sec-q.sec)/5);
+      if(!open)advance(Math.min(.255,elapsed));
+      if(t.secret&&hypot(p.x-q.x,p.z-q.z)>3.2)stopStory()
+    }else if(!open)advance(Math.min(.255,elapsed))
   }
   if(climate==='auto')t.weather=forecast[t.season].split(' ')[Math.floor(t.hour/4)%6];
   if(open==='map'){survey();atlasMap.update();return}
   const route=way();
-  people=scene.draw(p,t,used,route?.points,lit);
-  hud(route)
+  people=scene.draw(p,t,used,route?.points,lit);ambient.update(p,t);
+  hud(route);savePose()
  }
- jump(initial);
- Object.assign(p,detailAt(view,p.m,plan));
- if(initial==='willow'&&view==='knot')Object.assign(p,{x:mouth.x,z:mouth.z+4.45,yaw:PI,pitch:.008});
- if(initial==='gates'&&view==='bank')Object.assign(p,{x:-64,z:-88,yaw:PI,pitch:.174});
- condition();frame(performance.now());
+ const restored=takePose();
+ jump(restored?.id||initial);
+ if(restored){
+   const {x,z,yaw,pitch}=restored;
+   if(plan.allowed(p.m,x,z)===p.m)Object.assign(p,{x,z,y:plan.yAt(p.m,z),yaw,pitch})
+ }else{
+   Object.assign(p,detailAt(view,p.m,plan));
+   if(initial==='willow'&&view==='knot')Object.assign(p,{x:mouth.x,z:mouth.z+4.45,yaw:PI,pitch:.008});
+   if(initial==='gates'&&view==='bank')Object.assign(p,{x:-64,z:-88,yaw:PI,pitch:.174});
+ }
+ condition();poseReady=true;savePose(true);frame(performance.now());
+ if(tv&&prefs.tvPacked==='1'&&!document.hidden)ambient.unlock();
  return {jump,map,openGate,guide,menu:main,
-   pause(){close(false);cancelAnimationFrame(frameId);last=0},
-   resume(){reset();input.resize();lastHud='';frame(performance.now())},
-   escape(){if(!open)return false;if(open==='map')atlasMap.escape();else close();return true},dispose(){disposed=true;atlasMap.dispose();cancelAnimationFrame(frameId);aborter.abort();host.classList.remove('wc-touch','wc-right');scene.dispose()}}
+   pause(){savePose(true);parked=true;ambient.pause();scene.resetMeter?.();close(false);cancelAnimationFrame(frameId);last=0},
+   resume(){parked=false;if(!document.hidden)ambient.resume();scene.resetMeter?.();reset();input.resize();lastHud='';frame(performance.now())},
+   escape(){if(!open&&t.secret){stopStory();notify('Наблюдение завершено');return true}if(!open)return false;if(open==='map')atlasMap.escape();else close();return true},dispose(){disposed=true;ambient.dispose();atlasMap.dispose();cancelAnimationFrame(frameId);aborter.abort();host.classList.remove('wc-touch','wc-right');scene.dispose()}}
 }
 

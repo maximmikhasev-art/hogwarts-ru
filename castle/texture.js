@@ -1,17 +1,25 @@
-import {giantTexture} from './grawp.js?v=10';
-import {scholarlyMaterials} from './scholar.js?v=32f04f4ded12';
-import {hallMosaic} from './mosaic.js?v=32f04f4ded12';
-import {naturalMaterials} from './organic.js?v=32f04f4ded12';
-import {rng} from './mesh.js?v=32f04f4ded12';
-import {hardSurfaces,accents,vaultRib,firBough,meadowGrass,leafSpray} from './finish.js?v=32f04f4ded12';
-import {leadwork,runner,heraldry,lightingMaps,roundel} from './materials.js?v=32f04f4ded12';
+import {hedgeSheet} from './labyrinth.js?v=e99055d1f7e2';
+import {giantTexture} from './grawp.js?v=e99055d1f7e2';
+import {scholarlyMaterials} from './scholar.js?v=e99055d1f7e2';
+import {hallMosaic} from './mosaic.js?v=e99055d1f7e2';
+import {naturalMaterials} from './organic.js?v=e99055d1f7e2';
+import {rng} from './mesh.js?v=e99055d1f7e2';
+import {hardSurfaces,accents,vaultRib,firBough,meadowGrass,leafSpray} from './finish.js?v=e99055d1f7e2';
+import {leadwork,runner,heraldry,lightingMaps,roundel,loadingSurface} from './materials.js?v=e99055d1f7e2';
 const pi=Math.PI,turn=pi*2;
-function textures(r) {
+// Non-enumerable until first use. Disposal must not paint unvisited rooms.
+function deferSheet(target,name,draw){
+ Object.defineProperty(target,name,{configurable:true,get(){
+   const value=draw();
+   Object.defineProperty(target,name,{value,enumerable:true,configurable:true});
+   return value;
+ }});
+}
+function textures(r,compact) {
  const dict={};
  function tex(n,w,h,draw){
-   let c=document.createElement('canvas'); c.width=w; c.height=h;
-   let g=c.getContext('2d',{willReadFrequently:true}); draw(g,w,h);
-   dict[n]=c;
+   if(compact&&(n==='hallMosaic'||n==='rose'||n.startsWith('banner')))deferSheet(dict,n,()=>tile(w,h,draw));
+   else dict[n]=tile(w,h,draw);
  }
  function noise(g,w,h,intensity){
     let pic=g.getImageData(0,0,w,h),px=pic.data;
@@ -33,7 +41,10 @@ function textures(r) {
    g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2)
  }
  tex('base',4,4,(g,w,h)=>{g.fillStyle='white';g.fillRect(0,0,w,h)});
- hardSurfaces(tex);
+ if(compact){
+   for(const key of ['stone','floor','oak','marble','bark','soil','rock'])
+     tex(key,64,64,(g,w,h)=>loadingSurface(g,w,h,key));
+ }else hardSurfaces(tex);
  tex('ribStone',128,256,vaultRib);
  tex('rose',256,256,roundel);
  tex('hallMosaic',512,512,hallMosaic);
@@ -99,15 +110,30 @@ function sign(title){
  })
 }
 export function palette(engine,R){
- const random=rng(11478),base=textures(random),dict=new Map();
- lightingMaps(base,tile);
- scholarlyMaterials(base,tile);
+ const screen=globalThis.document?.documentElement?.dataset||{};
+ const packed=screen.tvPacked==='1'&&engine.backend==='webgl2';
+ const compact=packed&&screen.tvProfile!=='detail'&&typeof Image!=='undefined';
+ const rich=packed&&screen.tvProfile!=='smooth'&&!!engine.detailPair;
+ const random=rng(11478),base=textures(random,compact),dict=new Map();
+ // Keep the exact same close-up artwork and masks. No book or bedroom
+ // sheets are allocated until a visible mesh requests them.
+ function patterns(install){
+   if(!compact){install(base,tile);return}
+   const lazy={};
+   install(lazy,(w,h,draw)=>()=>tile(w,h,draw));
+   for(const name of Object.getOwnPropertyNames(lazy))deferSheet(base,name,()=>lazy[name]());
+ }
+ patterns(lightingMaps);patterns(scholarlyMaterials);
  base.halo=tile(128,128,g=>{
    const l=g.createRadialGradient(64,64,0,64,64,64);
-   for(let [f,a] of [[0,1],[.07,.73],[.21,.37],[.52,.095],[1,0]])l.addColorStop(f,'rgba(255,255,255,'+a+')');
+   // A small luminous core, a broader shoulder and a tail reaching zero
+   // smoothly. Keep this neutral so blue glows use the same texture.
+   const stops=rich?[[0,1],[.035,.96],[.082,.79],[.15,.55],[.24,.36],[.39,.187],
+      [.56,.089],[.73,.033],[.88,.006],[1,0]]:[[0,1],[.07,.73],[.21,.37],[.52,.095],[1,0]];
+   for(const [f,a] of stops)l.addColorStop(f,'rgba(255,255,255,'+a+')');
    g.fillStyle=l;g.fillRect(0,0,128,128)
  });
- base.books=tile(512,512,(g,w,h)=>{
+ const makeBooks=()=>tile(512,512,(g,w,h)=>{
   g.fillStyle='#311f1b';g.fillRect(0,0,w,h);
   for(let y=90;y<h;y+=102){
    for(let x=0;x<w;){
@@ -132,22 +158,75 @@ export function palette(engine,R){
    g.fillStyle=shelf;g.fillRect(0,y-5,w,26)
   }
  });
- base.rug=base.runner;base.tile=base.floor;base.brick=base.stone;naturalMaterials(tile,base);
- accents(base,tile);
+ if(compact)deferSheet(base,'books',makeBooks);else base.books=makeBooks();
+ base.rug=base.runner;base.tile=base.floor;base.brick=base.stone;
+ if(!compact)naturalMaterials(tile,base);
+ patterns(accents);
  let stopped=false;
  // Only known solid maps can skip the cutout pass. In particular do
  // not include the needles, leaf sprays, glyphs or grass billboards.
- const opaqueNames=new Set(['giantSkin','giantHide','giantHair','giantTwine','snow','bark','leaves','grass','oak','marble','gold','ribStone','stone','slate','metal','hallMosaic','floor','glass','cloth']);
+ const enhanced=new Set(['oak','stone','floor','marble']);
+ const terrain=new Set(['bark','soil','rock']);
+ // Load only colour on constrained GPUs. The regular material generators
+ // are still available for decode failure, context restore and canvas mode.
+ const fallback={};
+ function colorMap(id,name){
+   const image=new Image(),ground=terrain.has(name);
+   image.crossOrigin='anonymous';image.decoding='async';
+   const size=ground?512:screen.tvProfile==='smooth'?512:768;
+   function recover(){
+     if(stopped)return;
+     if(!fallback[name]){
+       if(ground)naturalMaterials(tile,fallback);
+       else hardSurfaces((key,w,h,draw)=>{fallback[key]=tile(w,h,draw)});
+     }
+     engine.texture(id,fallback[name]);
+   }
+   image.onerror=recover;
+   image.onload=()=>{
+     if(stopped)return;
+     if(image.width!==(ground?512:1024)||image.height!==image.width){recover();return}
+     if(ground){engine.texture(id,image);return}
+     try{
+       const sheet=tile(size,size,(g,w,h)=>{
+         g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(image,0,0,w,h);
+       });
+       engine.texture(id,sheet);
+     }catch{recover()}
+   };
+   image.src='material/'+name+'.webp';
+ }
+ function detail(id,name){
+   const image=s=>new Promise((resolve,reject)=>{
+     const img=new Image();img.crossOrigin='anonymous';img.decoding='async';
+     img.onload=()=>resolve(img);img.onerror=reject;
+     img.src='material/'+name+s+'.webp';
+   });
+   Promise.all([image(''),image('-nr')]).then(([color,nr])=>{
+     if(!stopped&&color.width===1024&&nr.width===512)engine.detailPair(id,color,nr)
+   }).catch(()=>{}); // Keep the already uploaded procedural material on decode failure.
+ }
+ const opaqueNames=new Set(['hedgerow','giantSkin','giantHide','giantHair','giantTwine','snow','bark','leaves','grass','oak','marble','gold','ribStone','stone','slate','metal','hallMosaic','floor','glass','cloth']);
+ if(compact)for(const n of ['soil','rock','rose','rug','books','bindery','woodcut','lancetGlass','quilt','livery','folioArt','fire','paper','water','vault','vista','litPane','pear','wine','apples','banner0','banner1','banner2','banner3'])opaqueNames.add(n);
  const finishes=['oak','marble','gold','ribStone'],polished=[-1,-1,-1,-1];
  function tex(name){
    if(!name)return 0;
+   if(compact){
+     if(name==='brick')name='stone';
+     if(name==='tile')name='floor';
+     if(name==='runner')name='rug';
+   }
    if(dict.has(name))return dict.get(name);
    const i=dict.size+1;dict.set(name,i);
-   if(opaqueNames.has(name))engine.opaque?.add(i);
+   if(opaqueNames.has(name)||compact&&name.startsWith('sign:'))engine.opaque?.add(i);
+   // The owner uploads the real projected light or shadow right after
+   // reserving a slot. Avoid a redundant all-white upload and mip chain.
+   if(compact&&(name==='vista'||name==='litPane'||name==='vault'||name.startsWith('cast:')))return i;
    const finish=finishes.indexOf(name);
    if(finish>=0)polished[finish]=i;
    if(name.startsWith('sign:'))engine.texture(i,sign(name.slice(5)));
    else if(name.startsWith('giant'))engine.texture(i,tile(256,256,(g,w,h)=>giantTexture(g,w,h,name)));
+   else if(name==='hedgerow')engine.texture(i,tile(384,384,hedgeSheet));
    else if(name==='meadowGrass')engine.texture(i,tile(128,128,meadowGrass));
    else if(name==='leafSpray')engine.texture(i,tile(256,256,leafSpray));
    else if(name==='needles'||name==='snowyNeedles'){
@@ -158,15 +237,19 @@ export function palette(engine,R){
     const source=new Image();
     source.onload=()=>{if(!stopped)engine.texture(i,tile(512,256,(g,w,h)=>g.drawImage(source,0,0,w,h)))};
     source.src='art/'+(R[name.slice(4)]?.art||name.slice(4))+'.webp'
-   }else engine.texture(i,base[name]||base.base);
+   }else {
+     engine.texture(i,base[name]||base.base);
+     if(compact&&(enhanced.has(name)||terrain.has(name)))colorMap(i,name);
+     else if(rich&&screen.tvProfile==='detail'&&enhanced.has(name))detail(i,name);
+   }
    return i
  }
  // The moving sky, windows and ceiling change as the clock advances.
- // Repaint the same three backing stores on mobile instead of repeatedly
+ // Repaint the same three backing stores on phones and TV instead of repeatedly
  // creating canvases during a long walk or a time-lapse.
  const live=new Map();
  function repaint(name,w,h,fn){
-   if(!engine.touch)return tile(w,h,fn);
+   if(!engine.touch && screen.tvPacked!=='1')return tile(w,h,fn);
    let c=live.get(name);
    if(!c){
      c=document.createElement('canvas');c.width=w;c.height=h;live.set(name,c)
@@ -183,9 +266,14 @@ export function palette(engine,R){
   if(key===k)return;key=k;
   const shine=t.daylight,r=rng(77821);
   const css=v=>'rgb('+v.map(k=>Math.round(k*255)).join(',')+')';
+  const twilight=rich?sky.twilight||0:0;
+  const band=()=>css(sky.top.map((x,i)=>Math.min(1,x*.21+.79*sky.bottom[i]+[.059,.008,.03][i]*twilight)));
   const windowArt=repaint('vista',256,512,(g,w,h)=>{
-    const l=g.createLinearGradient(0,0,0,h);l.addColorStop(0,css(sky.top));l.addColorStop(.8,css(sky.bottom));g.fillStyle=l;g.fillRect(0,0,w,h);
-    g.globalAlpha=.86-.78*shine;g.drawImage(base.sky,0,0,w,h);g.globalAlpha=1;
+    const l=g.createLinearGradient(0,0,0,h);
+    l.addColorStop(0,css(sky.top));
+    if(twilight>.01)l.addColorStop(.63,band());
+    l.addColorStop(.8,css(sky.bottom));g.fillStyle=l;g.fillRect(0,0,w,h);
+    g.globalAlpha=(.86-.78*shine)*(1-.58*twilight);g.drawImage(base.sky,0,0,w,h);g.globalAlpha=1;
     for(let i=0;i<3;i++){
       g.beginPath();g.moveTo(0,h);for(let j=0;j<=w;j+=4)g.lineTo(j,300+i*45+Math.cos(j*.02+i)*36+r()*12);g.lineTo(w,h);g.fillStyle=['#334b7066','#28385dab','#192840'][i];g.fill()
     }
@@ -205,17 +293,18 @@ export function palette(engine,R){
   engine.texture(tex('litPane'),litPane);
   const vault=repaint('vault',512,512,(g,w,h)=>{
     let l=g.createLinearGradient(0,0,0,h);l.addColorStop(0,css(sky.top));l.addColorStop(.5,css(sky.bottom));l.addColorStop(1,css(sky.top));
+    if(twilight>.01){const rose=band();l.addColorStop(.395,rose);l.addColorStop(.605,rose)}
     g.fillStyle=l;g.fillRect(0,0,w,h);
-    g.globalAlpha=t.weather==='clear'?.57:.88;
+    g.globalAlpha=(t.weather==='clear'?.57:.88)*(1-.23*twilight);
     g.drawImage(base.mist,0,0,w,h);
-    g.globalAlpha=1-.93*shine;g.drawImage(base.sky,0,0,w,h)
+    g.globalAlpha=(1-.93*shine)*(1-.50*twilight);g.drawImage(base.sky,0,0,w,h)
   });
   engine.texture(tex('vista'),windowArt);engine.texture(tex('vault'),vault)
  }
  return {tex,update,dispose(){
    stopped=true;
-   if(engine.touch){
-     for(const c of new Set([...Object.values(base),...live.values()]))c.width=c.height=1;
+   if(engine.touch || screen.tvPacked==='1'){
+     for(const c of new Set([...Object.values(base),...Object.values(fallback),...live.values()]))c.width=c.height=1;
      live.clear()
    }
  }}

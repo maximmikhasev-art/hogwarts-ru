@@ -1,6 +1,6 @@
 // II.5, III.9, III.17, III.21, VII.32. The willow and the opening share
 // one local frame. Facing the tree from the meadow, positive z is forwards.
-import {PI,TAU,rng,clamp} from './mesh.js?v=32f04f4ded12';
+import {PI,TAU,rng,clamp} from './mesh.js?v=e99055d1f7e2';
 const {sin,cos,hypot,abs,min,max,pow}=Math;
 const bark=0x896345, heart=0x755039, twig=0x654734;
 export const root={x:37.4,z:-22.7,yaw:PI};
